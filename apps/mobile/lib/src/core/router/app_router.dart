@@ -6,6 +6,8 @@ import '../../features/auth/presentation/auth_routes.dart';
 import '../../features/auth/presentation/session/auth_session_cubit.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/routes_map/presentation/routes_page.dart';
+import '../../features/operator/presentation/salidas/operador_salidas_page.dart';
+import 'operator_routes.dart';
 import 'student_routes.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_button.dart';
@@ -32,12 +34,14 @@ class AppRouter {
             builder: (context, state) => const RoutesPage(),
           ),
           ...studentRoutes(),
-          // Rutas por rol (placeholders hasta que existan features)
+          // Rutas por rol: /operador ya es el módulo operador; /admin sigue
+          // como placeholder hasta que exista su feature.
           GoRoute(
             path: AppRoutes.operatorDashboard,
             name: 'operador',
-            builder: (context, state) => const _PlaceholderPage(title: 'Dashboard Operador'),
+            builder: (context, state) => const OperadorSalidasPage(),
           ),
+          ...operatorRoutes(),
           GoRoute(
             path: AppRoutes.adminDashboard,
             name: 'admin',
@@ -113,6 +117,12 @@ extension AuthSessionRedirect on AuthSessionState {
     // 2. Redirección por rol (solo si autenticado)
     if (status == AuthSessionStatus.authenticated) {
       final user = this.user;
+      // Solo el operador puede abrir /operador y sus subrutas.
+      final esRutaOperador = location == AppRoutes.operatorDashboard ||
+          location.startsWith('${AppRoutes.operatorDashboard}/');
+      if (esRutaOperador && user?.role != UserRole.operador) {
+        return AppRoutes.home;
+      }
       if (user != null) {
         // Operador va a su dashboard en lugar de /inicio
         if (user.role == UserRole.operador && location == AppRoutes.home) {

@@ -7,17 +7,22 @@ Recorrido del operador desde que inicia sesión hasta completar un recorrido: ve
 ## Diagrama de navegación
 
 ```
-/operador (salidas asignadas)
+/operador (Mis salidas)
         │
-        ├─► /operador (detalle de salida: ruta y paradas)
+        ├─► /operador/recorrido/:salidaId (recorrido en curso por paradas)
         │         │
-        │         └─► /operador (lista de abordaje con QR)
-        │                   │
-        │                   └─► Validar QR del estudiante
-        │                         │
-        │                         └─► Reserva pasa a abordada
+        │         └─► /operador/recorrido/:salidaId/finalizar
         │
-        └─► (ubicación en primer plano durante el recorrido)
+        ├─► /operador/abordaje (validar QR del estudiante)
+        │         │
+        │         ├─► /operador/abordaje/:salidaId/lista (lista de abordaje)
+        │         └─► /operador/abordaje/:salidaId/no-valido (QR no válido)
+        │
+        ├─► /operador/reportes ─► /operador/reportes/nuevo
+        │
+        ├─► /operador/perfil
+        │
+        └─► (ubicación en primer plano durante el recorrido, pendiente #84)
 ```
 
 ---
@@ -26,7 +31,17 @@ Recorrido del operador desde que inicia sesión hasta completar un recorrido: ve
 
 | Pantalla | Ruta | Estado | Propósito |
 |----------|------|--------|-----------|
-| Panel operador | `/operador` | Stub | Ver salidas, ruta, lista de abordaje, QR |
+| Mis salidas | `/operador` | Activo (demo) | Salidas asignadas e iniciar recorrido |
+| Recorrido en curso | `/operador/recorrido/:salidaId` | Activo (demo) | Paradas del recorrido |
+| Finalizar recorrido | `/operador/recorrido/:salidaId/finalizar` | Activo (demo) | Resumen y cierre del recorrido |
+| Validar abordaje | `/operador/abordaje` | Activo (demo, lectura simulada) | Escanear el QR del estudiante |
+| Lista de abordaje | `/operador/abordaje/:salidaId/lista` | Activo (demo) | Estudiantes de la salida y su estado |
+| QR no válido | `/operador/abordaje/:salidaId/no-valido` | Activo (demo) | Motivo del rechazo |
+| Mis reportes | `/operador/reportes` | Activo (demo) | Reportes del operador |
+| Reportar incidente | `/operador/reportes/nuevo` | Activo (demo) | Alta de reporte con validación |
+| Mi perfil | `/operador/perfil` | Activo (demo) | Datos, documentos y cerrar sesión |
+
+Solo el rol operador puede abrir estas rutas (guard en `redirectWithRole`); otro rol autenticado vuelve a `/inicio`.
 
 ---
 
@@ -36,7 +51,7 @@ Recorrido del operador desde que inicia sesión hasta completar un recorrido: ve
 |-------|-------------|
 | Salidas del operador | Solo las salidas asignadas al operador autenticado |
 | Lista de abordaje | Estudiantes con reserva `reservada` en la salida |
-| Validación QR | Operador escanea o valida el QR del estudiante |
+| Validación QR | El estudiante muestra su pase y el operador lo escanea; la validación ocurre en `validarQrAbordaje` (Cloud Functions) |
 | Secreto QR | Vive en `salidas/{salidaId}/privado/qr`; cliente solo lee |
 | Ubicación | Operador transmite posición en primer plano durante el recorrido |
 
@@ -46,8 +61,9 @@ Recorrido del operador desde que inicia sesión hasta completar un recorrido: ve
 
 - `apps/mobile/lib/src/features/auth/presentation/auth_session_cubit.dart` — Sesión global y rol.
 - `apps/mobile/lib/src/core/router/app_routes.dart` — Rutas del operador.
-- `apps/mobile/lib/src/features/operator/presentation/` — Cubit del operador (stub).
-- `apps/mobile/lib/src/features/operator/data/` — Repositorio del operador (stub).
+- `apps/mobile/lib/src/core/router/operator_routes.dart` — Subrutas del operador.
+- `apps/mobile/lib/src/features/operator/presentation/` — Pantallas y Cubits del operador.
+- `apps/mobile/lib/src/features/operator/data/` — Repositorio del operador con fuente demo.
 
 ---
 

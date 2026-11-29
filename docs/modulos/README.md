@@ -30,7 +30,7 @@ Elegir un solo documento según el issue:
 | boarding | `apps/mobile/lib/src/features/boarding/` | Estudiante | stub | Abordar con QR |
 | trip | `apps/mobile/lib/src/features/trip/` | Estudiante | stub | Seguimiento del viaje y tiempo estimado |
 | incidents | `apps/mobile/lib/src/features/incidents/` | Estudiante | stub | Reportar incidencias |
-| operator | `apps/mobile/lib/src/features/operator/` | Operador | stub | Salidas, ruta, lista de abordaje, QR |
+| operator | `apps/mobile/lib/src/features/operator/` | Operador | activo (datos demo) | Salidas, recorrido, validar QR, lista de abordaje, reportes y perfil. Backend real pendiente (#83 a #87) |
 | admin | `apps/mobile/lib/src/features/admin/` | Administrador | stub | Verificación y catálogo; la implementación oficial será el panel web |
 
 Al asignar un issue: localizar la fila, abrir el documento del rol o funcionalidad, buscar en `apps/mobile/lib/src/features/<nombre>/` y repasar [reglas-desarrollo.md](../reglas-desarrollo.md).
