@@ -1,12 +1,14 @@
 # Módulo: operador (app Flutter)
 
-Feature: `apps/mobile/lib/src/features/operator/` (stub).
+Feature: `apps/mobile/lib/src/features/operator/` (activo con datos demo).
+
+Estado: las pantallas del Figma "02 App Operador" están implementadas con Cubits y una fuente de demostración en memoria (`DemoOperatorDataSource`). Detalle de pantallas y rutas: [../pantallas/modulo-operador.md](../pantallas/modulo-operador.md).
 
 ## Responsabilidades
 
 - Ver las salidas asignadas; iniciar y finalizar una salida.
 - Transmitir ubicación en primer plano durante el recorrido.
-- Mostrar el QR de abordaje para que el estudiante lo escanee.
+- Escanear el QR del pase del estudiante y validarlo con `validarQrAbordaje` (ver [funcionalidades/qr.md](funcionalidades/qr.md)). Hoy la lectura es simulada.
 - Ver la lista de abordaje en tiempo real.
 
 ## Relacionado
@@ -15,6 +17,13 @@ Feature: `apps/mobile/lib/src/features/operator/` (stub).
 - Estados de salida: [README, sección Estados de dominio](README.md#estados-de-dominio)
 - Historias del operador: [referencia-dmi.md](../referencia-dmi.md)
 
-## Archivos a crear al implementar el issue
+## Estructura actual
 
-`domain/` con repositorios de salida y abordaje; `data/` con Firestore y la función callable del QR; `presentation/` con las pantallas de ruta y lista, cada una con su Cubit.
+- `domain/`: entidades (`SalidaOperador`, `Pasajero`, `PerfilOperador`) y `OperatorRepository`.
+- `data/`: `OperatorDataSource`, `DemoOperatorDataSource` (demo en memoria) y `OperatorRepositoryImpl`.
+- `presentation/`: salidas, recorrido, abordaje, reportes y perfil, cada pantalla con su Cubit y `UiState`.
+- Rutas en `core/router/operator_routes.dart`; el guard de rol en `redirectWithRole` solo deja entrar al operador a `/operador` y sus subrutas.
+
+## Pendiente
+
+Conectar Firestore y la función callable del QR cambiando la fuente demo en `injection.dart` (`_configureOperador`): issues #83 a #87.

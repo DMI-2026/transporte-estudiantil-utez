@@ -11,7 +11,8 @@ import '../../features/operator/presentation/reportes/reportar_operador_page.dar
 import 'app_routes.dart';
 
 /// Rutas del módulo operador. `/operador` (Mis salidas) sigue en
-/// `app_router.dart`; la redirección por rol no cambia.
+/// `app_router.dart`. El guard de rol en `redirectWithRole` bloquea
+/// `/operador` y sus subrutas para cualquier rol distinto de operador.
 List<RouteBase> operatorRoutes() => [
   GoRoute(
     path: '${AppRoutes.operatorRecorrido}/:salidaId',

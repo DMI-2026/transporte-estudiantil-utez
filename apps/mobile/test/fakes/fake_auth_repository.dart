@@ -29,6 +29,14 @@ class FakeAuthRepository implements AuthRepository {
     displayName: 'Ana Demo',
   );
 
+  static const demoOperador = AppUser(
+    uid: 'uid-op-1',
+    email: 'operador@utez.edu.mx',
+    role: UserRole.operador,
+    verificationStatus: VerificationStatus.aprobada,
+    displayName: 'Luis Operador',
+  );
+
   @override
   Stream<AppUser?> watchSessionUser() async* {
     yield session;

@@ -26,13 +26,13 @@ void main() {
       MaterialApp(
         home: OperadorSalidasPage(
           repository: FakeOperatorRepository(),
-          user: FakeAuthRepository.demoEstudiante,
+          user: FakeAuthRepository.demoOperador,
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Buen día, Ana'), findsOneWidget);
+    expect(find.text('Buen día, Luis'), findsOneWidget);
     expect(find.text('R01 · Programada'), findsOneWidget);
     expect(find.text('Iniciar recorrido'), findsOneWidget);
   });
@@ -42,7 +42,7 @@ void main() {
       MaterialApp(
         home: OperadorSalidasPage(
           repository: FakeOperatorRepository(salidas: []),
-          user: FakeAuthRepository.demoEstudiante,
+          user: FakeAuthRepository.demoOperador,
         ),
       ),
     );

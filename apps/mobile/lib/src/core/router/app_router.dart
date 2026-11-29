@@ -34,7 +34,8 @@ class AppRouter {
             builder: (context, state) => const RoutesPage(),
           ),
           ...studentRoutes(),
-          // Rutas por rol (placeholders hasta que existan features)
+          // Rutas por rol: /operador ya es el módulo operador; /admin sigue
+          // como placeholder hasta que exista su feature.
           GoRoute(
             path: AppRoutes.operatorDashboard,
             name: 'operador',
@@ -116,6 +117,12 @@ extension AuthSessionRedirect on AuthSessionState {
     // 2. Redirección por rol (solo si autenticado)
     if (status == AuthSessionStatus.authenticated) {
       final user = this.user;
+      // Solo el operador puede abrir /operador y sus subrutas.
+      final esRutaOperador = location == AppRoutes.operatorDashboard ||
+          location.startsWith('${AppRoutes.operatorDashboard}/');
+      if (esRutaOperador && user?.role != UserRole.operador) {
+        return AppRoutes.home;
+      }
       if (user != null) {
         // Operador va a su dashboard en lugar de /inicio
         if (user.role == UserRole.operador && location == AppRoutes.home) {

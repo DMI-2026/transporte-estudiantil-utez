@@ -1,6 +1,6 @@
 # Módulo operador: pantallas del Figma "02 App Operador"
 
-Pantallas del rol operador agregadas en la rama `feat/operador`. Solo frontend: los datos vienen de una fuente de **demostración en memoria** (`DemoOperatorDataSource`), registrada en `apps/mobile/lib/src/core/di/injection.dart` (`_configureOperador`). No usa Firebase, GPS ni cámara; el backend real cambia solo esa fuente.
+Pantallas del rol operador agregadas en la rama `feat/83-operador-ui`. Solo frontend: los datos vienen de una fuente de **demostración en memoria** (`DemoOperatorDataSource`), registrada en `apps/mobile/lib/src/core/di/injection.dart` (`_configureOperador`). No usa Firebase, GPS ni cámara; el backend real cambia solo esa fuente.
 
 ## Pantallas y rutas
 
@@ -20,7 +20,7 @@ Las pantallas 01 a 03 (acceso, registro y verificación) no se duplicaron: ya ex
 
 ## Qué se cambió en archivos existentes
 
-- `app_router.dart`: `/operador` muestra `OperadorSalidasPage` en lugar del placeholder, y se agrega `...operatorRoutes()` (definidas en `core/router/operator_routes.dart`).
+- `app_router.dart`: `/operador` muestra `OperadorSalidasPage` en lugar del placeholder, y se agrega `...operatorRoutes()` (definidas en `core/router/operator_routes.dart`). `redirectWithRole` bloquea `/operador` y sus subrutas para cualquier rol distinto de operador (redirige a `/inicio`).
 - `app_routes.dart`: constantes de las rutas de arriba.
 - `injection.dart`: `_configureOperador()`.
 - `app.dart`: `OperatorProviders` expone `OperatorRepository` al árbol.
@@ -29,7 +29,8 @@ Las pantallas 01 a 03 (acceso, registro y verificación) no se duplicaron: ya ex
 
 - `UiState` en cada pantalla con datos: cargando, datos, vacío y error con reintentar.
 - Validación del reporte (tipo, parada, 10 a 500 caracteres) con `ReporteValidator` de `incidents`.
-- La lectura de QR es simulada. La validación real del QR firmado ocurre en Cloud Functions (D-06), nunca en la app.
+- La lectura de QR es simulada. El operador escanea el pase que muestra el estudiante, como indica [qr.md](../modulos/funcionalidades/qr.md); la validación real del QR firmado ocurre en Cloud Functions (D-06), nunca en la app.
+- Solo el rol operador accede a las rutas `/operador*` (guard de rol, con prueba en `app_router_redirect_test.dart`).
 - Explicación previa antes del permiso de cámara al adjuntar evidencia.
 - Mensajes de usuario, nunca errores técnicos (`AppFailure`).
 

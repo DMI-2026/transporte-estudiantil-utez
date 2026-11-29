@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transporte_estudiantil/src/core/router/app_router.dart';
 import 'package:transporte_estudiantil/src/core/router/app_routes.dart';
+import 'package:transporte_estudiantil/src/features/auth/domain/entities/app_user.dart';
+import 'package:transporte_estudiantil/src/features/auth/domain/entities/user_role.dart';
+import 'package:transporte_estudiantil/src/features/auth/domain/entities/verification_status.dart';
 import 'package:transporte_estudiantil/src/features/auth/presentation/session/auth_session_cubit.dart';
 
 void main() {
@@ -43,6 +46,34 @@ void main() {
       expect(s.redirect(AppRoutes.loading), AppRoutes.home);
       expect(s.redirect(AppRoutes.home), isNull);
       expect(s.redirect('/otra'), isNull);
+    });
+
+    test('solo el operador puede abrir /operador y sus subrutas', () {
+      AuthSessionState conRol(UserRole role) => AuthSessionState(
+        status: AuthSessionStatus.authenticated,
+        user: AppUser(
+          uid: 'uid-${role.name}',
+          email: '${role.name}@utez.edu.mx',
+          role: role,
+          verificationStatus: VerificationStatus.aprobada,
+        ),
+      );
+      const rutasOperador = [
+        AppRoutes.operatorDashboard,
+        AppRoutes.operatorPerfil,
+        '/operador/recorrido/s1',
+        '/operador/abordaje/s1/lista',
+      ];
+
+      for (final role in [UserRole.estudiante, UserRole.administrador]) {
+        for (final ruta in rutasOperador) {
+          expect(conRol(role).redirect(ruta), AppRoutes.home, reason: '$role $ruta');
+        }
+      }
+      for (final ruta in rutasOperador) {
+        expect(conRol(UserRole.operador).redirect(ruta), isNull, reason: ruta);
+      }
+      expect(conRol(UserRole.estudiante).redirect('/operadores'), isNull);
     });
   });
 }
