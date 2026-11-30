@@ -226,7 +226,7 @@ class DemoOperatorDataSource implements OperatorDataSource {
   }
 
   @override
-  Future<LecturaQr> leerQrSimulado(String salidaId) async {
+  Future<LecturaQr> validarQr(String salidaId, String contenido) async {
     await _red();
     final salida = _buscar(salidaId);
     if (salida.estado == EstadoSalida.finalizada) {

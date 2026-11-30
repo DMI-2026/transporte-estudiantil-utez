@@ -30,7 +30,7 @@ Las pantallas 01 a 03 (acceso, registro y verificación) no se duplicaron: ya ex
 
 - `UiState` en cada pantalla con datos: cargando, datos, vacío y error con reintentar.
 - Validación del reporte (tipo, parada, 10 a 500 caracteres) con `ReporteValidator` de `incidents`.
-- La lectura de QR es simulada. El operador escanea el pase que muestra el estudiante, como indica [qr.md](../modulos/funcionalidades/qr.md); la validación real del QR firmado ocurre en Cloud Functions (D-06), nunca en la app.
+- El operador escanea con la cámara (sin Firebase, la lectura es simulada) el pase que muestra el estudiante, como indica [qr.md](../modulos/funcionalidades/qr.md); la validación real del QR firmado ocurre en Cloud Functions (D-06), nunca en la app.
 - Solo el rol operador accede a las rutas `/operador*` (guard de rol, con prueba en `app_router_redirect_test.dart`).
 - Explicación previa antes del permiso de cámara al adjuntar evidencia.
 - Mensajes de usuario, nunca errores técnicos (`AppFailure`).
@@ -46,6 +46,5 @@ Las pantallas 01 a 03 (acceso, registro y verificación) no se duplicaron: ya ex
 | Qué | Issue |
 |-----|-------|
 | Salidas desde Firestore e iniciar/finalizar recorrido real | #83 |
-| Escaneo con cámara y validación del QR en Cloud Functions | #85, #86 |
 | Lista de abordaje en tiempo real | #87 |
 | Documentos del operador en el registro (INE, licencia, comprobante) | Sin issue |

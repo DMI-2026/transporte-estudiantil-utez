@@ -50,8 +50,10 @@ class OperatorRepositoryImpl implements OperatorRepository {
       _guard(() => source.fetchPasajeros(salidaId));
 
   @override
-  Future<OperatorResult<LecturaQr>> leerQrSimulado(String salidaId) =>
-      _guard(() => source.leerQrSimulado(salidaId));
+  Future<OperatorResult<LecturaQr>> validarQr(
+    String salidaId,
+    String contenido,
+  ) => _guard(() => source.validarQr(salidaId, contenido));
 
   @override
   Future<OperatorResult<List<Reporte>>> fetchMisReportes() =>

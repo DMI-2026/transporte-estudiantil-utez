@@ -18,6 +18,9 @@ class ValidarAbordajeState extends Equatable {
   final UiState<SalidaOperador> salida;
   final bool leyendo;
 
+  bool get hayResultado =>
+      ultimaValida != null || invalida != null || error != null;
+
   /// Última lectura válida, para mostrar el resumen del abordaje.
   final LecturaQr? ultimaValida;
 
@@ -29,7 +32,7 @@ class ValidarAbordajeState extends Equatable {
   List<Object?> get props => [salida, leyendo, ultimaValida, invalida, error];
 }
 
-/// Pantalla 06 · Validar abordaje con lectura simulada de QR.
+/// Pantalla 06 · Validar abordaje.
 class ValidarAbordajeCubit extends Cubit<ValidarAbordajeState> {
   ValidarAbordajeCubit(this._repository, {this.salidaId})
     : super(const ValidarAbordajeState());
@@ -55,22 +58,22 @@ class ValidarAbordajeCubit extends Cubit<ValidarAbordajeState> {
     emit(ValidarAbordajeState(salida: UiData(result.value!)));
   }
 
-  Future<void> leer() async {
+  /// La cámara detecta el mismo código muchas veces: tras un resultado no
+  /// se lee otro hasta llamar a [siguiente].
+  Future<void> leer(String contenido) async {
     final actual = state.salida;
-    if (actual is! UiData<SalidaOperador> || state.leyendo) return;
-    emit(
-      ValidarAbordajeState(
-        salida: actual,
-        leyendo: true,
-        ultimaValida: state.ultimaValida,
-      ),
-    );
-    final result = await _repository.leerQrSimulado(actual.value.id);
+    if (actual is! UiData<SalidaOperador> ||
+        state.leyendo ||
+        state.hayResultado) {
+      return;
+    }
+    emit(ValidarAbordajeState(salida: actual, leyendo: true));
+    final result = await _repository.validarQr(actual.value.id, contenido);
+    if (isClosed) return;
     if (result.failure != null) {
       emit(
         ValidarAbordajeState(
           salida: actual,
-          ultimaValida: state.ultimaValida,
           error: result.failure!.userMessage,
         ),
       );
@@ -80,9 +83,14 @@ class ValidarAbordajeCubit extends Cubit<ValidarAbordajeState> {
     emit(
       ValidarAbordajeState(
         salida: UiData(lectura.salida),
-        ultimaValida: lectura.valida ? lectura : state.ultimaValida,
+        ultimaValida: lectura.valida ? lectura : null,
         invalida: lectura.valida ? null : lectura,
       ),
     );
+  }
+
+  void siguiente() {
+    if (state.leyendo) return;
+    emit(ValidarAbordajeState(salida: state.salida));
   }
 }

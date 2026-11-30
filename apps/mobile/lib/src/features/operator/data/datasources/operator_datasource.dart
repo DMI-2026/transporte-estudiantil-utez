@@ -22,7 +22,7 @@ abstract interface class OperatorDataSource {
 
   Future<List<Pasajero>> fetchPasajeros(String salidaId);
 
-  Future<LecturaQr> leerQrSimulado(String salidaId);
+  Future<LecturaQr> validarQr(String salidaId, String contenido);
 
   Future<List<Reporte>> fetchMisReportes();
 

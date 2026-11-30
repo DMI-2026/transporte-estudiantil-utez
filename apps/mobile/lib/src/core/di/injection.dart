@@ -18,6 +18,7 @@ import '../../features/incidents/data/datasources/demo_incidents_datasource.dart
 import '../../features/operator/data/datasources/demo_operator_datasource.dart';
 import '../../features/operator/data/datasources/firestore_operator_datasource.dart';
 import '../../features/operator/data/datasources/qr_salida_gateway.dart';
+import '../../features/operator/data/datasources/validador_qr_gateway.dart';
 import '../../features/operator/data/repositories/operator_repository_impl.dart';
 import '../../features/operator/domain/repositories/operator_repository.dart';
 import '../../features/incidents/data/datasources/firestore_incidents_datasource.dart';
@@ -169,6 +170,7 @@ void _configureOperador() {
         firestore: getIt<FirebaseFirestore>(),
         currentUid: () => FirebaseAuth.instance.currentUser?.uid,
         pendientes: demo,
+        validador: CallableValidadorQrGateway(FirebaseFunctions.instance),
       ),
     );
   });

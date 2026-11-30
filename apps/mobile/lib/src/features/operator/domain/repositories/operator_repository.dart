@@ -32,8 +32,11 @@ abstract interface class OperatorRepository {
 
   Future<OperatorResult<List<Pasajero>>> fetchPasajeros(String salidaId);
 
-  /// Lectura simulada del siguiente QR (sin cámara en esta versión).
-  Future<OperatorResult<LecturaQr>> leerQrSimulado(String salidaId);
+  /// Valida el pase escaneado. La reserva la cambia el servidor (D-06).
+  Future<OperatorResult<LecturaQr>> validarQr(
+    String salidaId,
+    String contenido,
+  );
 
   Future<OperatorResult<List<Reporte>>> fetchMisReportes();
 
