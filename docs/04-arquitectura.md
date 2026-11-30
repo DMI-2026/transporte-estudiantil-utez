@@ -86,7 +86,7 @@ El perfil (permanente) se separa de reservas y pagos (operación).
 ```text
 apps/firebase/firestore.rules · firestore.indexes.json · storage.rules   # hecho
 apps/firebase/functions/          # TypeScript: pagos, QR, notificaciones (pendiente)
-admin-web/          # panel de administración (pendiente)
+admin-web/          # panel de administración (pantallas con datos de demostración)
 ```
 
 ## Configuración local

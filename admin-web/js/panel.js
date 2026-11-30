@@ -1,0 +1,1016 @@
+const estado = {
+  sesion: true,
+  menu: false,
+  campana: false,
+  aviso: "",
+  conteos: { aprobadas: 124, rechazadas: 3 },
+  verificaciones: DATOS.verificaciones.map((item) => ({ ...item })),
+  rutas: DATOS.rutas.map((ruta) => ({ ...ruta, paradas: ruta.paradas.map((p) => ({ ...p })) })),
+  salidas: DATOS.salidas.map((item) => ({ ...item })),
+  incidencias: DATOS.incidencias.map((item) => ({
+    ...item,
+    seguimiento: item.seguimiento.map((paso) => ({ ...paso })),
+  })),
+  usuarios: DATOS.usuarios.map((item) => ({
+    ...item,
+    actividad: item.actividad.map((a) => ({ ...a })),
+    reservas: item.reservas.map((r) => ({ ...r })),
+  })),
+  perfil: { ...DATOS.perfil },
+  filtros: {
+    verificaciones: { texto: "", rol: "todos", tab: "Pendiente" },
+    salidas: { tab: "todas", texto: "", fecha: "2026-10-26", ruta: "todas", seleccion: "SAL-001" },
+    incidencias: { texto: "", estado: "todos", tipo: "todos" },
+    usuarios: { tab: "todos", texto: "", rol: "todos", verificacion: "todas" },
+    rutas: { texto: "", seleccion: "R01" },
+  },
+  cargandoSalidas: false,
+  tokenSalidas: 0,
+  foco: "",
+  borradorRuta: null,
+  borradorSalida: null,
+  comentario: "",
+  resultado: "Chamarra localizada; coordinar entrega con la estudiante.",
+  claveSalida: "",
+  claveNueva: "",
+};
+
+let ultimaRuta = "";
+
+function esc(valor) {
+  return String(valor ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function parseRuta() {
+  const raw = (location.hash || "#/").slice(1) || "/";
+  const partes = raw.split("/").filter(Boolean);
+  return { partes, path: `/${partes.join("/")}` };
+}
+
+function icono(nombre) {
+  const comun = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"';
+  const trazos = {
+    grid: `<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>`,
+    check: `<circle cx="12" cy="12" r="8"/><path d="M8.5 12.5 11 15l4.5-5"/>`,
+    ruta: `<circle cx="6" cy="7" r="2"/><circle cx="17" cy="17" r="2"/><path d="M8 8.5c4 1 5 6 8 7"/>`,
+    cal: `<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>`,
+    alerta: `<path d="M12 4 3 19h18L12 4z"/><path d="M12 10v4M12 16.5v.5"/>`,
+    user: `<circle cx="12" cy="8" r="3"/><path d="M5 19c1.5-3 3.8-4.5 7-4.5S17.5 16 19 19"/>`,
+    campana: `<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 19a2 2 0 0 0 4 0"/>`,
+  };
+  return `<svg ${comun}>${trazos[nombre] || ""}</svg>`;
+}
+
+function punto(estadoTexto) {
+  const clases = {
+    pendiente: "pendiente",
+    aprobada: "aprobada",
+    rechazada: "rechazada",
+    "en curso": "en-curso",
+    programada: "programada",
+    finalizada: "programada",
+    borrador: "limitado",
+    abierto: "abierto",
+    "en revisión": "revision",
+    cerrado: "cerrado",
+    activo: "activo",
+    inactivo: "inactivo",
+    limitado: "limitado",
+    abordada: "abordada",
+    cancelada: "cancelada",
+  };
+  const clave = clases[String(estadoTexto).toLowerCase()] || "programada";
+  return `<span class="estado"><i class="punto ${clave}"></i>${esc(estadoTexto)}</span>`;
+}
+
+function pendientes() {
+  return estado.verificaciones.filter((item) => item.estado === "Pendiente");
+}
+
+function salidasDeHoy() {
+  return estado.salidas.filter((item) => item.fecha === "2026-10-26");
+}
+
+function shell(titulo, seccion, cuerpo) {
+  if (!estado.sesion) {
+    return `<main class="sesion"><section class="tarjeta">
+      <p class="marca"><span></span> UTEZ</p>
+      <h1>Sesión cerrada</h1>
+      <p class="sub">Esta demostración no autentica contra Firebase. Puedes volver a entrar como Laura Sánchez.</p>
+      <button class="boton" data-accion="entrar" style="margin-top:16px">Entrar de nuevo</button>
+    </section></main>`;
+  }
+  const nav = [
+    ["/", "Dashboard", "grid"],
+    ["/verificaciones", "Verificaciones", "check"],
+    ["/rutas", "Rutas y paradas", "ruta"],
+    ["/salidas", "Salidas", "cal"],
+    ["/incidencias", "Incidencias", "alerta"],
+    ["/usuarios", "Usuarios", "user"],
+  ].map(([href, etiqueta, ico]) => `<a class="${seccion === href ? "activa" : ""}" href="#${href}">${icono(ico)} ${etiqueta}</a>`).join("");
+
+  const campana = estado.campana
+    ? `<div class="tarjeta" style="position:absolute;right:28px;top:68px;width:320px;z-index:3">
+        <h2>Verificaciones pendientes</h2>
+        ${pendientes().slice(0, 4).map((item) => `<a class="item-atencion" href="#/verificaciones/${item.id}"><strong>${esc(item.nombre)}</strong><span>${esc(item.rol)} · ${esc(item.id)}</span></a>`).join("") || "<p>No hay solicitudes pendientes.</p>"}
+      </div>`
+    : "";
+
+  return `<div class="app">
+    <aside class="barra ${estado.menu ? "abierta" : ""}">
+      <div class="marca"><span></span> UTEZ</div>
+      <p class="kicker">Transporte estudiantil</p>
+      <p class="grupo">ADMINISTRACIÓN</p>
+      <nav class="nav">${nav}</nav>
+      <div class="pie-barra">
+        <a href="#/ayuda">Datos de demostración</a>
+        <a class="quien" href="#/perfil">${esc(estado.perfil.corto)}<small>${esc(estado.perfil.rol)} · Mi perfil</small></a>
+      </div>
+    </aside>
+    <div class="principal">
+      <header class="tope">
+        <button class="menu-movil campana" data-accion="menu" aria-label="Abrir menú">☰</button>
+        <div class="miga">${esc(titulo)}</div>
+        <div class="tope-der">
+          <span>Datos de demostración</span>
+          <button class="campana" data-accion="campana" aria-label="Avisos">${icono("campana")}<i class="punto-aviso"></i></button>
+          <a class="avatar" href="#/perfil">${esc(estado.perfil.iniciales)}</a>
+        </div>
+      </header>
+      ${campana}
+      <div class="contenido">${cuerpo}</div>
+    </div>
+  </div>${estado.aviso ? `<div class="aviso-flotante" role="status">${esc(estado.aviso)}</div>` : ""}`;
+}
+
+function encabezado(titulo, sub, accion) {
+  return `<div class="encabezado"><div><h1>${titulo}</h1><p class="sub">${sub}</p></div>${accion || ""}</div>`;
+}
+
+function paginaDashboard() {
+  const hoy = salidasDeHoy();
+  const enCurso = hoy.filter((item) => item.estado === "En curso").length;
+  const reservados = hoy.reduce((suma, item) => suma + item.reservados, 0);
+  const cupo = hoy.reduce((suma, item) => suma + item.capacidad, 0);
+  const activas = estado.incidencias.filter((item) => item.estado !== "Cerrado");
+  const abiertos = estado.incidencias.filter((item) => item.estado === "Abierto").length;
+  const enRevision = estado.incidencias.filter((item) => item.estado === "En revisión").length;
+  const cuerpo = `
+    ${encabezado("Resumen del servicio", DATOS.actualizado, `<a class="boton" href="#/salidas/nueva">+ Crear salida</a>`)}
+    <section class="metricas">
+      <article class="tarjeta"><div class="etiqueta">Salidas de hoy ${icono("cal")}</div><div class="numero">${hoy.length}</div><p class="nota">2 rutas · ${enCurso} en curso</p></article>
+      <article class="tarjeta"><div class="etiqueta">Lugares reservados</div><div class="numero">${reservados}</div><p class="nota">De ${cupo} asientos · ${cupo ? Math.round((reservados / cupo) * 1000) / 10 : 0}%</p></article>
+      <article class="tarjeta"><div class="etiqueta">Verificaciones pendientes ${icono("check")}</div><div class="numero">${pendientes().length}</div><p class="nota">${pendientes().filter((v) => v.rol === "Estudiante").length} estudiantes · ${pendientes().filter((v) => v.rol === "Operador").length} operadores</p></article>
+      <article class="tarjeta"><div class="etiqueta">Incidencias activas ${icono("alerta")}</div><div class="numero">${activas.length}</div><p class="nota">${abiertos} abiertos · ${enRevision} en revisión</p></article>
+    </section>
+    <div class="rejilla">
+      <section>
+        <div class="bloque-titulo"><h2>Salidas de hoy</h2><span>${DATOS.fechaCorte}</span></div>
+        <div class="tarjeta tabla-caja">
+          <table>
+            <thead><tr><th>Salida / ruta</th><th>Unidad</th><th>Reservas</th><th>Estado</th></tr></thead>
+            <tbody>${hoy.map((item) => `<tr class="fila" data-accion="ir" data-href="#/salidas"><td>${esc(item.hora)} · ${esc(item.ruta)}</td><td>${esc(item.unidad)}</td><td>${item.reservados} / ${item.capacidad}</td><td>${punto(item.estado)}</td></tr>`).join("")}</tbody>
+          </table>
+        </div>
+        <p class="pie-tabla"><span>${hoy.length} registros · Página 1 de 1</span></p>
+      </section>
+      <aside class="lateral">
+        <section class="tarjeta">
+          <h2>Requiere tu atención</h2>
+          <p class="nota">${pendientes().length} pendientes</p>
+          ${pendientes().slice(0, 2).map((item) => `<div class="item-atencion"><strong>Revisión de documentos</strong><span>${esc(item.nombre)} · ${esc(item.rol)}</span></div>`).join("")}
+          <a class="boton-linea boton-ancho" href="#/verificaciones">Ver solicitudes</a>
+        </section>
+        <section class="tarjeta">
+          <h2>Incidencias recientes</h2>
+          ${activas.slice(0, 2).map((item) => `<div class="item-atencion"><strong>${esc(item.id)} · ${esc(item.categoria)}</strong><span>${esc(item.salida)} · ${esc(item.autor)} · ${esc(item.estado)}</span></div>`).join("")}
+          <a class="boton-linea boton-ancho" href="#/incidencias">Ver incidencias</a>
+        </section>
+      </aside>
+    </div>
+    <p class="nota" style="margin-top:18px">Datos de demostración: ${hoy.length} salidas de 16 asientos; ${reservados} reservas ocupan cupo. Rutas, pagos y ubicaciones no oficiales ni conectados.</p>`;
+  return shell("Transporte Exclusivo Estudiantil / Dashboard", "/", cuerpo);
+}
+
+function paginaVerificaciones() {
+  const f = estado.filtros.verificaciones;
+  const lista = estado.verificaciones.filter((item) => {
+    const texto = `${item.id} ${item.nombre} ${item.matricula}`.toLowerCase();
+    const coincide = texto.includes(f.texto.toLowerCase());
+    const rol = f.rol === "todos" || item.rol === f.rol;
+    const tab = item.estado === f.tab;
+    return coincide && rol && tab;
+  });
+  const cuerpo = `
+    ${encabezado("Verificaciones", "Valida documentos y habilita el acceso de estudiantes y operadores.")}
+    <div class="pastillas">
+      <button class="pastilla ${f.tab === "Pendiente" ? "activa" : ""}" data-accion="tab-ver" data-tab="Pendiente">Pendientes · ${pendientes().length}</button>
+      <button class="pastilla ${f.tab === "Aprobada" ? "activa" : ""}" data-accion="tab-ver" data-tab="Aprobada">Aprobadas · ${estado.conteos.aprobadas}</button>
+      <button class="pastilla ${f.tab === "Rechazada" ? "activa" : ""}" data-accion="tab-ver" data-tab="Rechazada">Rechazadas · ${estado.conteos.rechazadas}</button>
+    </div>
+    <div class="herramientas">
+      <label class="buscar">Buscar <input id="busca-ver" data-filtro="verificaciones" placeholder="Nombre, matrícula o solicitud" value="${esc(f.texto)}"></label>
+      <select class="campo" data-filtro="ver-rol">
+        <option value="todos" ${f.rol === "todos" ? "selected" : ""}>Todos los roles</option>
+        <option value="Estudiante" ${f.rol === "Estudiante" ? "selected" : ""}>Estudiante</option>
+        <option value="Operador" ${f.rol === "Operador" ? "selected" : ""}>Operador</option>
+      </select>
+    </div>
+    <div class="tarjeta tabla-caja"><table>
+      <thead><tr><th>Solicitud</th><th>Solicitante</th><th>Rol</th><th>Documento</th><th>Recibida</th><th>Estado</th></tr></thead>
+      <tbody>${lista.map((item) => `<tr class="fila" data-accion="ir" data-href="#/verificaciones/${item.id}"><td>${esc(item.id)}</td><td>${esc(item.nombre)}</td><td>${esc(item.rol)}</td><td>${esc(item.documento)}</td><td>${esc(item.recibida)}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="6">Ninguna solicitud coincide con la búsqueda.</td></tr>`}</tbody>
+    </table></div>
+    <p class="pie-tabla"><span>${lista.length} registros · Página 1 de 1</span></p>
+    <div class="aviso">Revisión individual. Abre una solicitud para comparar los datos, revisar el documento y registrar tu decisión.</div>`;
+  return shell("Transporte Exclusivo Estudiantil / Verificaciones", "/verificaciones", cuerpo);
+}
+
+function paginaDetalleVerificacion(id) {
+  const item = estado.verificaciones.find((v) => v.id === id);
+  if (!item) return shell("Verificaciones", "/verificaciones", `<p>No está la solicitud ${esc(id)}.</p>`);
+  const pendiente = item.estado === "Pendiente";
+  const cuerpo = `
+    <p class="sub"><a href="#/verificaciones">Verificaciones</a> / ${esc(item.nombre)} · Recibida el ${esc(item.recibida)}.</p>
+    ${encabezado(`Solicitud ${esc(item.id)}`, "")}
+    <div class="dos">
+      <section class="tarjeta">
+        <div class="bloque-titulo"><strong>${esc(item.archivo)}</strong><span>PDF · ${esc(item.peso)}</span></div>
+        <div class="documento">
+          <p class="sello">DOCUMENTO DE EJEMPLO / SIN VALIDEZ</p>
+          <h3>${esc(item.documento)}</h3>
+          <p>${esc(item.nombre)}</p>
+          <p>Matrícula · ${esc(item.matricula)}</p>
+          <p>${esc(item.carrera)}</p>
+          <p class="nota">Periodo ilustrativo: ${esc(item.periodo)}.</p>
+          <p class="demo-grande">DEMOSTRACIÓN</p>
+          <p class="nota">Plantilla ficticia. No representa documentación emitida por una institución.</p>
+        </div>
+        <div class="aviso">Acceso restringido. La documentación solo se utiliza para revisar la elegibilidad del solicitante.</div>
+      </section>
+      <aside class="lateral">
+        <section class="tarjeta">
+          ${punto(item.estado)}
+          <h2>Datos de la solicitud</h2>
+          <p>Rol · ${esc(item.rol)}</p>
+          <p>Matrícula · ${esc(item.matricula)}</p>
+          <p>${esc(item.correo)}</p>
+          <ul class="lista-ok"><li>✓ Datos legibles</li><li>✓ Matrícula coincide</li></ul>
+        </section>
+        <section class="tarjeta">
+          <h2>Registrar decisión</h2>
+          <p class="nota">Solo administración puede aprobar o rechazar. Una cuenta pendiente no puede reservar ni iniciar recorridos.</p>
+          <div class="grupo-campo">
+            <label for="motivo">Motivo de rechazo</label>
+            <select id="motivo" ${pendiente ? "" : "disabled"}>
+              ${DATOS.motivosRechazo.map((motivo) => `<option>${esc(motivo)}</option>`).join("")}
+            </select>
+            <p class="nota">Se requiere únicamente al rechazar.</p>
+          </div>
+          <button class="boton boton-ancho" data-accion="aprobar" data-id="${esc(item.id)}" ${pendiente ? "" : "disabled"}>Aprobar verificación</button>
+          <button class="boton-rojo" style="margin-top:8px" data-accion="rechazar" data-id="${esc(item.id)}" ${pendiente ? "" : "disabled"}>Rechazar solicitud</button>
+        </section>
+      </aside>
+    </div>`;
+  return shell("Transporte Exclusivo Estudiantil / Verificaciones", "/verificaciones", cuerpo);
+}
+
+function mapa(ruta) {
+  return `<div class="mapa" aria-label="Esquema de ${esc(ruta.nombre)}">
+    <svg viewBox="0 0 460 240">
+      <path d="M40 50 H190 V130 H300 V190" stroke="#0d7a49" stroke-width="4" fill="none"/>
+      <path d="M190 50 H390" stroke="#0d7a49" stroke-width="4" fill="none"/>
+      ${[["Centro", 40, 50], ["Las Palmas", 190, 50], ["Jiutepec", 390, 50], ["Temixco Centro", 190, 130], ["UTEZ", 300, 190]].map(([nombre, x, y]) => `<g><circle cx="${x}" cy="${y}" r="7" fill="#0d7a49"/><text x="${x}" y="${y - 14}" text-anchor="middle" font-size="13" fill="#1b2430">${nombre}</text></g>`).join("")}
+    </svg>
+    <div class="leyenda"><span class="chip activa">${esc(ruta.id)}</span><span class="chip">Sin escala</span></div>
+  </div>`;
+}
+
+function paginaRutas() {
+  const f = estado.filtros.rutas;
+  const lista = estado.rutas.filter((ruta) => `${ruta.id} ${ruta.nombre}`.toLowerCase().includes(f.texto.toLowerCase()));
+  const seleccion = estado.rutas.find((ruta) => ruta.id === f.seleccion) || lista[0];
+  const salidasHoy = (id) => salidasDeHoy().filter((salida) => salida.ruta === id).length;
+  const cuerpo = `
+    ${encabezado("Rutas y paradas", "Rutas ilustrativas de Morelos; no son servicios oficiales confirmados.", `<a class="boton" href="#/rutas/nueva">+ Crear ruta</a>`)}
+    <div class="rejilla">
+      <section>
+        <label class="buscar tarjeta" style="margin-bottom:12px">Buscar ruta <input id="busca-ruta" data-filtro="rutas" placeholder="Código o nombre" value="${esc(f.texto)}"></label>
+        ${lista.map((ruta) => `<article class="tarjeta ${seleccion && seleccion.id === ruta.id ? "activa" : ""}" style="margin-bottom:12px">
+          <div class="bloque-titulo"><strong>${esc(ruta.id)}</strong><span class="chip">${esc(ruta.estado)}</span></div>
+          <h2>${esc(ruta.nombre)}</h2>
+          <p class="nota">${esc(ruta.km)} · ${ruta.paradas.length} paradas · ${ruta.minutos} min · ${esc(ruta.estado)}</p>
+          <p class="nota">Salidas de hoy · ${salidasHoy(ruta.id)}</p>
+          <button class="boton-linea" data-accion="ver-ruta" data-id="${esc(ruta.id)}">Ver trayecto</button>
+          <a class="boton-linea" href="#/rutas/${esc(ruta.id)}">Editar ruta</a>
+        </article>`).join("") || "<p>Ninguna ruta coincide.</p>"}
+        <p class="nota">${estado.rutas.filter((r) => r.estado === "Activa").length} rutas activas · ${estado.rutas.filter((r) => r.estado !== "Activa").length} inactivas</p>
+      </section>
+      <section>
+        ${seleccion ? `<div class="bloque-titulo"><h2>${esc(seleccion.id)} · Vista del trayecto</h2><span>Datos de demostración</span></div>${mapa(seleccion)}
+        <p class="nota">Trayectos y paradas de demostración. Ubicación de unidad simulada, sin GPS real.</p>
+        <div class="tarjeta" style="margin-top:12px"><h2>Paradas en orden</h2><div class="paradas-orden">${seleccion.paradas.map((parada, i) => `<div><strong>0${i + 1}</strong><p>${esc(parada.nombre)}</p><p class="nota">${esc(parada.hora)}</p></div>`).join("")}</div></div>` : ""}
+      </section>
+    </div>`;
+  return shell("Transporte Exclusivo Estudiantil / Rutas y paradas", "/rutas", cuerpo);
+}
+
+function borradorDesde(id) {
+  if (estado.borradorRuta && estado.borradorRuta.id === id) return estado.borradorRuta;
+  if (id === "nueva") {
+    estado.borradorRuta = { id: "nueva", codigo: "", nombre: "", minutos: 30, estadoRuta: "Activa", descripcion: "", paradas: [{ nombre: "", tipo: "Origen" }, { nombre: "", tipo: "Destino" }], error: "" };
+  } else {
+    const ruta = estado.rutas.find((item) => item.id === id);
+    estado.borradorRuta = ruta
+      ? { id: ruta.id, codigo: ruta.id, nombre: ruta.nombre, minutos: ruta.minutos, estadoRuta: ruta.estado, descripcion: ruta.descripcion, paradas: ruta.paradas.map((p) => ({ ...p })), error: "" }
+      : null;
+  }
+  return estado.borradorRuta;
+}
+
+function paginaEditarRuta(id) {
+  const borrador = borradorDesde(id);
+  if (!borrador) return shell("Rutas y paradas", "/rutas", "<p>No está esa ruta.</p>");
+  const titulo = id === "nueva" ? "Crear ruta" : `Editar ruta ${esc(borrador.codigo)}`;
+  const cuerpo = `
+    <p class="sub"><a href="#/rutas">Rutas y paradas</a> / Configura el trayecto y sus puntos de abordaje.</p>
+    ${encabezado(titulo, "")}
+    <div class="rejilla">
+      <div>
+        <section class="tarjeta">
+          <h2>Información de la ruta</h2>
+          <div class="fila-form">
+            <div class="grupo-campo"><label>Código</label><input id="ruta-codigo" value="${esc(borrador.codigo)}" ${id === "nueva" ? "" : "readonly"}></div>
+            <div class="grupo-campo"><label>Nombre de ruta *</label><input id="ruta-nombre" value="${esc(borrador.nombre)}"></div>
+            <div class="grupo-campo"><label>Duración estimada *</label><input id="ruta-minutos" type="number" min="1" value="${esc(borrador.minutos)}"></div>
+            <div class="grupo-campo"><label>Estado *</label><select id="ruta-estado"><option ${borrador.estadoRuta === "Activa" ? "selected" : ""}>Activa</option><option ${borrador.estadoRuta === "Inactiva" ? "selected" : ""}>Inactiva</option></select></div>
+          </div>
+        </section>
+        <section class="tarjeta" style="margin-top:12px">
+          <div class="bloque-titulo"><h2>Paradas ordenadas</h2><span>${borrador.paradas.length} paradas</span></div>
+          <p class="nota">Orden de la ruta. Datos de demostración.</p>
+          ${borrador.paradas.map((parada, i) => `<div class="parada"><span class="icono-btn">⋮⋮</span><span class="indice">${i + 1}</span><input class="campo" data-parada="${i}" value="${esc(parada.nombre)}" placeholder="${esc(parada.tipo)}" aria-label="Parada ${i + 1}"><button class="icono-btn" data-accion="quitar-parada" data-indice="${i}" aria-label="Quitar parada">🗑</button></div>`).join("")}
+          <button class="boton-linea boton-ancho" data-accion="agregar-parada">Agregar parada</button>
+        </section>
+        <section class="tarjeta" style="margin-top:12px">
+          <h2>Detalle de la ruta</h2>
+          <div class="grupo-campo"><label>Descripción</label><textarea id="ruta-desc">${esc(borrador.descripcion)}</textarea></div>
+        </section>
+      </div>
+      <aside class="lateral">
+        <section class="tarjeta"><h2>Vista previa</h2>${mapa({ id: borrador.codigo || "Nueva", nombre: borrador.nombre })}<p class="nota">Datos de demostración · Mapa esquemático</p></section>
+        <div class="aviso ambar"><strong>Revisa antes de guardar.</strong><br>Se requieren al menos 2 paradas distintas. No se permiten nombres vacíos ni duplicados.</div>
+        ${borrador.error ? `<p class="error">${esc(borrador.error)}</p>` : ""}
+        <p class="nota">Los cambios se aplicarán a futuras salidas. Los recorridos iniciados conservan su trayecto.</p>
+        <button class="boton boton-ancho" data-accion="guardar-ruta">Guardar cambios</button>
+        <a class="boton-linea boton-ancho" href="#/rutas" data-accion="descartar-ruta">Descartar cambios</a>
+      </aside>
+    </div>`;
+  return shell("Transporte Exclusivo Estudiantil / Rutas y paradas", "/rutas", cuerpo);
+}
+
+function leerBorradorRuta() {
+  const borrador = estado.borradorRuta;
+  if (!borrador) return;
+  const codigo = document.getElementById("ruta-codigo");
+  const nombre = document.getElementById("ruta-nombre");
+  const minutos = document.getElementById("ruta-minutos");
+  const estadoRuta = document.getElementById("ruta-estado");
+  const desc = document.getElementById("ruta-desc");
+  if (codigo) borrador.codigo = codigo.value.trim().toUpperCase();
+  if (nombre) borrador.nombre = nombre.value.trim();
+  if (minutos) borrador.minutos = Number(minutos.value);
+  if (estadoRuta) borrador.estadoRuta = estadoRuta.value;
+  if (desc) borrador.descripcion = desc.value.trim();
+  document.querySelectorAll("[data-parada]").forEach((input) => {
+    borrador.paradas[Number(input.dataset.parada)].nombre = input.value.trim();
+  });
+}
+
+function paginaSalidas() {
+  const f = estado.filtros.salidas;
+  const conteos = {
+    todas: estado.salidas.length,
+    Programada: estado.salidas.filter((s) => s.estado === "Programada").length,
+    "En curso": estado.salidas.filter((s) => s.estado === "En curso").length,
+    Finalizada: estado.salidas.filter((s) => s.estado === "Finalizada").length,
+  };
+  const lista = estado.salidas.filter((salida) => {
+    const tab = f.tab === "todas" || salida.estado === f.tab;
+    const fecha = salida.fecha === f.fecha;
+    const ruta = f.ruta === "todas" || salida.ruta === f.ruta;
+    const texto = `${salida.ruta} ${salida.unidad} ${salida.operador} ${salida.id}`.toLowerCase().includes(f.texto.toLowerCase());
+    return tab && fecha && ruta && texto;
+  });
+  const seleccion = estado.salidas.find((s) => s.id === f.seleccion);
+  const tabs = ["todas", "Programada", "En curso", "Finalizada"].map((tab) => {
+    const etiqueta = tab === "todas" ? "Todas" : tab === "Programada" ? "Programadas" : tab === "Finalizada" ? "Finalizadas" : "En curso";
+    return `<button class="chip ${f.tab === tab ? "activa" : ""}" data-accion="tab-salida" data-tab="${tab}">${etiqueta} · ${conteos[tab]}</button>`;
+  }).join("");
+  const cuerpoTabla = estado.cargandoSalidas
+    ? `<p class="nota">Cargando salidas del 26 de octubre...</p><table><thead><tr><th>Horario</th><th>Ruta / sentido</th><th>Unidad</th><th>Operador</th><th>Reservas</th><th>Estado</th></tr></thead><tbody>${Array.from({ length: 6 }, () => `<tr class="fila-esqueleto"><td colspan="6"><div class="esqueleto"></div></td></tr>`).join("")}</tbody></table><p class="nota">La tabla se mostrará al terminar la consulta.</p>`
+    : `<table><thead><tr><th>Horario</th><th>Ruta / sentido</th><th>Unidad</th><th>Operador</th><th>Reservas</th><th>Estado</th></tr></thead>
+      <tbody>${lista.map((salida) => `<tr class="fila ${f.seleccion === salida.id ? "sel" : ""}" data-accion="sel-salida" data-id="${esc(salida.id)}"><td>${esc(salida.hora)} — ${esc(salida.fin)}</td><td>${esc(salida.ruta)} · ${esc(salida.sentido)}</td><td>${esc(salida.unidad)} · ${salida.capacidad}</td><td>${esc(salida.operador)}</td><td>${salida.reservados} / ${salida.capacidad}</td><td>${punto(salida.estado)}</td></tr>`).join("") || `<tr><td colspan="6">No hay salidas con esos filtros.</td></tr>`}</tbody></table>`;
+  const detalle = !estado.cargandoSalidas && seleccion ? `<div class="aviso">${esc(seleccion.id)} · ${seleccion.reservados} reservas ocupan cupo: ${seleccion.abordadas} abordadas + ${seleccion.reservadas} reservada; ${seleccion.capacidad - seleccion.reservados} de ${seleccion.capacidad} asientos disponibles.${seleccion.folioPago ? ` ${esc(seleccion.folioPago)} tiene pago aprobado de $20.00 MXN (demo editable).` : ""}</div>
+    <section class="tarjeta"><div class="bloque-titulo"><h2>Reserva y pago · ${esc(seleccion.id)}</h2><span>${punto(seleccion.estado)}</span></div><p class="nota">Vista administrativa. Solo resumen relacionado (no incluye documentos ni emergencia).</p></section>` : "";
+  const cuerpo = `
+    ${encabezado("Salidas", `${DATOS.fechaCorte} · Corte 06:52 · Capacidad de cada unidad: 16 asientos.`, `<a class="boton" href="#/salidas/nueva">+ Crear salida</a>`)}
+    <div class="pastillas">${tabs}</div>
+    <div class="herramientas">
+      <label class="buscar">Buscar <input id="busca-salida" data-filtro="salidas" placeholder="Ruta, unidad u operador" value="${esc(f.texto)}"></label>
+      <select class="campo" data-filtro="sal-fecha"><option value="2026-10-26">26 oct 2026</option><option value="2026-10-27" ${f.fecha === "2026-10-27" ? "selected" : ""}>27 oct 2026</option></select>
+      <select class="campo" data-filtro="sal-ruta"><option value="todas">Todas las rutas</option>${estado.rutas.map((ruta) => `<option value="${esc(ruta.id)}" ${f.ruta === ruta.id ? "selected" : ""}>${esc(ruta.id)}</option>`).join("")}</select>
+    </div>
+    <div class="tarjeta tabla-caja">${cuerpoTabla}</div>
+    <p class="pie-tabla"><span>${estado.cargandoSalidas ? "Consultando…" : `${lista.length} registros · Página 1 de 1`}</span></p>
+    <p class="nota">No cierres la página. Si la conexión falla, podrás reintentar sin perder tus filtros.</p>
+    ${detalle}`;
+  return shell("Transporte Exclusivo Estudiantil / Salidas", "/salidas", cuerpo);
+}
+
+function borradorSalida() {
+  if (!estado.borradorSalida) {
+    estado.borradorSalida = { ruta: "R01", fecha: "2026-10-27", sentido: "Hacia UTEZ", hora: "06:40", llegada: "07:25", unidad: "Combi 01", operador: "Carlos Méndez Ruiz", capacidad: "17" };
+  }
+  return estado.borradorSalida;
+}
+
+function paginaCrearSalida() {
+  const b = borradorSalida();
+  const capacidad = Number(b.capacidad);
+  const invalida = !Number.isInteger(capacidad) || capacidad < 1 || capacidad > 16;
+  const ruta = estado.rutas.find((item) => item.id === b.ruta);
+  const cuerpo = `
+    <p class="sub"><a href="#/salidas">Salidas</a> / Programa un nuevo horario sin afectar los recorridos existentes.</p>
+    ${encabezado("Crear salida", "")}
+    <div class="rejilla">
+      <div>
+        <section class="tarjeta">
+          <h2>Trayecto y horario</h2>
+          <div class="grupo-campo"><label>Ruta *</label><select id="sal-ruta">${estado.rutas.map((item) => `<option ${item.id === b.ruta ? "selected" : ""}>${esc(item.id)} · ${esc(item.nombre)}</option>`).join("")}</select></div>
+          <div class="fila-form">
+            <div class="grupo-campo"><label>Fecha *</label><input id="sal-fecha" type="date" value="${esc(b.fecha)}"></div>
+            <div class="grupo-campo"><label>Sentido</label><select id="sal-sentido"><option ${b.sentido === "Hacia UTEZ" ? "selected" : ""}>Hacia UTEZ</option><option ${b.sentido === "Hacia Centro" ? "selected" : ""}>Hacia Centro</option><option ${b.sentido === "Hacia Jiutepec" ? "selected" : ""}>Hacia Jiutepec</option></select></div>
+            <div class="grupo-campo"><label>Hora de salida *</label><input id="sal-hora" type="time" value="${esc(b.hora)}"></div>
+            <div class="grupo-campo"><label>Llegada estimada</label><input id="sal-fin" type="time" value="${esc(b.llegada)}"></div>
+          </div>
+        </section>
+        <section class="tarjeta" style="margin-top:12px">
+          <h2>Asignación operativa</h2>
+          <div class="fila-form">
+            <div class="grupo-campo"><label>Unidad *</label><select id="sal-unidad">${DATOS.unidades.map((u) => `<option ${b.unidad === u ? "selected" : ""}>${esc(u)} · 16 asientos</option>`).join("")}</select></div>
+            <div class="grupo-campo"><label>Operador aprobado *</label><select id="sal-operador">${DATOS.operadores.map((o) => `<option ${b.operador === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>
+          </div>
+          <div class="grupo-campo"><label>Capacidad *</label><input id="sal-capacidad" class="${invalida ? "campo-error" : ""}" inputmode="numeric" value="${esc(b.capacidad)}"></div>
+          ${invalida ? `<p class="error">Error: ${esc(b.unidad)} admite un máximo de 16 asientos.</p>` : ""}
+          <p class="nota">${esc(b.operador)}: cuenta aprobada. Las cuentas pendientes o rechazadas no pueden iniciar recorridos.</p>
+        </section>
+      </div>
+      <aside class="lateral">
+        <section class="tarjeta">
+          <span class="chip">Sin publicar</span>
+          <h2>Resumen de la salida</h2>
+          <p><strong>${ruta ? esc(ruta.nombre) : ""}</strong></p>
+          <p class="nota">Fecha · ${esc(b.fecha)} · Nueva salida</p>
+          <p class="nota">Horario · ${esc(b.hora)} — ${esc(b.llegada)}</p>
+          <p class="nota">${esc(b.unidad)} · 0 reservas · Sin publicar</p>
+          <p class="nota">Operador · ${esc(b.operador)}</p>
+        </section>
+        ${invalida ? `<div class="aviso rojo"><strong>No se puede publicar.</strong><br>La capacidad debe estar entre 1 y 16. Corrige ${esc(b.capacidad)} antes de guardar.</div>` : ""}
+        <button class="boton boton-ancho ${invalida ? "apagado" : ""}" data-accion="publicar-salida" ${invalida ? "disabled" : ""}>Publicar salida</button>
+        <button class="boton-linea boton-ancho" data-accion="borrador-salida">Guardar borrador</button>
+        <a class="boton-linea boton-ancho" href="#/salidas">Cancelar</a>
+      </aside>
+    </div>`;
+  return shell("Transporte Exclusivo Estudiantil / Salidas", "/salidas", cuerpo);
+}
+
+function leerBorradorSalida() {
+  const b = estado.borradorSalida;
+  if (!b) return;
+  const leer = (id) => document.getElementById(id)?.value ?? "";
+  const ruta = leer("sal-ruta");
+  b.ruta = ruta.slice(0, 3);
+  b.fecha = leer("sal-fecha");
+  b.sentido = leer("sal-sentido");
+  b.hora = leer("sal-hora");
+  b.llegada = leer("sal-fin");
+  b.unidad = leer("sal-unidad").replace(" · 16 asientos", "");
+  b.operador = leer("sal-operador");
+  b.capacidad = leer("sal-capacidad");
+}
+
+function paginaIncidencias() {
+  const f = estado.filtros.incidencias;
+  const abiertos = estado.incidencias.filter((i) => i.estado === "Abierto");
+  const revision = estado.incidencias.filter((i) => i.estado === "En revisión");
+  const cerrados = estado.incidencias.filter((i) => i.estado === "Cerrado");
+  const lista = estado.incidencias.filter((item) => {
+    const texto = `${item.id} ${item.categoria} ${item.ruta}`.toLowerCase().includes(f.texto.toLowerCase());
+    const est = f.estado === "todos" || item.estado === f.estado;
+    const tipo = f.tipo === "todos" || item.categoria === f.tipo;
+    return texto && est && tipo;
+  });
+  const tipos = [...new Set(estado.incidencias.map((i) => i.categoria))];
+  const cuerpo = `
+    ${encabezado("Incidencias", "Centraliza reportes, asigna responsables y documenta su resolución.")}
+    <section class="metricas" style="grid-template-columns:repeat(3,1fr)">
+      <article class="tarjeta"><div class="etiqueta">Abiertos</div><div class="numero">${abiertos.length}</div><p class="nota">${abiertos.map((i) => i.id).join(" · ") || "—"}</p></article>
+      <article class="tarjeta"><div class="etiqueta">En revisión</div><div class="numero">${revision.length}</div><p class="nota">${revision.map((i) => `${i.id} · ${i.categoria}`).join(" · ") || "—"}</p></article>
+      <article class="tarjeta"><div class="etiqueta">Cerrados este mes</div><div class="numero">${cerrados.length}</div><p class="nota">${cerrados.map((i) => i.id).join(" · ") || "—"}</p></article>
+    </section>
+    <div class="herramientas">
+      <label class="buscar">Buscar <input id="busca-inc" data-filtro="incidencias" placeholder="Folio, categoría o ruta" value="${esc(f.texto)}"></label>
+      <select class="campo" data-filtro="inc-estado"><option value="todos">Todos los estados</option><option ${f.estado === "Abierto" ? "selected" : ""}>Abierto</option><option ${f.estado === "En revisión" ? "selected" : ""}>En revisión</option><option ${f.estado === "Cerrado" ? "selected" : ""}>Cerrado</option></select>
+      <select class="campo" data-filtro="inc-tipo"><option value="todos">Todos los tipos</option>${tipos.map((tipo) => `<option ${f.tipo === tipo ? "selected" : ""}>${esc(tipo)}</option>`).join("")}</select>
+    </div>
+    <div class="tarjeta tabla-caja"><table>
+      <thead><tr><th>Folio / fecha</th><th>Categoría</th><th>Ruta / unidad</th><th>Autor</th><th>Salida</th><th>Estado</th></tr></thead>
+      <tbody>${lista.map((item) => `<tr class="fila" data-accion="ir" data-href="#/incidencias/${item.id}"><td>${esc(item.id)} · ${esc(item.fecha)}</td><td>${esc(item.categoria)}</td><td>${esc(item.ruta)} / ${esc(item.unidad)}</td><td>${esc(item.autor)}</td><td>${esc(item.salida)}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="6">Ningún reporte coincide.</td></tr>`}</tbody>
+    </table></div>
+    <p class="pie-tabla"><span>${lista.length} registros · Página 1 de 1</span></p>
+    <div class="aviso">Acceso por rol: cada autor consulta sus propios reportes; administración puede revisar todos. No es un canal de emergencias.</div>`;
+  return shell("Transporte Exclusivo Estudiantil / Incidencias", "/incidencias", cuerpo);
+}
+
+function paginaDetalleIncidencia(id) {
+  const item = estado.incidencias.find((i) => i.id === id);
+  if (!item) return shell("Incidencias", "/incidencias", `<p>No está el folio ${esc(id)}.</p>`);
+  const cerrado = item.estado === "Cerrado";
+  const cuerpo = `
+    <p class="sub"><a href="#/incidencias">Incidencias</a> / ${esc(item.fechaLarga)} · Autora: ${esc(item.autorLargo)}.</p>
+    ${encabezado(`${esc(item.id)} · ${esc(item.categoria)}`, "")}
+    <div class="dos">
+      <div>
+        <section class="tarjeta">
+          <span class="chip activa">${esc(item.estado)}</span> <span class="chip">${esc(item.categoria)}</span>
+          <h2>Descripción del reporte</h2>
+          <p>${esc(item.descripcion)}</p>
+          <p class="nota">Ruta · ${esc(item.ruta)} &nbsp; Unidad · ${esc(item.unidad)}</p>
+          <p class="nota">Fecha del viaje · ${esc(item.fechaLarga)}</p>
+          <p class="nota">Sin archivos adjuntos.</p>
+        </section>
+        <section class="tarjeta" style="margin-top:12px">
+          <h2>Seguimiento</h2>
+          <ul class="cronologia">${item.seguimiento.map((paso) => `<li><strong>${esc(paso.titulo)}</strong><p class="nota">${esc(paso.cuando)}</p><p>${esc(paso.detalle)}</p></li>`).join("")}</ul>
+        </section>
+      </div>
+      <aside class="lateral">
+        <section class="tarjeta">
+          <h2>Gestionar incidencia</h2>
+          <div class="grupo-campo"><label>Responsable</label><input value="${esc(estado.perfil.corto)}" readonly></div>
+          <div class="grupo-campo"><label>Tipo</label><input value="${esc(item.categoria)}" readonly></div>
+          <div class="grupo-campo"><label>Estado</label><select id="inc-estado" ${cerrado ? "disabled" : ""}><option ${item.estado === "Abierto" ? "selected" : ""}>Abierto</option><option ${item.estado === "En revisión" ? "selected" : ""}>En revisión</option><option ${item.estado === "Cerrado" ? "selected" : ""}>Cerrado</option></select></div>
+          <div class="grupo-campo"><label>Comentario de seguimiento *</label><textarea id="inc-comentario" placeholder="Se solicitó revisar la unidad; aún no se confirma el hallazgo.">${esc(estado.comentario)}</textarea></div>
+          <button class="boton boton-ancho" data-accion="guardar-seguimiento" data-id="${esc(item.id)}" ${cerrado ? "disabled" : ""}>Guardar seguimiento</button>
+        </section>
+        <section class="tarjeta">
+          <h2>Resolución</h2>
+          <p class="nota">El reporte sigue en revisión. Completa un resultado antes de cerrarlo.</p>
+          <div class="grupo-campo"><label>Resultado propuesto</label><textarea id="inc-resultado">${esc(estado.resultado)}</textarea></div>
+          <button class="boton-linea boton-ancho" data-accion="cerrar-reporte" data-id="${esc(item.id)}" ${cerrado ? "disabled" : ""}>Cerrar reporte</button>
+        </section>
+      </aside>
+    </div>`;
+  return shell("Transporte Exclusivo Estudiantil / Incidencias", "/incidencias", cuerpo);
+}
+
+function paginaUsuarios() {
+  const f = estado.filtros.usuarios;
+  const lista = estado.usuarios.filter((usuario) => {
+    const tab = f.tab === "todos"
+      || (f.tab === "Estudiante" && usuario.rol === "Estudiante")
+      || (f.tab === "Operador" && usuario.rol === "Operador")
+      || (f.tab === "Administradora" && usuario.rol === "Administradora");
+    const rol = f.rol === "todos" || usuario.rol === f.rol;
+    const ver = f.verificacion === "todas" || usuario.verificacion === f.verificacion;
+    const texto = `${usuario.nombre} ${usuario.correo} ${usuario.identificador}`.toLowerCase().includes(f.texto.toLowerCase());
+    return tab && rol && ver && texto;
+  });
+  const chips = [
+    ["todos", "Todos · 135"],
+    ["Estudiante", "Estudiantes · 127"],
+    ["Operador", "Operadores · 7"],
+    ["Administradora", "Administración · 1"],
+  ].map(([tab, etiqueta]) => `<button class="chip ${f.tab === tab ? "activa" : ""}" data-accion="tab-usuario" data-tab="${tab}">${etiqueta}</button>`).join("");
+  const cuerpo = `
+    ${encabezado("Usuarios", "Consulta perfiles, roles y el estado de acceso al servicio.")}
+    <div class="pastillas">${chips}</div>
+    <div class="herramientas">
+      <label class="buscar">Buscar <input id="busca-usuario" data-filtro="usuarios" placeholder="Nombre, correo o identificador" value="${esc(f.texto)}"></label>
+      <select class="campo" data-filtro="usr-rol"><option value="todos">Todos los roles</option><option ${f.rol === "Estudiante" ? "selected" : ""}>Estudiante</option><option ${f.rol === "Operador" ? "selected" : ""}>Operador</option><option ${f.rol === "Administradora" ? "selected" : ""}>Administradora</option></select>
+      <select class="campo" data-filtro="usr-ver"><option value="todas">Toda verificación</option><option ${f.verificacion === "Aprobada" ? "selected" : ""}>Aprobada</option><option ${f.verificacion === "Pendiente" ? "selected" : ""}>Pendiente</option><option ${f.verificacion === "Rechazada" ? "selected" : ""}>Rechazada</option></select>
+    </div>
+    <div class="tarjeta tabla-caja"><table>
+      <thead><tr><th>Nombre</th><th>Identificador</th><th>Correo</th><th>Rol</th><th>Acceso</th><th>Verificación</th></tr></thead>
+      <tbody>${lista.map((usuario) => `<tr class="fila" data-accion="ir" data-href="#/usuarios/${encodeURIComponent(usuario.id)}"><td>${esc(usuario.nombre)}</td><td>${esc(usuario.identificador)}</td><td>${esc(usuario.correo)}</td><td>${esc(usuario.rol)}</td><td>${punto(usuario.acceso)}</td><td>${punto(usuario.verificacion)}</td></tr>`).join("") || `<tr><td colspan="6">Ningún usuario coincide.</td></tr>`}</tbody>
+    </table></div>
+    <p class="pie-tabla"><span>${lista.length} de 135 usuarios · Página 1 de 20</span></p>
+    <div class="aviso">Datos ficticios. Los nombres, correos, identificadores y documentos de esta entrega solo ilustran la administración del servicio.</div>`;
+  return shell("Transporte Exclusivo Estudiantil / Usuarios", "/usuarios", cuerpo);
+}
+
+function paginaDetalleUsuario(id) {
+  const usuario = estado.usuarios.find((item) => item.id === decodeURIComponent(id));
+  if (!usuario) return shell("Usuarios", "/usuarios", "<p>No está ese usuario.</p>");
+  const cuerpo = `
+    <p class="sub"><a href="#/usuarios">Usuarios</a> / ${esc(usuario.rol)} · ${esc(usuario.identificador)} · Perfil de demostración.</p>
+    ${encabezado(esc(usuario.nombre), "")}
+    <div class="dos">
+      <section class="tarjeta">
+        <span class="chip activa">Cuenta ${esc(usuario.verificacion.toLowerCase())}</span>
+        <h2>Información general</h2>
+        <p>Matrícula · ${esc(usuario.identificador)}</p>
+        <p>Correo institucional<br>${esc(usuario.correo)}</p>
+        <p>Carrera<br>${esc(usuario.carrera)}</p>
+        <p class="nota">Registro · ${esc(usuario.registro)}</p>
+        <p class="nota">Aprobación · ${esc(usuario.aprobacion)}</p>
+        <p>Teléfono<br>${esc(usuario.telefono)}</p>
+        <p>Dirección<br>${esc(usuario.direccion)}</p>
+        <p>Rol<br>${esc(usuario.rol)}</p>
+        <p>Estado<br>${esc(usuario.verificacion)}</p>
+        <p>Documentación<br>${esc(usuario.documento)}</p>
+        <p>Contacto de emergencia<br>${esc(usuario.emergencia)}</p>
+        <a class="boton-linea" href="#/verificaciones">Ver documentación</a>
+      </section>
+      <div>
+        <section class="tarjeta">
+          <h2>Actividad reciente</h2>
+          ${usuario.actividad.map((item) => `<div class="item-atencion"><strong>${esc(item.texto)}</strong><span>${esc(item.detalle)}</span></div>`).join("") || "<p class='nota'>Sin actividad en esta demostración.</p>"}
+        </section>
+        <section class="tarjeta" style="margin-top:12px">
+          <h2>Reservas asociadas</h2>
+          ${usuario.reservas.length ? `<table><thead><tr><th>Folio</th><th>Salida</th><th>Pago</th><th>Estado</th></tr></thead><tbody>${usuario.reservas.map((reserva) => `<tr><td>${esc(reserva.folio)}</td><td>${esc(reserva.salida)}</td><td>${esc(reserva.pago)}</td><td>${punto(reserva.estado)}</td></tr>`).join("")}</tbody></table>` : "<p class='nota'>Sin reservas asociadas.</p>"}
+          <p class="nota">Reportes asociados · ${esc(usuario.reportes)}</p>
+          <p class="nota">DEMO · $20.00 MXN · Sandbox · Tarjeta demo · Aprobado. Importe editable, no oficial.</p>
+        </section>
+      </div>
+    </div>`;
+  return shell("Transporte Exclusivo Estudiantil / Usuarios", "/usuarios", cuerpo);
+}
+
+function paginaPerfil() {
+  const p = estado.perfil;
+  const cuerpo = `
+    ${encabezado("Mi perfil", "Administra tus datos de contacto y la seguridad de tu cuenta.")}
+    <div class="dos">
+      <div>
+        <section class="tarjeta">
+          <h2>Datos administrativos</h2>
+          <div class="fila-form">
+            <div class="grupo-campo"><label>Nombre completo *</label><input id="per-nombre" value="${esc(p.nombre)}"></div>
+            <div class="grupo-campo"><label>Rol</label><input value="${esc(p.rol)}" readonly></div>
+          </div>
+          <div class="grupo-campo"><label>Correo de contacto *</label><input id="per-correo" type="email" value="${esc(p.correo)}"></div>
+          <div class="grupo-campo"><label>Teléfono *</label><input id="per-tel" value="${esc(p.telefono)}"></div>
+          <p class="nota">Número ficticio para esta demostración.</p>
+          <div class="grupo-campo"><label>Dirección *</label><input id="per-dir" value="${esc(p.direccion)}"></div>
+          <button class="boton" data-accion="guardar-perfil">Guardar datos</button>
+        </section>
+        <section class="tarjeta" style="margin-top:12px">
+          <h2>Cambiar contraseña</h2>
+          <div class="grupo-campo"><label>Contraseña actual</label><input id="per-actual" type="password" value="demo1234"></div>
+          <div class="fila-form">
+            <div class="grupo-campo"><label>Nueva contraseña *</label><input id="per-nueva" type="password"></div>
+            <div class="grupo-campo"><label>Confirmar contraseña *</label><input id="per-confirma" type="password"></div>
+          </div>
+          <p class="error" id="error-clave" hidden></p>
+          <button class="boton-linea" data-accion="cambiar-clave">Actualizar contraseña</button>
+        </section>
+      </div>
+      <aside class="lateral">
+        <section class="tarjeta">
+          <span class="chip activa">Cuenta aprobada</span>
+          <h2>Acceso administrativo</h2>
+          <p>Identificador · ${esc(p.identificador)}</p>
+          <p class="nota">Último acceso · ${esc(p.ultimoAcceso)}</p>
+          <p class="nota">Permisos: aprobar o rechazar cuentas; gestionar rutas, paradas, salidas, reservas, pagos y reportes. Solo administración tiene estos permisos.</p>
+        </section>
+        <div class="aviso">Protege tu cuenta. No compartas tu contraseña. Cierra sesión al terminar si usas un equipo compartido.</div>
+        <a class="boton-linea boton-ancho" href="#/aviso">Aviso de privacidad</a>
+        <a class="boton-linea boton-ancho" href="#/ayuda">Ayuda y soporte</a>
+        <button class="boton-linea boton-ancho" data-accion="salir">Cerrar sesión</button>
+      </aside>
+    </div>`;
+  return shell("Transporte Exclusivo Estudiantil / Perfil", "/perfil", cuerpo);
+}
+
+function paginaAviso() {
+  const cuerpo = `${encabezado("Aviso de privacidad", "Texto de demostración para el panel de administración.")}
+    <section class="tarjeta"><p>Los documentos de elegibilidad solo los consulta administración para aprobar o rechazar el acceso. Esta pantalla no guarda archivos ni se conecta a Storage.</p><p>Los nombres, matrículas y pagos que ves son ficticios y editables.</p><a class="boton-linea" href="#/perfil">Volver al perfil</a></section>`;
+  return shell("Transporte Exclusivo Estudiantil / Perfil", "/perfil", cuerpo);
+}
+
+function paginaAyuda() {
+  const cuerpo = `${encabezado("Ayuda y datos de demostración", "El panel todavía no usa Firebase.")}
+    <section class="tarjeta"><p>Puedes recorrer el dashboard, las verificaciones, las rutas, las salidas, las incidencias, los usuarios y el perfil. Aprobar, rechazar, guardar una ruta o publicar una salida solo cambia esta sesión del navegador.</p><p>La contraseña de la demostración no se envía a ningún servicio.</p><a class="boton" href="#/">Volver al dashboard</a></section>`;
+  return shell("Transporte Exclusivo Estudiantil / Ayuda", "/", cuerpo);
+}
+
+function vista() {
+  const { partes, path } = parseRuta();
+  if (path === "/") return paginaDashboard();
+  if (path === "/verificaciones") return paginaVerificaciones();
+  if (partes[0] === "verificaciones" && partes[1]) return paginaDetalleVerificacion(decodeURIComponent(partes[1]));
+  if (path === "/rutas") return paginaRutas();
+  if (path === "/rutas/nueva") return paginaEditarRuta("nueva");
+  if (partes[0] === "rutas" && partes[1]) return paginaEditarRuta(decodeURIComponent(partes[1]));
+  if (path === "/salidas") return paginaSalidas();
+  if (path === "/salidas/nueva") return paginaCrearSalida();
+  if (path === "/incidencias") return paginaIncidencias();
+  if (partes[0] === "incidencias" && partes[1]) return paginaDetalleIncidencia(decodeURIComponent(partes[1]));
+  if (path === "/usuarios") return paginaUsuarios();
+  if (partes[0] === "usuarios" && partes[1]) return paginaDetalleUsuario(partes[1]);
+  if (path === "/perfil") return paginaPerfil();
+  if (path === "/aviso") return paginaAviso();
+  if (path === "/ayuda") return paginaAyuda();
+  return shell("Panel", "/", `<section class="tarjeta"><h1>Página no encontrada</h1><a class="boton" href="#/">Volver al dashboard</a></section>`);
+}
+
+function pintar() {
+  const { path } = parseRuta();
+  if (path === "/salidas" && ultimaRuta !== "/salidas") {
+    estado.cargandoSalidas = true;
+    const token = ++estado.tokenSalidas;
+    window.setTimeout(() => {
+      if (token !== estado.tokenSalidas) return;
+      estado.cargandoSalidas = false;
+      pintar();
+    }, 700);
+  }
+  if (path !== "/rutas/nueva" && !(path.startsWith("/rutas/") && path !== "/rutas")) {
+    estado.borradorRuta = null;
+  }
+  ultimaRuta = path;
+  document.getElementById("app").innerHTML = vista();
+  if (estado.foco) {
+    const campo = document.getElementById(estado.foco);
+    if (campo) {
+      campo.focus();
+      const fin = campo.value.length;
+      if (campo.setSelectionRange) campo.setSelectionRange(fin, fin);
+    }
+  }
+  if (estado.aviso) {
+    window.setTimeout(() => {
+      estado.aviso = "";
+      const flotante = document.querySelector(".aviso-flotante");
+      if (flotante) flotante.remove();
+    }, 2400);
+  }
+}
+
+function sincronizarUsuario(verificacion) {
+  const usuario = estado.usuarios.find((item) => item.nombre === verificacion.nombre || item.correo === verificacion.correo);
+  if (!usuario) return;
+  usuario.verificacion = verificacion.estado;
+  usuario.acceso = verificacion.estado === "Aprobada" ? "Activo" : verificacion.estado === "Rechazada" ? "Inactivo" : "Limitado";
+  if (verificacion.estado === "Aprobada") usuario.aprobacion = "26 oct 2026, 06:52";
+}
+
+function manejar(accion, datos) {
+  if (accion === "menu") {
+    estado.menu = !estado.menu;
+    pintar();
+    return;
+  }
+  if (accion === "campana") {
+    estado.campana = !estado.campana;
+    pintar();
+    return;
+  }
+  if (accion === "ir") {
+    location.hash = datos.href;
+    return;
+  }
+  if (accion === "entrar") {
+    estado.sesion = true;
+    location.hash = "#/";
+    pintar();
+    return;
+  }
+  if (accion === "salir") {
+    estado.sesion = false;
+    pintar();
+    return;
+  }
+  if (accion === "ver-ruta") {
+    estado.filtros.rutas.seleccion = datos.id;
+    pintar();
+    return;
+  }
+  if (accion === "tab-ver") {
+    estado.filtros.verificaciones.tab = datos.tab;
+    pintar();
+    return;
+  }
+  if (accion === "aprobar" || accion === "rechazar") {
+    const item = estado.verificaciones.find((v) => v.id === datos.id);
+    if (!item || item.estado !== "Pendiente") return;
+    if (accion === "rechazar") {
+      item.motivo = document.getElementById("motivo")?.value || "";
+      if (!item.motivo) {
+        estado.aviso = "Elige un motivo para rechazar.";
+        pintar();
+        return;
+      }
+      item.estado = "Rechazada";
+      estado.conteos.rechazadas += 1;
+      estado.aviso = `${item.id} rechazada.`;
+    } else {
+      item.estado = "Aprobada";
+      estado.conteos.aprobadas += 1;
+      estado.aviso = `${item.id} aprobada.`;
+    }
+    sincronizarUsuario(item);
+    location.hash = "#/verificaciones";
+    return;
+  }
+  if (accion === "agregar-parada") {
+    leerBorradorRuta();
+    estado.borradorRuta.paradas.push({ nombre: "", tipo: "Parada intermedia", hora: "—" });
+    pintar();
+    return;
+  }
+  if (accion === "quitar-parada") {
+    leerBorradorRuta();
+    if (estado.borradorRuta.paradas.length <= 2) {
+      estado.borradorRuta.error = "Se requieren al menos 2 paradas.";
+      pintar();
+      return;
+    }
+    estado.borradorRuta.paradas.splice(Number(datos.indice), 1);
+    pintar();
+    return;
+  }
+  if (accion === "guardar-ruta") {
+    leerBorradorRuta();
+    const b = estado.borradorRuta;
+    const nombres = b.paradas.map((p) => p.nombre);
+    const unicos = new Set(nombres.filter(Boolean));
+    if (!b.codigo || !b.nombre || nombres.some((nombre) => !nombre) || unicos.size < 2 || unicos.size !== nombres.length) {
+      b.error = "Se requieren al menos 2 paradas distintas, sin nombres vacíos ni duplicados.";
+      pintar();
+      return;
+    }
+    const nueva = { id: b.codigo, nombre: b.nombre, km: "—", minutos: b.minutos || 30, estado: b.estadoRuta, descripcion: b.descripcion, paradas: b.paradas.map((p) => ({ nombre: p.nombre, tipo: p.tipo, hora: p.hora || "—" })) };
+    const indice = estado.rutas.findIndex((ruta) => ruta.id === b.id || ruta.id === b.codigo);
+    if (indice >= 0 && b.id !== "nueva") estado.rutas[indice] = nueva;
+    else estado.rutas.push(nueva);
+    estado.filtros.rutas.seleccion = nueva.id;
+    estado.borradorRuta = null;
+    estado.aviso = "Ruta guardada en esta demostración.";
+    location.hash = "#/rutas";
+    return;
+  }
+  if (accion === "tab-salida") {
+    estado.filtros.salidas.tab = datos.tab;
+    pintar();
+    return;
+  }
+  if (accion === "sel-salida") {
+    estado.filtros.salidas.seleccion = datos.id;
+    pintar();
+    return;
+  }
+  if (accion === "publicar-salida" || accion === "borrador-salida") {
+    leerBorradorSalida();
+    const b = estado.borradorSalida;
+    const capacidad = Number(b.capacidad);
+    if (!Number.isInteger(capacidad) || capacidad < 1 || capacidad > 16) {
+      estado.aviso = "La capacidad debe estar entre 1 y 16.";
+      pintar();
+      return;
+    }
+    const folio = `SAL-${String(estado.salidas.length + 1).padStart(3, "0")}`;
+    estado.salidas.push({ id: folio, hora: b.hora, fin: b.llegada, ruta: b.ruta, sentido: b.sentido, unidad: b.unidad, operador: b.operador, reservados: 0, capacidad, estado: accion === "publicar-salida" ? "Programada" : "Borrador", fecha: b.fecha, abordadas: 0, reservadas: 0, folioPago: "" });
+    estado.borradorSalida = null;
+    estado.filtros.salidas.fecha = b.fecha;
+    estado.filtros.salidas.seleccion = folio;
+    estado.aviso = accion === "publicar-salida" ? `${folio} publicada.` : `${folio} guardada como borrador.`;
+    location.hash = "#/salidas";
+    return;
+  }
+  if (accion === "guardar-seguimiento") {
+    const item = estado.incidencias.find((i) => i.id === datos.id);
+    const comentario = document.getElementById("inc-comentario")?.value.trim();
+    if (!item || !comentario) {
+      estado.aviso = "Escribe un comentario de seguimiento.";
+      pintar();
+      return;
+    }
+    item.estado = document.getElementById("inc-estado")?.value || item.estado;
+    item.seguimiento.push({ titulo: "Seguimiento de administración", cuando: "26 oct · ahora · Laura Sánchez", detalle: comentario });
+    estado.comentario = "";
+    estado.aviso = "Seguimiento guardado.";
+    pintar();
+    return;
+  }
+  if (accion === "cerrar-reporte") {
+    const item = estado.incidencias.find((i) => i.id === datos.id);
+    const resultado = document.getElementById("inc-resultado")?.value.trim();
+    if (!item || !resultado) {
+      estado.aviso = "Escribe el resultado antes de cerrar.";
+      pintar();
+      return;
+    }
+    item.estado = "Cerrado";
+    item.seguimiento.push({ titulo: "Reporte cerrado", cuando: "26 oct · ahora · Laura Sánchez", detalle: resultado });
+    estado.aviso = `${item.id} cerrado.`;
+    pintar();
+    return;
+  }
+  if (accion === "tab-usuario") {
+    estado.filtros.usuarios.tab = datos.tab;
+    pintar();
+    return;
+  }
+  if (accion === "guardar-perfil") {
+    const nombre = document.getElementById("per-nombre").value.trim();
+    const correo = document.getElementById("per-correo").value.trim();
+    const tel = document.getElementById("per-tel").value.trim();
+    const dir = document.getElementById("per-dir").value.trim();
+    if (!nombre || !correo.includes("@") || tel.replace(/\D/g, "").length < 10 || !dir) {
+      estado.aviso = "Revisa nombre, correo, teléfono de 10 dígitos y dirección.";
+      pintar();
+      return;
+    }
+    estado.perfil.nombre = nombre;
+    estado.perfil.corto = nombre.split(" ").slice(0, 2).join(" ");
+    estado.perfil.correo = correo;
+    estado.perfil.telefono = tel;
+    estado.perfil.direccion = dir;
+    estado.aviso = "Datos de contacto guardados.";
+    pintar();
+    return;
+  }
+  if (accion === "cambiar-clave") {
+    const nueva = document.getElementById("per-nueva").value;
+    const confirma = document.getElementById("per-confirma").value;
+    if (nueva.length < 8 || nueva !== confirma) {
+      estado.aviso = "La contraseña nueva debe tener 8 caracteres y coincidir.";
+      pintar();
+      return;
+    }
+    estado.aviso = "Contraseña actualizada en esta demostración.";
+    pintar();
+  }
+}
+
+document.getElementById("app").addEventListener("click", (evento) => {
+  const nodo = evento.target.closest("[data-accion]");
+  if (!nodo || nodo.dataset.accion === "descartar-ruta") {
+    if (nodo?.dataset.accion === "descartar-ruta") estado.borradorRuta = null;
+    return;
+  }
+  if (nodo.dataset.accion !== "ir") evento.preventDefault();
+  manejar(nodo.dataset.accion, nodo.dataset);
+});
+
+document.getElementById("app").addEventListener("input", (evento) => {
+  if (evento.target.tagName === "SELECT") return;
+  const filtro = evento.target.dataset.filtro;
+  if (!filtro) {
+    if (evento.target.id?.startsWith("sal-") || evento.target.id === "sal-capacidad") {
+      leerBorradorSalida();
+      estado.foco = evento.target.id;
+      pintar();
+    }
+    return;
+  }
+  estado.foco = evento.target.id;
+  const valor = evento.target.value;
+  if (filtro === "verificaciones") estado.filtros.verificaciones.texto = valor;
+  if (filtro === "rutas") estado.filtros.rutas.texto = valor;
+  if (filtro === "salidas") estado.filtros.salidas.texto = valor;
+  if (filtro === "incidencias") estado.filtros.incidencias.texto = valor;
+  if (filtro === "usuarios") estado.filtros.usuarios.texto = valor;
+  pintar();
+});
+
+document.getElementById("app").addEventListener("change", (evento) => {
+  const filtro = evento.target.dataset.filtro;
+  if (!filtro) return;
+  const valor = evento.target.value;
+  if (filtro === "ver-rol") estado.filtros.verificaciones.rol = valor;
+  if (filtro === "sal-fecha") estado.filtros.salidas.fecha = valor;
+  if (filtro === "sal-ruta") estado.filtros.salidas.ruta = valor;
+  if (filtro === "inc-estado") estado.filtros.incidencias.estado = valor;
+  if (filtro === "inc-tipo") estado.filtros.incidencias.tipo = valor;
+  if (filtro === "usr-rol") estado.filtros.usuarios.rol = valor;
+  if (filtro === "usr-ver") estado.filtros.usuarios.verificacion = valor;
+  pintar();
+});
+
+window.addEventListener("hashchange", () => {
+  estado.menu = false;
+  estado.campana = false;
+  estado.foco = "";
+  pintar();
+});
+
+if (!location.hash) location.hash = "#/";
+pintar();

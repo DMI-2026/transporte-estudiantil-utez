@@ -20,7 +20,7 @@ Estado en el repositorio: arquitectura base hecha; backend Firestore y Storage h
 | Mapa en la app | Google Maps SDK (`google_maps_flutter`) | Hecho (paquete + `MAPS_API_KEY` local) |
 | Rutas y tiempo estimado | ORS vía Cloud Functions (ETA); polilínea en Firestore | Pendiente (callable ETA en rama trip) |
 | Pagos | Mercado Pago Checkout Pro con webhooks en Cloud Functions | Pendiente |
-| Administración | Panel web sobre el mismo Firebase | Pendiente (carpeta `admin-web/`) |
+| Administración | Panel web sobre el mismo Firebase | Hecho (parcial): `admin-web/` con datos de demostración; Firebase pendiente |
 | Estado de UI | `flutter_bloc` + `UiState` | Hecho (auth y core) |
 
 Compatibilidad verificada: Flutter SDK `>=3.13.3`; las dependencias de `apps/mobile/pubspec.yaml` resuelven con `flutter pub get`. Storage, Functions y Maps en producción requieren el plan Blaze de Firebase.

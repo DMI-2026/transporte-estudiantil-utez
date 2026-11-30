@@ -20,7 +20,7 @@ Actualizado según el repositorio y el proyecto Firebase `utebus-4435b` (2026-11
 | Prueba de integración del arranque (`apps/mobile/integration_test/`) | Hecho | Flujo login y registro sin Firebase real |
 | Repositorios de las demás features | Pendiente | Copiar el patrón de `auth` y `routes_map` |
 | Cloud Functions | Pendiente | Pagos, QR, notificaciones |
-| Panel web de administración | Pendiente | |
+| Panel web de administración | Hecho (parcial) | `admin-web/`: pantallas con datos de demostración; sin Firebase |
 | Mapas, pagos, QR en la app | Pendiente | |
 
 Conclusión: el equipo puede abrir issues de `profile`, `reservations`, el mapa en `routes_map` y los demás módulos siguiendo el patrón de `auth`. Cada desarrollador debe completar la [configuración local](#configuración-local-de-cada-desarrollador) y, para probar login con cuentas demo, ejecutar el [seed](#datos-demo-en-firebase).
@@ -82,7 +82,7 @@ Consola: proyecto `utebus-4435b` → **Authentication** → **Sign-in method** �
 | 2 | `routes_map` | Google Maps, paradas, ubicación; ya está la lista y el permiso al crear |
 | 3 | `reservations` | Reservas con transacción de cupo |
 | 4 | Backend | `apps/firebase/functions/` para QR, pagos y notificaciones |
-| 5 | Administración | `admin-web/` con verificación de cuentas |
+| 5 | Administración | Conectar `admin-web/` a Firebase (las pantallas ya usan datos de demostración) |
 
 ## Features en `apps/mobile/lib/src/features/`
 
@@ -92,7 +92,8 @@ Consola: proyecto `utebus-4435b` → **Authentication** → **Sign-in method** �
 | home | activo | Saludo, cierre de sesión, barra inferior hacia `/rutas` |
 | routes_map | activo (parcial) | Lista `rutas`; mapa pendiente |
 | profile | stub | Siguiente después de auth estable |
-| reservations, boarding, trip, incidents, operator, admin | stub | Copiar las capas de `auth` |
+| reservations, boarding, trip, incidents, operator | activo (datos demo) | Pantallas en la app |
+| admin (Flutter) | stub | El panel está en `admin-web/`, no en la app |
 
 ## Comprobación rápida
 

@@ -31,7 +31,7 @@ Elegir un solo documento según el issue:
 | trip | `apps/mobile/lib/src/features/trip/` | Estudiante | stub | Seguimiento del viaje y tiempo estimado |
 | incidents | `apps/mobile/lib/src/features/incidents/` | Estudiante | stub | Reportar incidencias |
 | operator | `apps/mobile/lib/src/features/operator/` | Operador | activo (datos demo) | Salidas, recorrido, validar QR, lista de abordaje, reportes y perfil. Backend real pendiente (#83 a #87) |
-| admin | `apps/mobile/lib/src/features/admin/` | Administrador | stub | Verificación y catálogo; la implementación oficial será el panel web |
+| admin | `admin-web/` | Administrador | activo (datos demo) | Dashboard, verificaciones, rutas, salidas, incidencias, usuarios y perfil. La carpeta Flutter `features/admin/` sigue en stub |
 
 Al asignar un issue: localizar la fila, abrir el documento del rol o funcionalidad, buscar en `apps/mobile/lib/src/features/<nombre>/` y repasar [reglas-desarrollo.md](../reglas-desarrollo.md).
 
