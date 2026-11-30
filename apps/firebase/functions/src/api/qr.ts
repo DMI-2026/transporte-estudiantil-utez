@@ -88,6 +88,10 @@ export const validarQrAbordaje = onCall<{
       throw new HttpsError("permission-denied", "No autorizado");
     }
 
+    if (salida.estado !== "enCurso") {
+      throw new HttpsError("failed-precondition", "La salida no está en curso");
+    }
+
     const qrSnap = await db
       .collection("salidas")
       .doc(salidaId)
@@ -113,23 +117,28 @@ export const validarQrAbordaje = onCall<{
       return { valido: false, motivo: "QR expirado" };
     }
 
-    const reservaSnap = await db.collection("reservas").doc(reservaId).get();
-    if (!reservaSnap.exists) {
-      return { valido: false, motivo: "Reserva no existe" };
-    }
-
-    const reserva = reservaSnap.data()!;
-    if (reserva.salidaId !== salidaId) {
+    // El pase identifica su reserva y su salida: deben ser las solicitadas.
+    const partes = qrScaneado.split("|");
+    if (partes.length === 3 && (partes[0] !== reservaId || partes[1] !== salidaId)) {
       return { valido: false, motivo: "Reserva no corresponde a esta salida" };
     }
 
-    if (reserva.estado !== "reservada") {
-      return { valido: false, motivo: `Reserva en estado ${reserva.estado}` };
-    }
-
-    await db.runTransaction(async (tx: Transaction) => {
+    // Lectura y cambio en la misma transacción: dos escaneos no cuentan doble.
+    const resultado = await db.runTransaction(async (tx: Transaction) => {
       const reservaRef = db.collection("reservas").doc(reservaId);
       const salidaRef = db.collection("salidas").doc(salidaId);
+
+      const reservaSnap = await tx.get(reservaRef);
+      if (!reservaSnap.exists) {
+        return { motivo: "Reserva no existe" };
+      }
+      const reserva = reservaSnap.data()!;
+      if (reserva.salidaId !== salidaId) {
+        return { motivo: "Reserva no corresponde a esta salida" };
+      }
+      if (reserva.estado !== "reservada") {
+        return { motivo: `Reserva en estado ${reserva.estado}` };
+      }
 
       tx.update(reservaRef, {
         estado: "abordada",
@@ -140,7 +149,13 @@ export const validarQrAbordaje = onCall<{
         abordados: FieldValue.increment(1),
         actualizadoEn: FieldValue.serverTimestamp(),
       });
+      return { reserva };
     });
+
+    if (!resultado.reserva) {
+      return { valido: false, motivo: resultado.motivo };
+    }
+    const reserva = resultado.reserva;
 
     const estudianteSnap = await db.collection("usuarios").doc(reserva.estudianteId).get();
     const nombre = estudianteSnap.data()?.nombreCompleto ?? "Estudiante";
