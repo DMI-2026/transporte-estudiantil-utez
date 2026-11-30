@@ -1,6 +1,6 @@
 # Módulo operador: pantallas del Figma "02 App Operador"
 
-Pantallas del rol operador agregadas en la rama `feat/83-operador-ui`. Solo frontend: los datos vienen de una fuente de **demostración en memoria** (`DemoOperatorDataSource`), registrada en `apps/mobile/lib/src/core/di/injection.dart` (`_configureOperador`). No usa Firebase, GPS ni cámara; el backend real cambia solo esa fuente.
+Pantallas del rol operador. Con Firebase activo, las salidas, la ubicación, el QR, el escaneo y la lista de abordaje usan Firestore y Cloud Functions; reportes y perfil siguen con datos de demostración. Sin Firebase todo usa `DemoOperatorDataSource` en memoria. El registro está en `apps/mobile/lib/src/core/di/injection.dart` (`_configureOperador`).
 
 ## Pantallas y rutas
 
@@ -41,10 +41,9 @@ Las pantallas 01 a 03 (acceso, registro y verificación) no se duplicaron: ya ex
 - Solo puede haber un recorrido en curso a la vez.
 - En la lectura simulada, la **tercera** lectura devuelve un QR no válido, para revisar la pantalla 12.
 
-## Pendiente (fuera del alcance de frontend)
+## Pendiente
 
 | Qué | Issue |
 |-----|-------|
-| Salidas desde Firestore e iniciar/finalizar recorrido real | #83 |
-| Lista de abordaje en tiempo real | #87 |
+| Reportes y perfil del operador desde Firestore | Sin issue |
 | Documentos del operador en el registro (INE, licencia, comprobante) | Sin issue |

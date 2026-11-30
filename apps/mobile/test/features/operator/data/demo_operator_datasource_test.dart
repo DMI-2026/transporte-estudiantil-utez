@@ -53,7 +53,7 @@ void main() {
     expect(tercera.valida, isFalse);
     expect(tercera.salida.abordados, 2);
 
-    final pasajeros = (await repo.fetchPasajeros('SAL-001')).value!;
+    final pasajeros = await repo.observarPasajeros('SAL-001').first;
     expect(
       pasajeros.where((p) => p.estado == EstadoAbordaje.abordada).length,
       2,

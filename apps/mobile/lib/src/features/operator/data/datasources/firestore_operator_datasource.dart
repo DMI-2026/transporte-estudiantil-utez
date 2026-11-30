@@ -9,6 +9,7 @@ import '../../domain/entities/perfil_operador.dart';
 import '../../domain/entities/salida_operador.dart';
 import '../models/salida_operador_mapper.dart';
 import 'operator_datasource.dart';
+import 'pasajeros_gateway.dart';
 import 'validador_qr_gateway.dart';
 
 /// Salidas del operador en Firestore. Las reglas limitan la escritura al
@@ -19,7 +20,10 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
     required this.currentUid,
     required this.pendientes,
     required this.validador,
+    required this.pasajeros,
   });
+
+  final PasajerosGateway pasajeros;
 
   final ValidadorQrGateway validador;
 
@@ -210,10 +214,23 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   }
 
   @override
-  Future<List<Pasajero>> fetchPasajeros(String salidaId) async =>
-      throw const GenericFailure(
-        'La lista de abordaje aún no está disponible.',
-      );
+  Stream<List<Pasajero>> observarPasajeros(String salidaId) {
+    final lista = ListaPasajeros(pasajeros, salidaId);
+    return firestore
+        .collection('reservas')
+        .where('salidaId', isEqualTo: salidaId)
+        .snapshots()
+        .asyncMap(
+          (snap) => lista.desde({
+            for (final doc in snap.docs) doc.id: doc.data()['estado'],
+          }),
+        )
+        .handleError(
+          (Object e) =>
+              throw firestoreFailureDesde((e as FirebaseException).code),
+          test: (e) => e is FirebaseException,
+        );
+  }
 
   @override
   Future<LecturaQr> validarQr(String salidaId, String contenido) => _proteger(

@@ -30,7 +30,8 @@ abstract interface class OperatorRepository {
     Coordenada posicion,
   );
 
-  Future<OperatorResult<List<Pasajero>>> fetchPasajeros(String salidaId);
+  /// Reservas de la salida en vivo. Sus errores son [AppFailure].
+  Stream<List<Pasajero>> observarPasajeros(String salidaId);
 
   /// Valida el pase escaneado. La reserva la cambia el servidor (D-06).
   Future<OperatorResult<LecturaQr>> validarQr(
