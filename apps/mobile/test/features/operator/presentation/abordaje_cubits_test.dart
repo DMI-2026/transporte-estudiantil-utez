@@ -35,6 +35,7 @@ void main() {
   test('la lista cuenta abordados y filtra por nombre o folio', () async {
     final cubit = ListaAbordajeCubit(FakeOperatorRepository(), 'SAL-001');
     await cubit.load();
+    await Future<void>.delayed(Duration.zero);
 
     final data = (cubit.state.lista as UiData<ListaAbordaje>).value;
     expect(data.abordaron, 1);

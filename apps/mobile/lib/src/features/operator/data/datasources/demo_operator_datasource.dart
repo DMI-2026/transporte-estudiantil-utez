@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/services/ubicacion_service.dart';
 import '../../../incidents/domain/entities/reporte.dart';
@@ -90,6 +92,7 @@ class DemoOperatorDataSource implements OperatorDataSource {
   };
 
   final Map<String, int> _lecturas = {};
+  final _cambios = StreamController<String>.broadcast();
   int _siguienteReporte = 27;
 
   final List<Reporte> _reportes = [
@@ -219,10 +222,13 @@ class DemoOperatorDataSource implements OperatorDataSource {
   }
 
   @override
-  Future<List<Pasajero>> fetchPasajeros(String salidaId) async {
+  Stream<List<Pasajero>> observarPasajeros(String salidaId) async* {
     await _red();
     _buscar(salidaId);
-    return List.unmodifiable(_pasajeros[salidaId]!);
+    yield List.unmodifiable(_pasajeros[salidaId]!);
+    yield* _cambios.stream
+        .where((id) => id == salidaId)
+        .map((id) => List.unmodifiable(_pasajeros[id]!));
   }
 
   @override
@@ -250,6 +256,7 @@ class DemoOperatorDataSource implements OperatorDataSource {
     }
     final abordado = lista[indice].abordar();
     lista[indice] = abordado;
+    _cambios.add(salidaId);
     return LecturaQr.valida(pasajero: abordado, salida: _buscar(salidaId));
   }
 

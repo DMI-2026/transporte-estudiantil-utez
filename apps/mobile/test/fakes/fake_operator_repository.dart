@@ -148,9 +148,12 @@ class FakeOperatorRepository implements OperatorRepository {
     return _ok(posicion);
   }
 
+  /// Si es nulo se emite [pasajeros] una vez.
+  Stream<List<Pasajero>>? flujo;
+
   @override
-  Future<OperatorResult<List<Pasajero>>> fetchPasajeros(String salidaId) async =>
-      failure != null ? _err(failure!) : _ok(pasajeros);
+  Stream<List<Pasajero>> observarPasajeros(String salidaId) =>
+      flujo ?? Stream.value(pasajeros);
 
   @override
   Future<OperatorResult<LecturaQr>> validarQr(

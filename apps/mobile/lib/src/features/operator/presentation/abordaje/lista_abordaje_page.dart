@@ -55,7 +55,7 @@ class _Contenido extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           Text(
-            resumenSalida(data.salida),
+            '${resumenSalida(data.salida)} · Cupo ${data.salida.cupoTotal}',
             style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.muted),
           ),
           const SizedBox(height: AppSpacing.md),
