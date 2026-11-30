@@ -20,7 +20,7 @@ Actualizado según el repositorio y el proyecto Firebase `utebus-4435b` (2026-11
 | Prueba de integración del arranque (`apps/mobile/integration_test/`) | Hecho | Flujo login y registro sin Firebase real |
 | Repositorios de las demás features | Pendiente | Copiar el patrón de `auth` y `routes_map` |
 | Cloud Functions | Pendiente | Pagos, QR, notificaciones |
-| Panel web de administración | Hecho (parcial) | `admin-web/`: pantallas con datos de demostración; sin Firebase |
+| Panel web de administración | Hecho (parcial) | `admin-web/`: login y verificación de cuentas con Firebase; resto con datos de demostración |
 | Mapas, pagos, QR en la app | Pendiente | |
 
 Conclusión: el equipo puede abrir issues de `profile`, `reservations`, el mapa en `routes_map` y los demás módulos siguiendo el patrón de `auth`. Cada desarrollador debe completar la [configuración local](#configuración-local-de-cada-desarrollador) y, para probar login con cuentas demo, ejecutar el [seed](#datos-demo-en-firebase).

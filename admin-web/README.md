@@ -1,6 +1,12 @@
 # Panel de administración
 
-Pantallas del rol administrador, con datos de demostración en el navegador. No consultan Firebase ni aprueban cuentas de verdad.
+Panel web del rol administrador. Inicio de sesión y **Verificaciones** usan Firebase (Auth, Firestore, Storage y las callables `aprobarUsuario` y `rechazarUsuario`). El resto de pantallas sigue con datos de demostración.
+
+## Configuración
+
+1. Copia `js/firebase-config.example.js` como `js/firebase-config.js` y pega la configuración web del proyecto `utebus-4435b` (el archivo está en `.gitignore`).
+2. Entra con una cuenta cuyo `usuarios/{uid}.rol` sea `administrador`; cualquier otro rol se rechaza.
+3. Las callables y la regla de Storage que deja leer `credenciales/` al administrador deben estar desplegadas.
 
 ## Cómo abrirlo
 

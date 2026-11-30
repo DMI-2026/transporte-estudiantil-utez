@@ -1,10 +1,17 @@
+import { FB } from "./firebase.js";
+
 const estado = {
-  sesion: true,
+  sesion: false,
+  cargandoSesion: true,
+  sinConfig: false,
+  errorLogin: "",
+  procesando: false,
+  credencial: { uid: "", estado: "", urls: [] },
   menu: false,
   campana: false,
   aviso: "",
-  conteos: { aprobadas: 124, rechazadas: 3 },
-  verificaciones: DATOS.verificaciones.map((item) => ({ ...item })),
+  conteos: { aprobadas: 0, rechazadas: 0 },
+  verificaciones: [],
   rutas: DATOS.rutas.map((ruta) => ({ ...ruta, paradas: ruta.paradas.map((p) => ({ ...p })) })),
   salidas: DATOS.salidas.map((item) => ({ ...item })),
   incidencias: DATOS.incidencias.map((item) => ({
@@ -97,11 +104,21 @@ function salidasDeHoy() {
 
 function shell(titulo, seccion, cuerpo) {
   if (!estado.sesion) {
+    const cuerpoSesion = estado.cargandoSesion
+      ? `<p class="sub">Comprobando sesión…</p>`
+      : estado.sinConfig
+        ? `<p class="sub">Falta <code>admin-web/js/firebase-config.js</code>. Copia <code>firebase-config.example.js</code> y pega la configuración web del proyecto.</p>`
+        : `<p class="sub">Entra con tu cuenta de administración.</p>
+          <form id="form-login" class="grupo-campo" style="margin-top:16px">
+            <label for="login-correo">Correo</label><input id="login-correo" type="email" autocomplete="username" required>
+            <label for="login-clave" style="margin-top:8px">Contraseña</label><input id="login-clave" type="password" autocomplete="current-password" required>
+            ${estado.errorLogin ? `<p class="error" role="alert">${esc(estado.errorLogin)}</p>` : ""}
+            <button class="boton" type="submit" style="margin-top:16px" ${estado.procesando ? "disabled" : ""}>Entrar</button>
+          </form>`;
     return `<main class="sesion"><section class="tarjeta">
       <p class="marca"><span></span> UTEZ</p>
-      <h1>Sesión cerrada</h1>
-      <p class="sub">Esta demostración no autentica contra Firebase. Puedes volver a entrar como Laura Sánchez.</p>
-      <button class="boton" data-accion="entrar" style="margin-top:16px">Entrar de nuevo</button>
+      <h1>Panel de administración</h1>
+      ${cuerpoSesion}
     </section></main>`;
   }
   const nav = [
@@ -127,7 +144,7 @@ function shell(titulo, seccion, cuerpo) {
       <p class="grupo">ADMINISTRACIÓN</p>
       <nav class="nav">${nav}</nav>
       <div class="pie-barra">
-        <a href="#/ayuda">Datos de demostración</a>
+        <a href="#/ayuda">Ayuda</a>
         <a class="quien" href="#/perfil">${esc(estado.perfil.corto)}<small>${esc(estado.perfil.rol)} · Mi perfil</small></a>
       </div>
     </aside>
@@ -136,7 +153,7 @@ function shell(titulo, seccion, cuerpo) {
         <button class="menu-movil campana" data-accion="menu" aria-label="Abrir menú">☰</button>
         <div class="miga">${esc(titulo)}</div>
         <div class="tope-der">
-          <span>Datos de demostración</span>
+          <span>Verificaciones con datos reales</span>
           <button class="campana" data-accion="campana" aria-label="Avisos">${icono("campana")}<i class="punto-aviso"></i></button>
           <a class="avatar" href="#/perfil">${esc(estado.perfil.iniciales)}</a>
         </div>
@@ -199,7 +216,7 @@ function paginaDashboard() {
 function paginaVerificaciones() {
   const f = estado.filtros.verificaciones;
   const lista = estado.verificaciones.filter((item) => {
-    const texto = `${item.id} ${item.nombre} ${item.matricula}`.toLowerCase();
+    const texto = `${item.folio ?? item.id} ${item.nombre} ${item.matricula} ${item.correo}`.toLowerCase();
     const coincide = texto.includes(f.texto.toLowerCase());
     const rol = f.rol === "todos" || item.rol === f.rol;
     const tab = item.estado === f.tab;
@@ -222,11 +239,19 @@ function paginaVerificaciones() {
     </div>
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Solicitud</th><th>Solicitante</th><th>Rol</th><th>Documento</th><th>Recibida</th><th>Estado</th></tr></thead>
-      <tbody>${lista.map((item) => `<tr class="fila" data-accion="ir" data-href="#/verificaciones/${item.id}"><td>${esc(item.id)}</td><td>${esc(item.nombre)}</td><td>${esc(item.rol)}</td><td>${esc(item.documento)}</td><td>${esc(item.recibida)}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="6">Ninguna solicitud coincide con la búsqueda.</td></tr>`}</tbody>
+      <tbody>${lista.map((item) => `<tr class="fila" data-accion="ir" data-href="#/verificaciones/${item.id}"><td>${esc(item.folio ?? item.id)}</td><td>${esc(item.nombre)}</td><td>${esc(item.rol)}</td><td>${esc(item.documento)}</td><td>${esc(item.recibida)}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="6">Ninguna solicitud coincide con la búsqueda.</td></tr>`}</tbody>
     </table></div>
     <p class="pie-tabla"><span>${lista.length} registros · Página 1 de 1</span></p>
     <div class="aviso">Revisión individual. Abre una solicitud para comparar los datos, revisar el documento y registrar tu decisión.</div>`;
   return shell("Transporte Exclusivo Estudiantil / Verificaciones", "/verificaciones", cuerpo);
+}
+
+function bloqueCredencial(item) {
+  const c = estado.credencial;
+  if (c.uid !== item.uid || c.estado === "cargando" || !c.estado) return `<p class="nota">Cargando credencial…</p>`;
+  if (c.estado === "error") return `<p class="error">No se pudo cargar la credencial. Revisa tu conexión y los permisos.</p>`;
+  if (!c.urls.length) return `<p class="nota">El solicitante no ha subido su credencial.</p>`;
+  return c.urls.map((url) => `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="credencial" src="${esc(url)}" alt="Credencial de ${esc(item.nombre)}"></a>`).join("");
 }
 
 function paginaDetalleVerificacion(id) {
@@ -235,20 +260,11 @@ function paginaDetalleVerificacion(id) {
   const pendiente = item.estado === "Pendiente";
   const cuerpo = `
     <p class="sub"><a href="#/verificaciones">Verificaciones</a> / ${esc(item.nombre)} · Recibida el ${esc(item.recibida)}.</p>
-    ${encabezado(`Solicitud ${esc(item.id)}`, "")}
+    ${encabezado(`Solicitud ${esc(item.folio ?? item.id)}`, "")}
     <div class="dos">
       <section class="tarjeta">
-        <div class="bloque-titulo"><strong>${esc(item.archivo)}</strong><span>PDF · ${esc(item.peso)}</span></div>
-        <div class="documento">
-          <p class="sello">DOCUMENTO DE EJEMPLO / SIN VALIDEZ</p>
-          <h3>${esc(item.documento)}</h3>
-          <p>${esc(item.nombre)}</p>
-          <p>Matrícula · ${esc(item.matricula)}</p>
-          <p>${esc(item.carrera)}</p>
-          <p class="nota">Periodo ilustrativo: ${esc(item.periodo)}.</p>
-          <p class="demo-grande">DEMOSTRACIÓN</p>
-          <p class="nota">Plantilla ficticia. No representa documentación emitida por una institución.</p>
-        </div>
+        <div class="bloque-titulo"><strong>Credencial</strong><span>${esc(item.documento)}</span></div>
+        ${bloqueCredencial(item)}
         <div class="aviso">Acceso restringido. La documentación solo se utiliza para revisar la elegibilidad del solicitante.</div>
       </section>
       <aside class="lateral">
@@ -258,7 +274,7 @@ function paginaDetalleVerificacion(id) {
           <p>Rol · ${esc(item.rol)}</p>
           <p>Matrícula · ${esc(item.matricula)}</p>
           <p>${esc(item.correo)}</p>
-          <ul class="lista-ok"><li>✓ Datos legibles</li><li>✓ Matrícula coincide</li></ul>
+          ${item.motivo ? `<p class="nota">Motivo de rechazo · ${esc(item.motivo)}</p>` : ""}
         </section>
         <section class="tarjeta">
           <h2>Registrar decisión</h2>
@@ -270,8 +286,8 @@ function paginaDetalleVerificacion(id) {
             </select>
             <p class="nota">Se requiere únicamente al rechazar.</p>
           </div>
-          <button class="boton boton-ancho" data-accion="aprobar" data-id="${esc(item.id)}" ${pendiente ? "" : "disabled"}>Aprobar verificación</button>
-          <button class="boton-rojo" style="margin-top:8px" data-accion="rechazar" data-id="${esc(item.id)}" ${pendiente ? "" : "disabled"}>Rechazar solicitud</button>
+          <button class="boton boton-ancho" data-accion="aprobar" data-id="${esc(item.id)}" ${pendiente && !estado.procesando ? "" : "disabled"}>Aprobar verificación</button>
+          <button class="boton-rojo" style="margin-top:8px" data-accion="rechazar" data-id="${esc(item.id)}" ${pendiente && !estado.procesando ? "" : "disabled"}>Rechazar solicitud</button>
         </section>
       </aside>
     </div>`;
@@ -705,8 +721,8 @@ function paginaAviso() {
 }
 
 function paginaAyuda() {
-  const cuerpo = `${encabezado("Ayuda y datos de demostración", "El panel todavía no usa Firebase.")}
-    <section class="tarjeta"><p>Puedes recorrer el dashboard, las verificaciones, las rutas, las salidas, las incidencias, los usuarios y el perfil. Aprobar, rechazar, guardar una ruta o publicar una salida solo cambia esta sesión del navegador.</p><p>La contraseña de la demostración no se envía a ningún servicio.</p><a class="boton" href="#/">Volver al dashboard</a></section>`;
+  const cuerpo = `${encabezado("Ayuda y datos de demostración", "Verificaciones conectadas a Firebase; el resto son datos de demostración.")}
+    <section class="tarjeta"><p>Puedes recorrer el dashboard, las verificaciones, las rutas, las salidas, las incidencias, los usuarios y el perfil. Aprobar o rechazar una cuenta se guarda en Firebase; guardar una ruta o publicar una salida solo cambia esta sesión del navegador.</p><a class="boton" href="#/">Volver al dashboard</a></section>`;
   return shell("Transporte Exclusivo Estudiantil / Ayuda", "/", cuerpo);
 }
 
@@ -763,12 +779,28 @@ function pintar() {
   }
 }
 
-function sincronizarUsuario(verificacion) {
-  const usuario = estado.usuarios.find((item) => item.nombre === verificacion.nombre || item.correo === verificacion.correo);
-  if (!usuario) return;
-  usuario.verificacion = verificacion.estado;
-  usuario.acceso = verificacion.estado === "Aprobada" ? "Activo" : verificacion.estado === "Rechazada" ? "Inactivo" : "Limitado";
-  if (verificacion.estado === "Aprobada") usuario.aprobacion = "26 oct 2026, 06:52";
+async function cargarVerificaciones() {
+  try {
+    estado.verificaciones = await FB.listarVerificaciones();
+  } catch {
+    estado.aviso = "No se pudieron cargar las verificaciones.";
+  }
+  estado.conteos.aprobadas = estado.verificaciones.filter((v) => v.estado === "Aprobada").length;
+  estado.conteos.rechazadas = estado.verificaciones.filter((v) => v.estado === "Rechazada").length;
+}
+
+async function cargarCredencial() {
+  const { partes } = parseRuta();
+  if (!estado.sesion || partes[0] !== "verificaciones" || !partes[1]) return;
+  const uid = decodeURIComponent(partes[1]);
+  if (estado.credencial.uid === uid && estado.credencial.estado !== "error") return;
+  estado.credencial = { uid, estado: "cargando", urls: [] };
+  try {
+    estado.credencial = { uid, estado: "listo", urls: await FB.urlsCredencial(uid) };
+  } catch {
+    estado.credencial = { uid, estado: "error", urls: [] };
+  }
+  pintar();
 }
 
 function manejar(accion, datos) {
@@ -787,14 +819,18 @@ function manejar(accion, datos) {
     return;
   }
   if (accion === "entrar") {
-    estado.sesion = true;
-    location.hash = "#/";
-    pintar();
+    const correo = document.getElementById("login-correo")?.value.trim();
+    const clave = document.getElementById("login-clave")?.value;
+    if (!correo || !clave || estado.procesando) return;
+    estado.procesando = true;
+    estado.errorLogin = "";
+    FB.iniciarSesion(correo, clave)
+      .catch((error) => { estado.errorLogin = error.message; })
+      .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
   if (accion === "salir") {
-    estado.sesion = false;
-    pintar();
+    FB.cerrarSesion();
     return;
   }
   if (accion === "ver-ruta") {
@@ -809,24 +845,24 @@ function manejar(accion, datos) {
   }
   if (accion === "aprobar" || accion === "rechazar") {
     const item = estado.verificaciones.find((v) => v.id === datos.id);
-    if (!item || item.estado !== "Pendiente") return;
-    if (accion === "rechazar") {
-      item.motivo = document.getElementById("motivo")?.value || "";
-      if (!item.motivo) {
-        estado.aviso = "Elige un motivo para rechazar.";
-        pintar();
-        return;
-      }
-      item.estado = "Rechazada";
-      estado.conteos.rechazadas += 1;
-      estado.aviso = `${item.id} rechazada.`;
-    } else {
-      item.estado = "Aprobada";
-      estado.conteos.aprobadas += 1;
-      estado.aviso = `${item.id} aprobada.`;
+    if (!item || item.estado !== "Pendiente" || estado.procesando) return;
+    const aprobar = accion === "aprobar";
+    const motivo = aprobar ? "" : document.getElementById("motivo")?.value || "";
+    if (!aprobar && !motivo) {
+      estado.aviso = "Elige un motivo para rechazar.";
+      pintar();
+      return;
     }
-    sincronizarUsuario(item);
-    location.hash = "#/verificaciones";
+    estado.procesando = true;
+    pintar();
+    FB.decidir(item.uid, aprobar, motivo)
+      .then(() => cargarVerificaciones())
+      .then(() => {
+        estado.aviso = aprobar ? `${item.nombre} aprobada.` : `${item.nombre} rechazada.`;
+        location.hash = "#/verificaciones";
+      })
+      .catch((error) => { estado.aviso = error.message; })
+      .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
   if (accion === "agregar-parada") {
@@ -1005,12 +1041,42 @@ document.getElementById("app").addEventListener("change", (evento) => {
   pintar();
 });
 
+document.getElementById("app").addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  if (evento.target.id === "form-login") manejar("entrar", {});
+});
+
 window.addEventListener("hashchange", () => {
   estado.menu = false;
   estado.campana = false;
   estado.foco = "";
   pintar();
+  if (estado.sesion && parseRuta().path.startsWith("/verificaciones")) cargarVerificaciones().then(pintar);
+  cargarCredencial();
 });
 
 if (!location.hash) location.hash = "#/";
 pintar();
+
+FB.disponible().then((hay) => {
+  if (!hay) {
+    estado.sinConfig = true;
+    estado.cargandoSesion = false;
+    pintar();
+    return;
+  }
+  FB.alCambiarSesion(async (perfil, mensaje) => {
+    estado.cargandoSesion = false;
+    estado.sesion = Boolean(perfil);
+    estado.errorLogin = mensaje;
+    if (perfil) {
+      estado.perfil = { ...estado.perfil, ...perfil };
+      await cargarVerificaciones();
+    } else {
+      estado.verificaciones = [];
+      estado.credencial = { uid: "", estado: "", urls: [] };
+    }
+    pintar();
+    cargarCredencial();
+  });
+});
