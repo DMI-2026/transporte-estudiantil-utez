@@ -1,4 +1,5 @@
 // Punto de entrada principal - exporta todas las Cloud Functions
+import "./init";
 import * as functions from "firebase-functions";
 
 // API endpoints por feature
