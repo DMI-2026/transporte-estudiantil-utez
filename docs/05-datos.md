@@ -74,6 +74,8 @@ El cliente no puede cambiar `rol`, `estadoVerificacion`, `email` ni `creadoEn` d
 | `asientosTotales` | number |
 | `asientosDisponibles` | number |
 | `ubicacionActual` | geopoint | operador durante `enCurso` |
+| `paradaActual` | number | índice de la parada en curso; lo escribe el operador |
+| `iniciadaEn`, `finalizadaEn` | timestamp | los escribe el operador al iniciar y finalizar |
 | `actualizadoEn` | timestamp |
 
 ### `reservas`
