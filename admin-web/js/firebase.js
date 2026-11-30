@@ -151,4 +151,107 @@ export const FB = {
       throw new Error(error?.message || "No se pudo registrar la decisión.");
     }
   },
+
+  /** Rutas con sus paradas activas, salidas y operadores, tal como están en Firestore. */
+  async cargarCatalogo() {
+    const s = await iniciar();
+    const { fs, db } = s;
+    const [rs, ps, ss, us] = await Promise.all([
+      fs.getDocs(fs.collection(db, "rutas")),
+      fs.getDocs(fs.collection(db, "paradas")),
+      fs.getDocs(fs.collection(db, "salidas")),
+      fs.getDocs(fs.query(fs.collection(db, "usuarios"), fs.where("rol", "==", "operador"))),
+    ]);
+    const paradasPorRuta = {};
+    ps.forEach((d) => {
+      const p = d.data();
+      if (p.activa === false) return;
+      (paradasPorRuta[p.rutaId] ||= []).push({
+        id: d.id,
+        nombre: p.nombre || "",
+        orden: p.orden ?? 0,
+        lat: p.ubicacion?.latitude ?? "",
+        lng: p.ubicacion?.longitude ?? "",
+      });
+    });
+    return {
+      rutas: rs.docs.map((d) => ({
+        id: d.id,
+        nombre: d.data().nombre || "(sin nombre)",
+        descripcion: d.data().descripcion || "",
+        activa: d.data().activa !== false,
+        paradas: (paradasPorRuta[d.id] || []).sort((a, b) => a.orden - b.orden),
+      })),
+      salidas: ss.docs.map((d) => ({
+        id: d.id,
+        rutaId: d.data().rutaId,
+        operadorId: d.data().operadorId,
+        fecha: d.data().fechaHoraSalida?.toDate() ?? null,
+        estado: d.data().estado,
+        total: d.data().asientosTotales ?? 0,
+        disponibles: d.data().asientosDisponibles ?? 0,
+      })),
+      operadores: us.docs.map((d) => ({
+        uid: d.id,
+        nombre: d.data().nombreCompleto || d.data().email,
+        aprobada: d.data().estadoVerificacion === "aprobada",
+      })),
+    };
+  },
+
+  /** Crea o edita una ruta y sus paradas. Las paradas quitadas quedan con activa=false. */
+  async guardarRuta({ id, nombre, descripcion, activa, paradas, eliminadas }) {
+    const s = await iniciar();
+    const { fs, db } = s;
+    const batch = fs.writeBatch(db);
+    const rutaRef = id ? fs.doc(db, "rutas", id) : fs.doc(fs.collection(db, "rutas"));
+    const ahora = fs.serverTimestamp();
+    const datos = { nombre, descripcion, activa, actualizadoEn: ahora };
+    if (id) batch.update(rutaRef, datos);
+    else batch.set(rutaRef, { ...datos, creadoEn: ahora });
+    paradas.forEach((p, i) => {
+      const ref = p.id ? fs.doc(db, "paradas", p.id) : fs.doc(fs.collection(db, "paradas"));
+      batch.set(ref, {
+        rutaId: rutaRef.id,
+        nombre: p.nombre,
+        orden: i + 1,
+        ubicacion: new fs.GeoPoint(p.lat, p.lng),
+        activa: true,
+      }, { merge: true });
+    });
+    eliminadas.forEach((paradaId) => batch.set(fs.doc(db, "paradas", paradaId), { activa: false }, { merge: true }));
+    await batch.commit();
+    return rutaRef.id;
+  },
+
+  /** Crea una salida o edita una programada, ajustando los asientos disponibles. */
+  async guardarSalida({ id, rutaId, operadorId, fecha, total }) {
+    const s = await iniciar();
+    const { fs, db } = s;
+    const ahora = fs.serverTimestamp();
+    const campos = { rutaId, operadorId, fechaHoraSalida: fs.Timestamp.fromDate(fecha), asientosTotales: total };
+    if (!id) {
+      await fs.setDoc(fs.doc(fs.collection(db, "salidas")), {
+        ...campos,
+        estado: "programada",
+        asientosDisponibles: total,
+        actualizadoEn: ahora,
+      });
+      return;
+    }
+    const ref = fs.doc(db, "salidas", id);
+    await fs.runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const actual = snap.data();
+      if (!snap.exists() || actual.estado !== "programada") throw new Error("Solo se editan salidas programadas.");
+      const disponibles = actual.asientosDisponibles + (total - actual.asientosTotales);
+      if (disponibles < 0) throw new Error("Ya hay más lugares reservados que el cupo indicado.");
+      tx.update(ref, { ...campos, asientosDisponibles: disponibles, actualizadoEn: ahora });
+    });
+  },
+
+  async cancelarSalida(id) {
+    const s = await iniciar();
+    await s.fs.updateDoc(s.fs.doc(s.db, "salidas", id), { estado: "cancelada", actualizadoEn: s.fs.serverTimestamp() });
+  },
 };
