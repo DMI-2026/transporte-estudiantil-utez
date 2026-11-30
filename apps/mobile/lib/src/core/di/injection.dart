@@ -17,6 +17,7 @@ import '../../features/routes_map/domain/repositories/routes_repository.dart';
 import '../../features/incidents/data/datasources/demo_incidents_datasource.dart';
 import '../../features/operator/data/datasources/demo_operator_datasource.dart';
 import '../../features/operator/data/datasources/firestore_operator_datasource.dart';
+import '../../features/operator/data/datasources/qr_salida_gateway.dart';
 import '../../features/operator/data/repositories/operator_repository_impl.dart';
 import '../../features/operator/domain/repositories/operator_repository.dart';
 import '../../features/incidents/data/datasources/firestore_incidents_datasource.dart';
@@ -149,6 +150,12 @@ void _configureEstudiante() {
 
 /// Módulo operador: salidas en Firestore si Firebase está listo.
 void _configureOperador() {
+  getIt.registerLazySingleton<QrSalidaGateway>(() {
+    if (!FirebaseBootstrap.isReady) {
+      return const DemoQrSalidaGateway();
+    }
+    return CallableQrSalidaGateway(FirebaseFunctions.instance);
+  });
   getIt.registerLazySingleton<UbicacionService>(
     () => const GeolocatorUbicacionService(),
   );

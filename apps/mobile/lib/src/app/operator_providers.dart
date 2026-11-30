@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/di/injection.dart';
 import '../core/services/ubicacion_service.dart';
+import '../features/operator/data/datasources/qr_salida_gateway.dart';
 import '../features/operator/domain/repositories/operator_repository.dart';
 
 /// Expone al árbol el repositorio del módulo operador (registrado en
@@ -18,6 +19,9 @@ class OperatorProviders extends StatelessWidget {
       providers: [
         RepositoryProvider<OperatorRepository>.value(
           value: getIt<OperatorRepository>(),
+        ),
+        RepositoryProvider<QrSalidaGateway>.value(
+          value: getIt<QrSalidaGateway>(),
         ),
         RepositoryProvider<UbicacionService>.value(
           value: getIt<UbicacionService>(),
