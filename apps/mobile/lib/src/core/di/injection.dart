@@ -16,6 +16,7 @@ import '../../features/routes_map/data/repositories/routes_repository_impl.dart'
 import '../../features/routes_map/domain/repositories/routes_repository.dart';
 import '../../features/incidents/data/datasources/demo_incidents_datasource.dart';
 import '../../features/operator/data/datasources/demo_operator_datasource.dart';
+import '../../features/operator/data/datasources/firestore_operator_datasource.dart';
 import '../../features/operator/data/repositories/operator_repository_impl.dart';
 import '../../features/operator/domain/repositories/operator_repository.dart';
 import '../../features/incidents/data/datasources/firestore_incidents_datasource.dart';
@@ -144,12 +145,21 @@ void _configureEstudiante() {
   );
 }
 
-/// Módulo operador con fuente de DEMOSTRACIÓN en memoria (sin Firebase,
-/// GPS ni cámara). El backend real se conecta cambiando esta fuente.
+/// Módulo operador: salidas en Firestore si Firebase está listo.
 void _configureOperador() {
-  getIt.registerLazySingleton<OperatorRepository>(
-    () => OperatorRepositoryImpl(DemoOperatorDataSource()),
-  );
+  getIt.registerLazySingleton<OperatorRepository>(() {
+    final demo = DemoOperatorDataSource();
+    if (!FirebaseBootstrap.isReady) {
+      return OperatorRepositoryImpl(demo);
+    }
+    return OperatorRepositoryImpl(
+      FirestoreOperatorDataSource(
+        firestore: getIt<FirebaseFirestore>(),
+        currentUid: () => FirebaseAuth.instance.currentUser?.uid,
+        pendientes: demo,
+      ),
+    );
+  });
 }
 
 Future<void> _configureAuth() async {

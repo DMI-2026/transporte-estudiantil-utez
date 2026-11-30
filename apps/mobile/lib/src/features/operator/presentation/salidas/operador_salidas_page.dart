@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/firebase/firebase_bootstrap.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatos.dart';
@@ -167,12 +168,16 @@ class _Contenido extends StatelessWidget {
               style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
             ),
           ],
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Datos de demostración',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
-          ),
+          if (!FirebaseBootstrap.isReady) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Datos de demostración',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.muted,
+              ),
+            ),
+          ],
         ],
       ),
     );

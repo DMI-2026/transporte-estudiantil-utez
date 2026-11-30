@@ -82,6 +82,20 @@ test('QR: lo lee el operador asignado o el admin; nadie más lo lee y nadie lo e
   await assertFails(updateDoc(doc(como(env, UIDS.operador), ...ruta), { tokenHash: 'nuevo' }));
 });
 
+test('salidas: el operador registra parada y horas; no cambia el cupo', async () => {
+  const salida = doc(como(env, UIDS.operador), 'salidas', 's1');
+  await assertSucceeds(
+    updateDoc(salida, {
+      estado: 'enCurso',
+      paradaActual: 1,
+      iniciadaEn: new Date(),
+      finalizadaEn: new Date(),
+      actualizadoEn: new Date(),
+    }),
+  );
+  await assertFails(updateDoc(salida, { asientosTotales: 99 }));
+});
+
 // --- reservas ---------------------------------------------------------------
 
 test('reservas: el id debe ser {salidaId}_{uid} y la cuenta debe estar aprobada', async () => {

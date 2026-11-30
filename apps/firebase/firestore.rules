@@ -87,7 +87,10 @@ service cloud.firestore {
         isOperador()
         && resource.data.operadorId == uid()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['estado', 'ubicacionActual', 'actualizadoEn'])
+          .hasOnly([
+            'estado', 'ubicacionActual', 'paradaActual',
+            'iniciadaEn', 'finalizadaEn', 'actualizadoEn'
+          ])
         && request.resource.data.estado in ['programada', 'enCurso', 'finalizada', 'cancelada']
       );
 
