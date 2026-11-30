@@ -1,4 +1,5 @@
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/services/ubicacion_service.dart';
 import '../../../incidents/domain/entities/reporte.dart';
 import '../../domain/entities/pasajero.dart';
 import '../../domain/entities/perfil_operador.dart';
@@ -208,6 +209,13 @@ class DemoOperatorDataSource implements OperatorDataSource {
         finalizadaA: salida.horaLlegada,
       ),
     );
+  }
+
+  @override
+  Future<void> enviarUbicacion(String salidaId, Coordenada posicion) async {
+    if (_buscar(salidaId).estado != EstadoSalida.enCurso) {
+      throw const GenericFailure('Este recorrido no está en curso.');
+    }
   }
 
   @override

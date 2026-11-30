@@ -1,4 +1,5 @@
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/services/ubicacion_service.dart';
 import '../../../incidents/domain/entities/reporte.dart';
 import '../../domain/entities/pasajero.dart';
 import '../../domain/entities/perfil_operador.dart';
@@ -34,6 +35,15 @@ class OperatorRepositoryImpl implements OperatorRepository {
   @override
   Future<OperatorResult<SalidaOperador>> finalizarRecorrido(String id) =>
       _guard(() => source.finalizarRecorrido(id));
+
+  @override
+  Future<OperatorResult<Coordenada>> enviarUbicacion(
+    String salidaId,
+    Coordenada posicion,
+  ) => _guard(() async {
+    await source.enviarUbicacion(salidaId, posicion);
+    return posicion;
+  });
 
   @override
   Future<OperatorResult<List<Pasajero>>> fetchPasajeros(String salidaId) =>
