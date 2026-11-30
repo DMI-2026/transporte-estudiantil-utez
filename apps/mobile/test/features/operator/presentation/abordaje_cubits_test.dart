@@ -11,7 +11,7 @@ void main() {
     final cubit = ValidarAbordajeCubit(FakeOperatorRepository());
     await cubit.load();
 
-    await cubit.leer();
+    await cubit.leer('r1|SAL-001|s');
 
     expect(cubit.state.ultimaValida?.pasajero?.folio, 'UTEZ-1050');
     expect(cubit.state.invalida, isNull);
@@ -26,7 +26,7 @@ void main() {
     final cubit = ValidarAbordajeCubit(repo, salidaId: 'SAL-001');
     await cubit.load();
 
-    await cubit.leer();
+    await cubit.leer('r1|SAL-001|s');
 
     expect(cubit.state.invalida?.motivo, 'La reserva está cancelada.');
     expect(cubit.state.ultimaValida, isNull);

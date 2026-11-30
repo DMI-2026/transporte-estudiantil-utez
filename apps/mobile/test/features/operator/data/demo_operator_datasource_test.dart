@@ -43,13 +43,13 @@ void main() {
   });
 
   test('la lectura simulada aborda y la tercera es inválida', () async {
-    final primera = (await repo.leerQrSimulado('SAL-001')).value!;
+    final primera = (await repo.validarQr('SAL-001', 'demo')).value!;
     expect(primera.valida, isTrue);
     expect(primera.pasajero!.estado, EstadoAbordaje.abordada);
     expect(primera.salida.abordados, 1);
 
-    await repo.leerQrSimulado('SAL-001');
-    final tercera = (await repo.leerQrSimulado('SAL-001')).value!;
+    await repo.validarQr('SAL-001', 'demo');
+    final tercera = (await repo.validarQr('SAL-001', 'demo')).value!;
     expect(tercera.valida, isFalse);
     expect(tercera.salida.abordados, 2);
 

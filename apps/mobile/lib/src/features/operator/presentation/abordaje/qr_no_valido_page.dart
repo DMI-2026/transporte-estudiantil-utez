@@ -49,16 +49,7 @@ class QrNoValidoPage extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppInfoRow(label: 'Salida activa', value: salidaId),
-                AppInfoRow(
-                  label: 'Lectura',
-                  value: 'Simulada · Sin acceso a cámara',
-                ),
-              ],
-            ),
+            child: AppInfoRow(label: 'Salida activa', value: salidaId),
           ),
           const SizedBox(height: AppSpacing.lg),
           AppButton(

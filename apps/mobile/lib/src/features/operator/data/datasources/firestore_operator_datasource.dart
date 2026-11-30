@@ -9,6 +9,7 @@ import '../../domain/entities/perfil_operador.dart';
 import '../../domain/entities/salida_operador.dart';
 import '../models/salida_operador_mapper.dart';
 import 'operator_datasource.dart';
+import 'validador_qr_gateway.dart';
 
 /// Salidas del operador en Firestore. Las reglas limitan la escritura al
 /// operador asignado.
@@ -17,7 +18,10 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
     required this.firestore,
     required this.currentUid,
     required this.pendientes,
+    required this.validador,
   });
+
+  final ValidadorQrGateway validador;
 
   final FirebaseFirestore firestore;
   final String? Function() currentUid;
@@ -212,8 +216,20 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
       );
 
   @override
-  Future<LecturaQr> leerQrSimulado(String salidaId) async =>
-      throw const GenericFailure('El escaneo aún no está disponible.');
+  Future<LecturaQr> validarQr(String salidaId, String contenido) => _proteger(
+    () => validarPase(
+      gateway: validador,
+      contenido: contenido,
+      salidaId: salidaId,
+      salidaActual: () => fetchSalida(salidaId),
+      nombreParada: _nombreParada,
+    ),
+  );
+
+  Future<String> _nombreParada(String paradaId) async {
+    final snap = await firestore.collection('paradas').doc(paradaId).get();
+    return snap.data()?['nombre'] as String? ?? 'Parada';
+  }
 
   @override
   Future<List<Reporte>> fetchMisReportes() => pendientes.fetchMisReportes();

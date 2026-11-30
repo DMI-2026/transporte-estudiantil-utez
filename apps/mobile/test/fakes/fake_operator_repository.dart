@@ -75,9 +75,10 @@ class FakeOperatorRepository implements OperatorRepository {
   AppFailure? failure;
   AppFailure? actionFailure;
 
-  /// Resultado que devolverá la próxima lectura simulada.
+  /// Resultado que devolverá la próxima lectura.
   LecturaQr? siguienteLectura;
   NuevoReporte? ultimoReporte;
+  final codigosLeidos = <String>[];
 
   SalidaOperador _buscar(String id) => salidas.firstWhere((s) => s.id == id);
 
@@ -152,7 +153,11 @@ class FakeOperatorRepository implements OperatorRepository {
       failure != null ? _err(failure!) : _ok(pasajeros);
 
   @override
-  Future<OperatorResult<LecturaQr>> leerQrSimulado(String salidaId) async {
+  Future<OperatorResult<LecturaQr>> validarQr(
+    String salidaId,
+    String contenido,
+  ) async {
+    codigosLeidos.add(contenido);
     if (actionFailure != null) return _err(actionFailure!);
     return _ok(
       siguienteLectura ??

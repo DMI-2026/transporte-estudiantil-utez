@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/firebase/firebase_bootstrap.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_alert.dart';
@@ -13,14 +14,22 @@ import '../../../../core/widgets/ui_state_view.dart';
 import '../../domain/entities/salida_operador.dart';
 import '../../domain/repositories/operator_repository.dart';
 import '../widgets/operador_widgets.dart';
+import 'escaner_qr.dart';
 import 'validar_abordaje_cubit.dart';
 
 /// Pantalla 06 · Validar abordaje (pestaña Abordaje).
 ///
-/// La lectura es SIMULADA: no se usa la cámara. La validación real del QR
-/// firmado ocurre en la Cloud Function de QR (D-06), nunca en la app.
+/// La validación del pase ocurre en la Cloud Function de QR (D-06), nunca en
+/// la app. Sin Firebase la lectura es simulada.
 class ValidarAbordajePage extends StatelessWidget {
-  const ValidarAbordajePage({super.key, this.salidaId, this.repository});
+  const ValidarAbordajePage({
+    super.key,
+    this.salidaId,
+    this.repository,
+    this.escaner,
+  });
+
+  final EscanerBuilder? escaner;
 
   final String? salidaId;
   final OperatorRepository? repository;
@@ -28,23 +37,31 @@ class ValidarAbordajePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = repository ?? context.read<OperatorRepository>();
+    final lector =
+        escaner ??
+        (FirebaseBootstrap.isReady ? escanerCamara : escanerSimulado);
     return BlocProvider(
       create: (_) => ValidarAbordajeCubit(repo, salidaId: salidaId)..load(),
       child: BlocListener<ValidarAbordajeCubit, ValidarAbordajeState>(
         listenWhen: (a, b) => b.invalida != null && a.invalida != b.invalida,
-        listener: (context, state) => context.push(
-          AppRoutes.operatorQrInvalidoFor(
-            state.invalida!.salida.id,
-            state.invalida!.motivo!,
-          ),
-        ),
+        listener: (context, state) async {
+          final cubit = context.read<ValidarAbordajeCubit>();
+          await context.push(
+            AppRoutes.operatorQrInvalidoFor(
+              state.invalida!.salida.id,
+              state.invalida!.motivo!,
+            ),
+          );
+          if (!cubit.isClosed) cubit.siguiente();
+        },
         child: Scaffold(
           appBar: AppBar(title: const Text('Validar abordaje')),
           body: BlocBuilder<ValidarAbordajeCubit, ValidarAbordajeState>(
             builder: (context, state) => UiStateView<SalidaOperador>(
               state: state.salida,
               emptyTitle: 'Sin salida activa',
-              dataBuilder: (context, s) => _Contenido(salida: s, state: state),
+              dataBuilder: (context, s) =>
+                  _Contenido(salida: s, state: state, escaner: lector),
             ),
           ),
           bottomNavigationBar: const OperatorBottomNav(currentIndex: 1),
@@ -55,7 +72,13 @@ class ValidarAbordajePage extends StatelessWidget {
 }
 
 class _Contenido extends StatelessWidget {
-  const _Contenido({required this.salida, required this.state});
+  const _Contenido({
+    required this.salida,
+    required this.state,
+    required this.escaner,
+  });
+
+  final EscanerBuilder escaner;
 
   final SalidaOperador salida;
   final ValidarAbordajeState state;
@@ -73,42 +96,27 @@ class _Contenido extends StatelessWidget {
           style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.muted),
         ),
         const SizedBox(height: AppSpacing.md),
-        Semantics(
-          label: 'Lector de QR simulado',
-          excludeSemantics: true,
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(AppRadii.md),
+        if (salida.estado != EstadoSalida.enCurso)
+          const AppAlert(
+            tone: AppAlertTone.warning,
+            title: 'Inicia el recorrido',
+            message: 'El abordaje se valida con el recorrido en curso.',
+          )
+        else if (state.leyendo)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(AppSpacing.lg),
+              child: CircularProgressIndicator(semanticsLabel: 'Validando'),
             ),
-            child: Column(
-              children: [
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    const Icon(Icons.qr_code_2, size: 140, color: AppColors.ink),
-                    Container(width: 200, height: 2, color: AppColors.primary),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  state.leyendo
-                      ? 'Leyendo…'
-                      : 'Lectura simulada · Sin acceso a cámara',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-        ),
+          )
+        else if (!state.hayResultado)
+          escaner(context, cubit.leer),
         if (pasajero != null) ...[
           const SizedBox(height: AppSpacing.md),
           AppAlert(
             tone: AppAlertTone.success,
             title: 'QR válido · Reserva abordada',
-            message:
-                '${pasajero.folio} corresponde a ${salida.id}; pago aprobado.',
+            message: '${pasajero.nombre} ya puede abordar.',
           ),
           const SizedBox(height: AppSpacing.md),
           AppCard(
@@ -125,7 +133,7 @@ class _Contenido extends StatelessWidget {
               ],
             ),
           ),
-        ] else ...[
+        ] else if (salida.estado == EstadoSalida.enCurso) ...[
           const SizedBox(height: AppSpacing.md),
           AppAlert(
             title: 'Listo para leer',
@@ -141,14 +149,17 @@ class _Contenido extends StatelessWidget {
             message: state.error,
           ),
         ],
-        const SizedBox(height: AppSpacing.lg),
-        AppButton(
-          label: pasajero == null ? 'Leer QR' : 'Leer siguiente QR',
-          icon: Icons.qr_code_scanner,
-          loading: state.leyendo,
-          expand: true,
-          onPressed: salida.estado == EstadoSalida.finalizada ? null : cubit.leer,
-        ),
+        if (state.hayResultado) ...[
+          const SizedBox(height: AppSpacing.lg),
+          AppButton(
+            label: state.error == null
+                ? 'Leer siguiente QR'
+                : 'Intentar de nuevo',
+            icon: Icons.qr_code_scanner,
+            expand: true,
+            onPressed: cubit.siguiente,
+          ),
+        ],
         const SizedBox(height: AppSpacing.sm),
         AppButton(
           label: 'Ver lista de abordaje',
