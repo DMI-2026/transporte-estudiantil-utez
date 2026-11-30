@@ -8,6 +8,7 @@ Pantallas del rol operador agregadas en la rama `feat/83-operador-ui`. Solo fron
 |-------|----------|------|---------|
 | 04 | Mis salidas (pestaña Salidas) | `/operador` | `salidas/operador_salidas_page.dart` |
 | 05 | Recorrido en curso | `/operador/recorrido/:salidaId` | `recorrido/recorrido_page.dart` |
+| — | QR de abordaje | `/operador/recorrido/:salidaId/qr` | `qr/qr_salida_page.dart` |
 | 11 | Finalizar recorrido | `/operador/recorrido/:salidaId/finalizar` | `recorrido/finalizar_recorrido_page.dart` |
 | 06 | Validar abordaje (pestaña Abordaje) | `/operador/abordaje` | `abordaje/validar_abordaje_page.dart` |
 | 07 | Lista de abordaje | `/operador/abordaje/:salidaId/lista` | `abordaje/lista_abordaje_page.dart` |

@@ -150,6 +150,15 @@ class _Contenido extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           AppButton(
+            label: 'Mostrar QR de abordaje',
+            icon: Icons.qr_code_2,
+            variant: AppButtonVariant.secondary,
+            expand: true,
+            onPressed: () =>
+                _ir(context, AppRoutes.operatorQrSalidaFor(salida.id)),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AppButton(
             label: 'Reportar incidente',
             variant: AppButtonVariant.secondary,
             expand: true,

@@ -36,6 +36,8 @@ abstract final class AppRoutes {
 
   static String operatorRecorridoFor(String salidaId) =>
       '$operatorRecorrido/$salidaId';
+  static String operatorQrSalidaFor(String salidaId) =>
+      '$operatorRecorrido/$salidaId/qr';
   static String operatorFinalizarFor(String salidaId) =>
       '$operatorRecorrido/$salidaId/finalizar';
   static String operatorListaFor(String salidaId) =>

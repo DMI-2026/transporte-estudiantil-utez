@@ -4,6 +4,7 @@ import '../../features/operator/presentation/abordaje/lista_abordaje_page.dart';
 import '../../features/operator/presentation/abordaje/qr_no_valido_page.dart';
 import '../../features/operator/presentation/abordaje/validar_abordaje_page.dart';
 import '../../features/operator/presentation/perfil/operador_perfil_page.dart';
+import '../../features/operator/presentation/qr/qr_salida_page.dart';
 import '../../features/operator/presentation/recorrido/finalizar_recorrido_page.dart';
 import '../../features/operator/presentation/recorrido/recorrido_page.dart';
 import '../../features/operator/presentation/reportes/operador_reportes_page.dart';
@@ -25,6 +26,12 @@ List<RouteBase> operatorRoutes() => [
     name: 'operador-finalizar',
     builder: (context, state) =>
         FinalizarRecorridoPage(salidaId: state.pathParameters['salidaId']!),
+  ),
+  GoRoute(
+    path: '${AppRoutes.operatorRecorrido}/:salidaId/qr',
+    name: 'operador-qr-salida',
+    builder: (context, state) =>
+        QrSalidaPage(salidaId: state.pathParameters['salidaId']!),
   ),
   GoRoute(
     path: AppRoutes.operatorAbordaje,
