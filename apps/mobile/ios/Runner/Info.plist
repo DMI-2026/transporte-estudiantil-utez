@@ -68,5 +68,7 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Compartimos la ubicación de la combi durante el recorrido para que los estudiantes la vean en el mapa.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Usamos la cámara para escanear pases de abordaje y adjuntar evidencia.</string>
 </dict>
 </plist>
