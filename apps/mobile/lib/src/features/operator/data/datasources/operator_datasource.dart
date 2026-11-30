@@ -1,3 +1,4 @@
+import '../../../../core/services/ubicacion_service.dart';
 import '../../../incidents/domain/entities/reporte.dart';
 import '../../domain/entities/pasajero.dart';
 import '../../domain/entities/perfil_operador.dart';
@@ -16,6 +17,8 @@ abstract interface class OperatorDataSource {
   Future<SalidaOperador> marcarLlegada(String id);
 
   Future<SalidaOperador> finalizarRecorrido(String id);
+
+  Future<void> enviarUbicacion(String salidaId, Coordenada posicion);
 
   Future<List<Pasajero>> fetchPasajeros(String salidaId);
 

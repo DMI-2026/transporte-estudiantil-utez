@@ -66,5 +66,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Compartimos la ubicación de la combi durante el recorrido para que los estudiantes la vean en el mapa.</string>
 </dict>
 </plist>

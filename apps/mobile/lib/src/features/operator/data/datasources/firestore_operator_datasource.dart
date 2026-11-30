@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/services/ubicacion_service.dart';
 import '../../../auth/data/datasources/firestore_failures.dart';
 import '../../../incidents/domain/entities/reporte.dart';
 import '../../domain/entities/pasajero.dart';
@@ -125,6 +126,19 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
     );
     return fetchSalida(id);
   });
+
+  @override
+  Future<void> enviarUbicacion(String salidaId, Coordenada posicion) =>
+      _proteger(
+        () => _cambiar(
+          salidaId,
+          desde: 'enCurso',
+          error: 'Este recorrido no está en curso.',
+          cambios: (_) => {
+            'ubicacionActual': GeoPoint(posicion.latitud, posicion.longitud),
+          },
+        ),
+      );
 
   /// Cambia la salida solo si sigue en el estado [desde].
   Future<void> _cambiar(

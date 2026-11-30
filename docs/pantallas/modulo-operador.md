@@ -45,7 +45,6 @@ Las pantallas 01 a 03 (acceso, registro y verificación) no se duplicaron: ya ex
 | Qué | Issue |
 |-----|-------|
 | Salidas desde Firestore e iniciar/finalizar recorrido real | #83 |
-| Transmitir ubicación GPS en primer plano | #84 |
 | Escaneo con cámara y validación del QR en Cloud Functions | #85, #86 |
 | Lista de abordaje en tiempo real | #87 |
 | Documentos del operador en el registro (INE, licencia, comprobante) | Sin issue |

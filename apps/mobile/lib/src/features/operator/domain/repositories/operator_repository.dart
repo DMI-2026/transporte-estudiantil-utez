@@ -1,4 +1,5 @@
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/services/ubicacion_service.dart';
 import '../../../incidents/domain/entities/reporte.dart';
 import '../entities/pasajero.dart';
 import '../entities/perfil_operador.dart';
@@ -22,6 +23,12 @@ abstract interface class OperatorRepository {
   Future<OperatorResult<SalidaOperador>> marcarLlegada(String id);
 
   Future<OperatorResult<SalidaOperador>> finalizarRecorrido(String id);
+
+  /// Posición de la combi para el mapa del estudiante.
+  Future<OperatorResult<Coordenada>> enviarUbicacion(
+    String salidaId,
+    Coordenada posicion,
+  );
 
   Future<OperatorResult<List<Pasajero>>> fetchPasajeros(String salidaId);
 

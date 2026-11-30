@@ -1,4 +1,5 @@
 import 'package:transporte_estudiantil/src/core/errors/app_failure.dart';
+import 'package:transporte_estudiantil/src/core/services/ubicacion_service.dart';
 import 'package:transporte_estudiantil/src/features/incidents/domain/entities/reporte.dart';
 import 'package:transporte_estudiantil/src/features/operator/domain/entities/pasajero.dart';
 import 'package:transporte_estudiantil/src/features/operator/domain/entities/perfil_operador.dart';
@@ -132,6 +133,18 @@ class FakeOperatorRepository implements OperatorRepository {
         (s) => s.copyWith(estado: EstadoSalida.finalizada, finalizadaA: s.horaLlegada),
       ),
     );
+  }
+
+  final ubicaciones = <Coordenada>[];
+
+  @override
+  Future<OperatorResult<Coordenada>> enviarUbicacion(
+    String salidaId,
+    Coordenada posicion,
+  ) async {
+    if (actionFailure != null) return _err(actionFailure!);
+    ubicaciones.add(posicion);
+    return _ok(posicion);
   }
 
   @override
