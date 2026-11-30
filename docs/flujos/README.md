@@ -22,7 +22,7 @@ Código canónico: `apps/mobile/lib/src/core/router/app_router.dart` (GoRouter c
 |-----|-----------------|-------------------|
 | Estudiante | `/inicio` | `/inicio`, `/rutas`, `/reservas`, `/abordaje`, `/viaje`, `/incidencias`, `/perfil` |
 | Operador | `/operador` | `/operador` (salidas, lista de abordaje, QR) |
-| Administrador | — (panel web pendiente) | `admin-web/` (pendiente) |
+| Administrador | `#/` del panel web | `admin-web/` (dashboard, verificaciones, rutas, salidas, incidencias, usuarios, perfil) |
 
 La redirección por rol y estado de sesión se resuelve en `app_router.dart` con `AuthSessionCubit` y `StreamListenable`.
 

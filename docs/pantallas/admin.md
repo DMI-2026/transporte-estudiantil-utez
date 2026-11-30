@@ -1,6 +1,6 @@
 # Pantalla: Panel de administración (web)
 
-Panel web para que el administrador verifique cuentas, gestione el catálogo de rutas y salidas. Implementación oficial pendiente (carpeta `admin-web/`).
+Panel web para que el administrador verifique cuentas, gestione el catálogo de rutas y salidas. Las pantallas viven en `admin-web/` con datos de demostración. Aún no leen Firebase.
 
 ---
 
@@ -8,7 +8,7 @@ Panel web para que el administrador verifique cuentas, gestione el catálogo de 
 
 | Atributo | Valor |
 |----------|-------|
-| Ruta | — (panel web aparte) |
+| Ruta | `#/`, `#/verificaciones`, `#/rutas`, `#/salidas`, `#/incidencias`, `#/usuarios`, `#/perfil` |
 | Rol | Administrador |
 | Acceso | Solo con sesión de administrador |
 | Layout | Panel web sobre el mismo Firebase |
@@ -18,7 +18,7 @@ Panel web para que el administrador verifique cuentas, gestione el catálogo de 
 
 ## Estado de implementación
 
-**Pendiente** — No implementado en el repositorio Flutter. La administración oficial será un panel web aparte.
+**Hecho (parcial)** — Pantallas del panel en `admin-web/index.html`, con datos de demostración en el navegador. No está en la app Flutter y no aprueba cuentas reales.
 
 ---
 
@@ -34,7 +34,7 @@ Panel web para que el administrador verifique cuentas, gestione el catálogo de 
 ## Archivos involucrados
 
 ```text
-admin-web/         # Pendiente (no está en este repositorio Flutter)
+admin-web/         # index.html, css/panel.css, js/datos.js, js/panel.js
 apps/firebase/
   firestore.rules  # Reglas para administrador
   storage.rules    # Reglas de Storage
