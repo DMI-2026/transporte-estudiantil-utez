@@ -4,7 +4,7 @@ Estado: Hecho en contrato (Functions + UI estudiante). Features: `boarding` (est
 
 ## Almacenamiento
 
-- El secreto del QR vive en `salidas/{salidaId}/privado/qr` (`qrSecret`, `qrExpiraEn`). Lo genera el operador con `generarQrSalida`. El estudiante **no** lee esa colección.
+- El secreto del QR vive en `salidas/{salidaId}/privado/qr` (`qrSecret`, `qrExpiraEn`). Lo genera el operador con `generarQrSalida`, solo con la salida `enCurso`; mientras no expire se reutiliza. El estudiante **no** lee esa colección.
 - El estudiante obtiene el payload del pase con el callable `obtenerPaseAbordaje` (solo si su reserva está `reservada`).
 
 ## Flujos

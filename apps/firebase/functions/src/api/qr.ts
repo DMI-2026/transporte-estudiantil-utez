@@ -24,18 +24,29 @@ export const generarQrSalida = onCall<{ salidaId: string }>(
       throw new HttpsError("permission-denied", "No eres el operador de esta salida");
     }
 
-    if (salida.estado !== "programada") {
-      throw new HttpsError("failed-precondition", "Solo salidas programadas generan QR");
+    if (salida.estado !== "enCurso") {
+      throw new HttpsError("failed-precondition", "Solo salidas en curso generan QR");
     }
 
     const fecha = salida.fechaHoraSalida;
     if (!fecha || typeof fecha.toMillis !== "function") {
       throw new HttpsError("failed-precondition", "Salida sin fechaHoraSalida");
     }
-    const qrSecret = uuidv4();
-    const expiraEn = new Date(fecha.toMillis() + 2 * 60 * 60 * 1000);
+    const qrRef = db.collection("salidas").doc(salidaId).collection("privado").doc("qr");
+    const vigente = (await qrRef.get()).data();
+    // Conserva el secreto vigente para no invalidar pases ya mostrados.
+    if (vigente?.qrSecret && vigente.qrExpiraEn?.toDate() > new Date()) {
+      return {
+        qrSecret: vigente.qrSecret as string,
+        expiraEn: vigente.qrExpiraEn.toDate().toISOString(),
+      };
+    }
 
-    await db.collection("salidas").doc(salidaId).collection("privado").doc("qr").set({
+    const qrSecret = uuidv4();
+    // Dos horas desde la hora programada o desde ahora si salió tarde.
+    const expiraEn = new Date(Math.max(fecha.toMillis(), Date.now()) + 2 * 60 * 60 * 1000);
+
+    await qrRef.set({
       qrSecret,
       qrExpiraEn: expiraEn,
       generadoEn: FieldValue.serverTimestamp(),
