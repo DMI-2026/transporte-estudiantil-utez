@@ -42,6 +42,8 @@ import '../../features/trip/data/repositories/firestore_trip_repository.dart';
 import '../../features/trip/domain/repositories/trip_repository.dart';
 import '../firebase/firebase_bootstrap.dart';
 import '../router/app_router.dart';
+import '../services/geolocator_ubicacion_service.dart';
+import '../services/ubicacion_service.dart';
 
 final getIt = GetIt.instance;
 
@@ -147,6 +149,9 @@ void _configureEstudiante() {
 
 /// Módulo operador: salidas en Firestore si Firebase está listo.
 void _configureOperador() {
+  getIt.registerLazySingleton<UbicacionService>(
+    () => const GeolocatorUbicacionService(),
+  );
   getIt.registerLazySingleton<OperatorRepository>(() {
     final demo = DemoOperatorDataSource();
     if (!FirebaseBootstrap.isReady) {
