@@ -3,39 +3,65 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/services/ubicacion_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_alert.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_status_chip.dart';
 import '../../../../core/widgets/operator_bottom_nav.dart';
+import '../../../../core/widgets/ui_state.dart';
 import '../../../../core/widgets/ui_state_view.dart';
 import '../../domain/entities/salida_operador.dart';
 import '../../domain/repositories/operator_repository.dart';
 import '../widgets/operador_widgets.dart';
 import 'recorrido_cubit.dart';
+import 'transmision_ubicacion_cubit.dart';
+import 'transmision_ubicacion_view.dart';
 
-/// Pantalla 05 · Recorrido en curso. Ubicación simulada, sin GPS.
+/// Pantalla 05 · Recorrido en curso. Comparte la ubicación mientras está
+/// en curso.
 class RecorridoPage extends StatelessWidget {
-  const RecorridoPage({super.key, required this.salidaId, this.repository});
+  const RecorridoPage({
+    super.key,
+    required this.salidaId,
+    this.repository,
+    this.ubicacion,
+  });
 
   final String salidaId;
   final OperatorRepository? repository;
+  final UbicacionService? ubicacion;
 
   @override
   Widget build(BuildContext context) {
     final repo = repository ?? context.read<OperatorRepository>();
-    return BlocProvider(
-      create: (_) => RecorridoCubit(repo, salidaId)..load(),
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Recorrido en curso')),
-        body: BlocBuilder<RecorridoCubit, RecorridoState>(
-          builder: (context, state) => UiStateView<SalidaOperador>(
-            state: state.salida,
-            dataBuilder: (context, s) => _Contenido(salida: s, state: state),
-          ),
+    final gps = ubicacion ?? context.read<UbicacionService>();
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => RecorridoCubit(repo, salidaId)..load()),
+        BlocProvider(
+          create: (_) => TransmisionUbicacionCubit(repo, gps, salidaId),
         ),
-        bottomNavigationBar: const OperatorBottomNav(currentIndex: 0),
+      ],
+      child: BlocListener<RecorridoCubit, RecorridoState>(
+        listener: (context, state) {
+          final salida = state.salida;
+          if (salida is UiData<SalidaOperador> &&
+              salida.value.estado != EstadoSalida.enCurso) {
+            context.read<TransmisionUbicacionCubit>().detener();
+          }
+        },
+        child: Scaffold(
+          appBar: AppBar(title: const Text('Recorrido en curso')),
+          body: BlocBuilder<RecorridoCubit, RecorridoState>(
+            builder: (context, state) => UiStateView<SalidaOperador>(
+              state: state.salida,
+              dataBuilder: (context, s) => _Contenido(salida: s, state: state),
+            ),
+          ),
+          bottomNavigationBar: const OperatorBottomNav(currentIndex: 0),
+        ),
       ),
     );
   }
@@ -64,10 +90,7 @@ class _Contenido extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
         if (enCurso)
-          const AppAlert(
-            tone: AppAlertTone.success,
-            title: 'Ubicación compartida · Demostración',
-          )
+          const TransmisionUbicacionView()
         else
           AppAlert(
             tone: AppAlertTone.warning,
@@ -124,12 +147,6 @@ class _Contenido extends StatelessWidget {
             loading: state.marcando,
             expand: true,
             onPressed: siguiente == null ? null : cubit.marcarLlegada,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Ubicación simulada: ${salida.paradaActual.nombre} · ${salida.paradaActual.hora}. '
-            'Sin GPS real ni envío de ubicación.',
-            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
           ),
           const SizedBox(height: AppSpacing.md),
           AppButton(

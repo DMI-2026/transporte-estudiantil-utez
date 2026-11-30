@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/di/injection.dart';
+import '../core/services/ubicacion_service.dart';
 import '../features/operator/domain/repositories/operator_repository.dart';
 
 /// Expone al árbol el repositorio del módulo operador (registrado en
@@ -13,8 +14,15 @@ class OperatorProviders extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RepositoryProvider<OperatorRepository>.value(
-      value: getIt<OperatorRepository>(),
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<OperatorRepository>.value(
+          value: getIt<OperatorRepository>(),
+        ),
+        RepositoryProvider<UbicacionService>.value(
+          value: getIt<UbicacionService>(),
+        ),
+      ],
       child: child,
     );
   }
