@@ -68,3 +68,6 @@ firebase-debug.log
 firestore-debug.log
 storage-debug.log
 ui-debug.log
+
+# Panel web: configuración local de Firebase
+admin-web/js/firebase-config.js

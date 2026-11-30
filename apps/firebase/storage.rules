@@ -7,8 +7,14 @@ service firebase.storage {
       return request.auth != null;
     }
 
+    function isAdmin() {
+      return isSignedIn()
+        && firestore.exists(/databases/(default)/documents/usuarios/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/usuarios/$(request.auth.uid)).data.rol == 'administrador';
+    }
+
     match /credenciales/{userId}/{fileName} {
-      allow read: if isSignedIn() && (request.auth.uid == userId);
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
       allow write: if isSignedIn()
         && request.auth.uid == userId
         && request.resource.size < 5 * 1024 * 1024

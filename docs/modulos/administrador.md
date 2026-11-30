@@ -16,6 +16,6 @@ La implementaci처n can처nica es el panel web `admin-web/`. Las pantallas ya est�
 |------|------------------------|--------|
 | Reglas de Firestore y Storage | `apps/firebase/` | Hecho; mantenimiento continuo |
 | Webhooks de pago, QR, notificaciones | `apps/firebase/functions/` | Pendiente |
-| Interfaz de administraci처n | `admin-web/` | Hecho (parcial): pantallas con datos de demostraci처n; sin Firebase |
+| Interfaz de administraci처n | `admin-web/` | Hecho (parcial): login y verificaci처n de cuentas con Firebase; el resto con datos de demostraci처n |
 
 Datos y colecciones: [04-arquitectura.md](../04-arquitectura.md). Pagos: [funcionalidades/pagos.md](funcionalidades/pagos.md).
