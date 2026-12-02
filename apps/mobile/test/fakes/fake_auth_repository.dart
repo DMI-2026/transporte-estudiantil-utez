@@ -18,8 +18,11 @@ class FakeAuthRepository implements AuthRepository {
   int signOutCalls = 0;
   AuthFailure? signInFailure;
   AuthFailure? signUpFailure;
+  AuthFailure? deleteAccountFailure;
   int signInCalls = 0;
   int signUpCalls = 0;
+  int deleteAccountCalls = 0;
+  int uploadCredentialCalls = 0;
 
   static const demoEstudiante = AppUser(
     uid: 'uid-1',
@@ -74,6 +77,35 @@ class FakeAuthRepository implements AuthRepository {
       displayName: displayName,
     );
     return (value: session, failure: null);
+  }
+
+  @override
+  Future<AuthResult<AppUser>> uploadCredential({
+    required String localPath,
+  }) async {
+    uploadCredentialCalls++;
+    if (session == null) {
+      return (value: null, failure: const AuthGenericFailure());
+    }
+    session = AppUser(
+      uid: session!.uid,
+      email: session!.email,
+      role: session!.role,
+      verificationStatus: session!.verificationStatus,
+      displayName: session!.displayName,
+      fotoCredencialUrl: 'https://example.com/credencial.jpg',
+    );
+    return (value: session, failure: null);
+  }
+
+  @override
+  Future<AuthResult<bool>> deleteAccount() async {
+    deleteAccountCalls++;
+    if (deleteAccountFailure != null) {
+      return (value: null, failure: deleteAccountFailure);
+    }
+    session = null;
+    return (value: true, failure: null);
   }
 
   @override
