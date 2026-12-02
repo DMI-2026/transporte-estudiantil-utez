@@ -133,9 +133,8 @@ class ReportarOperadorCubit extends Cubit<ReportarOperadorState> {
   void escribirDescripcion(String texto) =>
       emit(state.copyWith(descripcion: texto, clearError: true));
 
-  /// Evidencia de demostración: no abre la cámara real.
-  void adjuntarEvidenciaDemo() =>
-      emit(state.copyWith(evidencia: 'evidencia_unidad_demo.jpg'));
+  void adjuntarEvidencia(String path) =>
+      emit(state.copyWith(evidencia: path, clearError: true));
 
   void quitarEvidencia() => emit(state.copyWith(clearEvidencia: true));
 
