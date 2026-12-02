@@ -176,8 +176,9 @@ class _Contenido extends StatelessWidget {
         AppCard(
           child: AppInfoRow(
             label: 'Licencia',
-            value:
-                '${perfil.licencia} · Vigente hasta ${Formatos.fechaCortaAnio(perfil.vigenciaLicencia)}',
+            value: perfil.licencia == 'No disponible'
+                ? 'No disponible'
+                : '${perfil.licencia} · Vigente hasta ${Formatos.fechaCortaAnio(perfil.vigenciaLicencia)}',
           ),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -185,20 +186,22 @@ class _Contenido extends StatelessWidget {
           padding: EdgeInsets.zero,
           child: Column(
             children: [
-              ListTile(
-                leading: const Icon(Icons.verified_outlined,
-                    color: AppColors.primary),
-                title: const Text('Documentos aprobados'),
-                subtitle: Text('${perfil.documentos.length} documentos'),
-                trailing:
-                    const Icon(Icons.chevron_right, color: AppColors.muted),
-                onTap: () => _hoja(
-                  context,
-                  'Documentos aprobados por administración',
-                  perfil.documentos,
+              if (perfil.documentos.isNotEmpty) ...[
+                ListTile(
+                  leading: const Icon(Icons.verified_outlined,
+                      color: AppColors.primary),
+                  title: const Text('Documentos aprobados'),
+                  subtitle: Text('${perfil.documentos.length} documentos'),
+                  trailing:
+                      const Icon(Icons.chevron_right, color: AppColors.muted),
+                  onTap: () => _hoja(
+                    context,
+                    'Documentos aprobados por administración',
+                    perfil.documentos,
+                  ),
                 ),
-              ),
-              const Divider(height: 1),
+                const Divider(height: 1),
+              ],
               ListTile(
                 leading: const Icon(Icons.key_outlined, color: AppColors.primary),
                 title: const Text('Cambiar contraseña'),
@@ -247,12 +250,6 @@ class _Contenido extends StatelessWidget {
           ),
           icon: const Icon(Icons.logout),
           label: const Text('Cerrar sesión'),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'Datos de demostración',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
         ),
       ],
     );
