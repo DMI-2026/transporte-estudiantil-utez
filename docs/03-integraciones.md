@@ -72,17 +72,17 @@ Nunca commitear: `google-services.json`, `GoogleService-Info.plist`, `apps/mobil
 
 El cliente Flutter no marca pagos como aprobados ni incluye llaves de Routes o Mercado Pago.
 
-## Servicios de dispositivo (pendientes, en `apps/mobile/lib/src/core/services/`)
+## Servicios de dispositivo (en `apps/mobile/lib/src/core/services/`)
 
 Un servicio por capacidad, con interfaz para poder sustituirlo por un fake en pruebas.
 
-| Servicio | Para qué | Paquete previsto |
-|----------|----------|------------------|
-| CamaraService | Credencial del estudiante, foto de incidencia | image_picker |
-| UbicacionService | Parada cercana (estudiante), posición en recorrido (operador) | geolocator |
-| NotificacionesService | Avisos locales | flutter_local_notifications |
-| QR | Mostrar y escanear código de abordaje | mobile_scanner + qr_flutter |
-| Push | Mensajes de Firebase Cloud Messaging | firebase_messaging |
+| Servicio | Estado | Para qué | Paquete |
+|----------|--------|----------|---------|
+| CamaraService | Hecho | Credencial del estudiante, evidencia de reportes (1280 px / calidad 70) | image_picker |
+| UbicacionService | Hecho | Posición en recorrido del operador; parada cercana pendiente de mapa | geolocator |
+| NotificacionesService | Pendiente | Avisos locales | flutter_local_notifications |
+| QR | Hecho (operador) | Mostrar y escanear código de abordaje | mobile_scanner + qr_flutter |
+| Push | Pendiente | Mensajes de Firebase Cloud Messaging | firebase_messaging |
 
 ## Verificación tras cambiar servicios
 
