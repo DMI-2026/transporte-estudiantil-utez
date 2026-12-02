@@ -16,15 +16,10 @@ const estado = {
   rutas: [],
   salidas: [],
   operadores: [],
-  incidencias: DATOS.incidencias.map((item) => ({
-    ...item,
-    seguimiento: item.seguimiento.map((paso) => ({ ...paso })),
-  })),
-  usuarios: DATOS.usuarios.map((item) => ({
-    ...item,
-    actividad: item.actividad.map((a) => ({ ...a })),
-    reservas: item.reservas.map((r) => ({ ...r })),
-  })),
+  incidencias: [],
+  incidenciasCargando: false,
+  usuarios: [],
+  usuariosCargando: false,
   perfil: { ...DATOS.perfil },
   filtros: {
     verificaciones: { texto: "", rol: "todos", tab: "Pendiente" },
@@ -37,7 +32,7 @@ const estado = {
   borradorRuta: null,
   borradorSalida: null,
   comentario: "",
-  resultado: "Chamarra localizada; coordinar entrega con la estudiante.",
+  resultado: "",
   claveSalida: "",
   claveNueva: "",
 };
@@ -212,7 +207,7 @@ function paginaDashboard() {
         </section>
       </aside>
     </div>
-    <p class="nota" style="margin-top:18px">Salidas y rutas vienen de Firebase; incidencias y usuarios siguen con datos de demostración.</p>`;
+    <p class="nota" style="margin-top:18px">Verificaciones, catálogo, incidencias y usuarios se leen desde Firebase.</p>`;
   return shell("Transporte Exclusivo Estudiantil / Dashboard", "/", cuerpo);
 }
 
@@ -525,6 +520,9 @@ function leerBorradorSalida() {
 }
 
 function paginaIncidencias() {
+  if (estado.incidenciasCargando) {
+    return shell("Transporte Exclusivo Estudiantil / Incidencias", "/incidencias", "<p class='nota'>Cargando incidencias…</p>");
+  }
   const f = estado.filtros.incidencias;
   const abiertos = estado.incidencias.filter((i) => i.estado === "Abierto");
   const revision = estado.incidencias.filter((i) => i.estado === "En revisión");
@@ -537,7 +535,7 @@ function paginaIncidencias() {
   });
   const tipos = [...new Set(estado.incidencias.map((i) => i.categoria))];
   const cuerpo = `
-    ${encabezado("Incidencias", "Centraliza reportes, asigna responsables y documenta su resolución.")}
+    ${encabezado("Incidencias", "Centraliza reportes y actualiza su estado en Firestore.")}
     <section class="metricas" style="grid-template-columns:repeat(3,1fr)">
       <article class="tarjeta"><div class="etiqueta">Abiertos</div><div class="numero">${abiertos.length}</div><p class="nota">${abiertos.map((i) => i.id).join(" · ") || "—"}</p></article>
       <article class="tarjeta"><div class="etiqueta">En revisión</div><div class="numero">${revision.length}</div><p class="nota">${revision.map((i) => `${i.id} · ${i.categoria}`).join(" · ") || "—"}</p></article>
@@ -570,29 +568,18 @@ function paginaDetalleIncidencia(id) {
           <span class="chip activa">${esc(item.estado)}</span> <span class="chip">${esc(item.categoria)}</span>
           <h2>Descripción del reporte</h2>
           <p>${esc(item.descripcion)}</p>
-          <p class="nota">Ruta · ${esc(item.ruta)} &nbsp; Unidad · ${esc(item.unidad)}</p>
-          <p class="nota">Fecha del viaje · ${esc(item.fechaLarga)}</p>
-          <p class="nota">Sin archivos adjuntos.</p>
-        </section>
-        <section class="tarjeta" style="margin-top:12px">
-          <h2>Seguimiento</h2>
-          <ul class="cronologia">${item.seguimiento.map((paso) => `<li><strong>${esc(paso.titulo)}</strong><p class="nota">${esc(paso.cuando)}</p><p>${esc(paso.detalle)}</p></li>`).join("")}</ul>
+          <p class="nota">Ruta · ${esc(item.ruta)} &nbsp; Salida · ${esc(item.salida)}</p>
+          <p class="nota">Fecha · ${esc(item.fechaLarga)}</p>
+          ${item.fotoUrl ? `<p><a href="${esc(item.fotoUrl)}" target="_blank" rel="noopener">Ver evidencia</a></p>` : "<p class='nota'>Sin archivos adjuntos.</p>"}
         </section>
       </div>
       <aside class="lateral">
         <section class="tarjeta">
           <h2>Gestionar incidencia</h2>
-          <div class="grupo-campo"><label>Responsable</label><input value="${esc(estado.perfil.corto)}" readonly></div>
           <div class="grupo-campo"><label>Tipo</label><input value="${esc(item.categoria)}" readonly></div>
           <div class="grupo-campo"><label>Estado</label><select id="inc-estado" ${cerrado ? "disabled" : ""}><option ${item.estado === "Abierto" ? "selected" : ""}>Abierto</option><option ${item.estado === "En revisión" ? "selected" : ""}>En revisión</option><option ${item.estado === "Cerrado" ? "selected" : ""}>Cerrado</option></select></div>
-          <div class="grupo-campo"><label>Comentario de seguimiento *</label><textarea id="inc-comentario" placeholder="Se solicitó revisar la unidad; aún no se confirma el hallazgo.">${esc(estado.comentario)}</textarea></div>
-          <button class="boton boton-ancho" data-accion="guardar-seguimiento" data-id="${esc(item.id)}" ${cerrado ? "disabled" : ""}>Guardar seguimiento</button>
-        </section>
-        <section class="tarjeta">
-          <h2>Resolución</h2>
-          <p class="nota">El reporte sigue en revisión. Completa un resultado antes de cerrarlo.</p>
-          <div class="grupo-campo"><label>Resultado propuesto</label><textarea id="inc-resultado">${esc(estado.resultado)}</textarea></div>
-          <button class="boton-linea boton-ancho" data-accion="cerrar-reporte" data-id="${esc(item.id)}" ${cerrado ? "disabled" : ""}>Cerrar reporte</button>
+          <button class="boton boton-ancho" data-accion="guardar-estado-reporte" data-id="${esc(item.id)}" ${cerrado ? "disabled" : ""}>Actualizar estado</button>
+          <button class="boton-linea boton-ancho" style="margin-top:8px" data-accion="cerrar-reporte" data-id="${esc(item.id)}" ${cerrado ? "disabled" : ""}>Cerrar reporte</button>
         </section>
       </aside>
     </div>`;
@@ -600,6 +587,9 @@ function paginaDetalleIncidencia(id) {
 }
 
 function paginaUsuarios() {
+  if (estado.usuariosCargando) {
+    return shell("Transporte Exclusivo Estudiantil / Usuarios", "/usuarios", "<p class='nota'>Cargando usuarios…</p>");
+  }
   const f = estado.filtros.usuarios;
   const lista = estado.usuarios.filter((usuario) => {
     const tab = f.tab === "todos"
@@ -611,11 +601,14 @@ function paginaUsuarios() {
     const texto = `${usuario.nombre} ${usuario.correo} ${usuario.identificador}`.toLowerCase().includes(f.texto.toLowerCase());
     return tab && rol && ver && texto;
   });
+  const nEst = estado.usuarios.filter((u) => u.rol === "Estudiante").length;
+  const nOp = estado.usuarios.filter((u) => u.rol === "Operador").length;
+  const nAdm = estado.usuarios.filter((u) => u.rol === "Administradora").length;
   const chips = [
-    ["todos", "Todos · 135"],
-    ["Estudiante", "Estudiantes · 127"],
-    ["Operador", "Operadores · 7"],
-    ["Administradora", "Administración · 1"],
+    ["todos", `Todos · ${estado.usuarios.length}`],
+    ["Estudiante", `Estudiantes · ${nEst}`],
+    ["Operador", `Operadores · ${nOp}`],
+    ["Administradora", `Administración · ${nAdm}`],
   ].map(([tab, etiqueta]) => `<button class="chip ${f.tab === tab ? "activa" : ""}" data-accion="tab-usuario" data-tab="${tab}">${etiqueta}</button>`).join("");
   const cuerpo = `
     ${encabezado("Usuarios", "Consulta perfiles, roles y el estado de acceso al servicio.")}
@@ -629,8 +622,7 @@ function paginaUsuarios() {
       <thead><tr><th>Nombre</th><th>Identificador</th><th>Correo</th><th>Rol</th><th>Acceso</th><th>Verificación</th></tr></thead>
       <tbody>${lista.map((usuario) => `<tr class="fila" data-accion="ir" data-href="#/usuarios/${encodeURIComponent(usuario.id)}"><td>${esc(usuario.nombre)}</td><td>${esc(usuario.identificador)}</td><td>${esc(usuario.correo)}</td><td>${esc(usuario.rol)}</td><td>${punto(usuario.acceso)}</td><td>${punto(usuario.verificacion)}</td></tr>`).join("") || `<tr><td colspan="6">Ningún usuario coincide.</td></tr>`}</tbody>
     </table></div>
-    <p class="pie-tabla"><span>${lista.length} de 135 usuarios · Página 1 de 20</span></p>
-    <div class="aviso">Datos ficticios. Los nombres, correos, identificadores y documentos de esta entrega solo ilustran la administración del servicio.</div>`;
+    <p class="pie-tabla"><span>${lista.length} de ${estado.usuarios.length} usuarios</span></p>`;
   return shell("Transporte Exclusivo Estudiantil / Usuarios", "/usuarios", cuerpo);
 }
 
@@ -638,37 +630,24 @@ function paginaDetalleUsuario(id) {
   const usuario = estado.usuarios.find((item) => item.id === decodeURIComponent(id));
   if (!usuario) return shell("Usuarios", "/usuarios", "<p>No está ese usuario.</p>");
   const cuerpo = `
-    <p class="sub"><a href="#/usuarios">Usuarios</a> / ${esc(usuario.rol)} · ${esc(usuario.identificador)} · Perfil de demostración.</p>
+    <p class="sub"><a href="#/usuarios">Usuarios</a> / ${esc(usuario.rol)} · ${esc(usuario.identificador)}</p>
     ${encabezado(esc(usuario.nombre), "")}
     <div class="dos">
       <section class="tarjeta">
         <span class="chip activa">Cuenta ${esc(usuario.verificacion.toLowerCase())}</span>
         <h2>Información general</h2>
-        <p>Matrícula · ${esc(usuario.identificador)}</p>
+        <p>Identificador · ${esc(usuario.identificador)}</p>
         <p>Correo institucional<br>${esc(usuario.correo)}</p>
         <p>Carrera<br>${esc(usuario.carrera)}</p>
         <p class="nota">Registro · ${esc(usuario.registro)}</p>
         <p class="nota">Aprobación · ${esc(usuario.aprobacion)}</p>
         <p>Teléfono<br>${esc(usuario.telefono)}</p>
-        <p>Dirección<br>${esc(usuario.direccion)}</p>
         <p>Rol<br>${esc(usuario.rol)}</p>
         <p>Estado<br>${esc(usuario.verificacion)}</p>
         <p>Documentación<br>${esc(usuario.documento)}</p>
         <p>Contacto de emergencia<br>${esc(usuario.emergencia)}</p>
-        <a class="boton-linea" href="#/verificaciones">Ver documentación</a>
+        <a class="boton-linea" href="#/verificaciones">Ver verificaciones</a>
       </section>
-      <div>
-        <section class="tarjeta">
-          <h2>Actividad reciente</h2>
-          ${usuario.actividad.map((item) => `<div class="item-atencion"><strong>${esc(item.texto)}</strong><span>${esc(item.detalle)}</span></div>`).join("") || "<p class='nota'>Sin actividad en esta demostración.</p>"}
-        </section>
-        <section class="tarjeta" style="margin-top:12px">
-          <h2>Reservas asociadas</h2>
-          ${usuario.reservas.length ? `<table><thead><tr><th>Folio</th><th>Salida</th><th>Pago</th><th>Estado</th></tr></thead><tbody>${usuario.reservas.map((reserva) => `<tr><td>${esc(reserva.folio)}</td><td>${esc(reserva.salida)}</td><td>${esc(reserva.pago)}</td><td>${punto(reserva.estado)}</td></tr>`).join("")}</tbody></table>` : "<p class='nota'>Sin reservas asociadas.</p>"}
-          <p class="nota">Reportes asociados · ${esc(usuario.reportes)}</p>
-          <p class="nota">DEMO · $20.00 MXN · Sandbox · Tarjeta demo · Aprobado. Importe editable, no oficial.</p>
-        </section>
-      </div>
     </div>`;
   return shell("Transporte Exclusivo Estudiantil / Usuarios", "/usuarios", cuerpo);
 }
@@ -818,6 +797,28 @@ async function cargarCatalogo() {
     estado.aviso = "No se pudo cargar el catálogo.";
   }
   estado.catalogoCargando = false;
+}
+
+async function cargarIncidencias() {
+  estado.incidenciasCargando = true;
+  try {
+    estado.incidencias = await FB.listarReportes();
+  } catch {
+    estado.aviso = "No se pudieron cargar las incidencias.";
+    estado.incidencias = [];
+  }
+  estado.incidenciasCargando = false;
+}
+
+async function cargarUsuarios() {
+  estado.usuariosCargando = true;
+  try {
+    estado.usuarios = await FB.listarUsuarios();
+  } catch {
+    estado.aviso = "No se pudieron cargar los usuarios.";
+    estado.usuarios = [];
+  }
+  estado.usuariosCargando = false;
 }
 
 function repintarSinPerder() {
@@ -1000,33 +1001,29 @@ function manejar(accion, datos) {
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
-  if (accion === "guardar-seguimiento") {
+  if (accion === "guardar-estado-reporte") {
     const item = estado.incidencias.find((i) => i.id === datos.id);
-    const comentario = document.getElementById("inc-comentario")?.value.trim();
-    if (!item || !comentario) {
-      estado.aviso = "Escribe un comentario de seguimiento.";
-      pintar();
-      return;
-    }
-    item.estado = document.getElementById("inc-estado")?.value || item.estado;
-    item.seguimiento.push({ titulo: "Seguimiento de administración", cuando: "26 oct · ahora · Laura Sánchez", detalle: comentario });
-    estado.comentario = "";
-    estado.aviso = "Seguimiento guardado.";
+    const nuevo = document.getElementById("inc-estado")?.value;
+    if (!item || !nuevo || estado.procesando) return;
+    estado.procesando = true;
     pintar();
+    FB.actualizarReporte(item.id, nuevo)
+      .then(() => cargarIncidencias())
+      .then(() => { estado.aviso = "Estado del reporte actualizado."; })
+      .catch((error) => { estado.aviso = error.message || "No se pudo actualizar el reporte."; })
+      .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
   if (accion === "cerrar-reporte") {
     const item = estado.incidencias.find((i) => i.id === datos.id);
-    const resultado = document.getElementById("inc-resultado")?.value.trim();
-    if (!item || !resultado) {
-      estado.aviso = "Escribe el resultado antes de cerrar.";
-      pintar();
-      return;
-    }
-    item.estado = "Cerrado";
-    item.seguimiento.push({ titulo: "Reporte cerrado", cuando: "26 oct · ahora · Laura Sánchez", detalle: resultado });
-    estado.aviso = `${item.id} cerrado.`;
+    if (!item || estado.procesando) return;
+    estado.procesando = true;
     pintar();
+    FB.actualizarReporte(item.id, "Cerrado")
+      .then(() => cargarIncidencias())
+      .then(() => { estado.aviso = `${item.id} cerrado.`; })
+      .catch((error) => { estado.aviso = error.message || "No se pudo cerrar el reporte."; })
+      .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
   if (accion === "tab-usuario") {
@@ -1133,6 +1130,16 @@ window.addEventListener("hashchange", () => {
     pintar();
     cargarCatalogo().then(repintarSinPerder);
   }
+  if (estado.sesion && path.startsWith("/incidencias")) {
+    estado.incidenciasCargando = true;
+    pintar();
+    cargarIncidencias().then(repintarSinPerder);
+  }
+  if (estado.sesion && path.startsWith("/usuarios")) {
+    estado.usuariosCargando = true;
+    pintar();
+    cargarUsuarios().then(repintarSinPerder);
+  }
   cargarCredencial();
 });
 
@@ -1152,12 +1159,19 @@ FB.disponible().then((hay) => {
     estado.errorLogin = mensaje;
     if (perfil) {
       estado.perfil = { ...estado.perfil, ...perfil };
-      await Promise.all([cargarVerificaciones(), cargarCatalogo()]);
+      await Promise.all([
+        cargarVerificaciones(),
+        cargarCatalogo(),
+        cargarIncidencias(),
+        cargarUsuarios(),
+      ]);
     } else {
       estado.verificaciones = [];
       estado.rutas = [];
       estado.salidas = [];
       estado.operadores = [];
+      estado.incidencias = [];
+      estado.usuarios = [];
       estado.credencial = { uid: "", estado: "", urls: [] };
     }
     pintar();
