@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/services/camara_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_alert.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -85,7 +86,14 @@ class _Formulario extends StatelessWidget {
         ],
       ),
     );
-    if (continuar == true) cubit.adjuntarEvidenciaDemo();
+    if (continuar != true || !context.mounted) return;
+    final captura = await context.read<CamaraService>().elegirFoto(
+      origen: OrigenFoto.camara,
+    );
+    if (!context.mounted) return;
+    if (captura.resultado == ResultadoCamara.ok && captura.foto != null) {
+      cubit.adjuntarEvidencia(captura.foto!.path);
+    }
   }
 
   @override
