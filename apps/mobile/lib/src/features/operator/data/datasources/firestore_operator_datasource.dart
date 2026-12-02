@@ -1,8 +1,12 @@
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/services/ubicacion_service.dart';
 import '../../../auth/data/datasources/firestore_failures.dart';
+import '../../../incidents/data/models/reporte_firestore_mapper.dart';
 import '../../../incidents/domain/entities/reporte.dart';
 import '../../domain/entities/pasajero.dart';
 import '../../domain/entities/perfil_operador.dart';
@@ -12,13 +16,12 @@ import 'operator_datasource.dart';
 import 'pasajeros_gateway.dart';
 import 'validador_qr_gateway.dart';
 
-/// Salidas del operador en Firestore. Las reglas limitan la escritura al
-/// operador asignado.
+/// Salidas, reportes y perfil del operador en Firestore.
 class FirestoreOperatorDataSource implements OperatorDataSource {
   FirestoreOperatorDataSource({
     required this.firestore,
+    required this.storage,
     required this.currentUid,
-    required this.pendientes,
     required this.validador,
     required this.pasajeros,
   });
@@ -28,10 +31,8 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   final ValidadorQrGateway validador;
 
   final FirebaseFirestore firestore;
+  final FirebaseStorage storage;
   final String? Function() currentUid;
-
-  /// Fuente de lo que aún no tiene backend (reportes y perfil).
-  final OperatorDataSource pendientes;
 
   CollectionReference<Map<String, dynamic>> get _salidas =>
       firestore.collection('salidas');
@@ -249,12 +250,117 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   }
 
   @override
-  Future<List<Reporte>> fetchMisReportes() => pendientes.fetchMisReportes();
+  Future<List<Reporte>> fetchMisReportes() => _proteger(() async {
+    final uid = _requireUid();
+    final snap = await firestore
+        .collection('reportes')
+        .where('reportadoPor', isEqualTo: uid)
+        .orderBy('creadoEn', descending: true)
+        .get();
+    final lista = <Reporte>[];
+    for (final doc in snap.docs) {
+      final reporte = ReporteFirestoreMapper.desde(
+        id: doc.id,
+        data: doc.data(),
+      );
+      if (reporte != null) {
+        lista.add(reporte);
+      }
+    }
+    return lista;
+  });
 
   @override
-  Future<Reporte> enviarReporte(NuevoReporte reporte) =>
-      pendientes.enviarReporte(reporte);
+  Future<Reporte> enviarReporte(NuevoReporte reporte) => _proteger(() async {
+    final uid = _requireUid();
+    final doc = firestore.collection('reportes').doc();
+    final salidaId =
+        ReporteFirestoreMapper.salidaIdDesdeReferencia(reporte.referencia);
+
+    String? fotoUrl;
+    final evidenciaLocal = reporte.evidencia;
+    if (evidenciaLocal != null &&
+        evidenciaLocal.isNotEmpty &&
+        !evidenciaLocal.startsWith('http') &&
+        File(evidenciaLocal).existsSync()) {
+      final nombre = evidenciaLocal.split(RegExp(r'[\\/]')).last;
+      final ref = storage.ref('reportes/$uid/${doc.id}/$nombre');
+      await ref.putFile(File(evidenciaLocal));
+      fotoUrl = await ref.getDownloadURL();
+    }
+
+    final data = <String, dynamic>{
+      'reportadoPor': uid,
+      'tipo': reporte.tipo,
+      'descripcion': reporte.descripcion.trim(),
+      'estado': 'abierto',
+      'creadoEn': FieldValue.serverTimestamp(),
+      'salidaId': ?salidaId,
+      'fotoUrl': ?fotoUrl,
+    };
+    await doc.set(data);
+
+    final leido = await doc.get();
+    final map = Map<String, dynamic>.from(leido.data() ?? data);
+    map['creadoEn'] ??= Timestamp.now();
+    final creado = ReporteFirestoreMapper.desde(id: doc.id, data: map);
+    if (creado == null) {
+      throw const GenericFailure('No se pudo registrar el reporte.');
+    }
+    return creado;
+  });
 
   @override
-  Future<PerfilOperador> fetchPerfil() => pendientes.fetchPerfil();
+  Future<PerfilOperador> fetchPerfil() => _proteger(() async {
+    final uid = _requireUid();
+    final snap = await firestore.collection('usuarios').doc(uid).get();
+    final data = snap.data();
+    if (data == null) {
+      throw const GenericFailure('No encontramos tu perfil de operador.');
+    }
+
+    String unidad = 'Sin unidad asignada';
+    var cupo = 0;
+    final salidas = await fetchSalidas();
+    if (salidas.isNotEmpty) {
+      final enCurso = salidas.where((s) => s.estado == EstadoSalida.enCurso);
+      final preferida = enCurso.isNotEmpty ? enCurso.first : salidas.first;
+      unidad = preferida.unidad;
+      cupo = preferida.cupoTotal;
+    }
+
+    final contacto = data['contactoEmergencia'];
+    final contactoMap =
+        contacto is Map ? Map<String, dynamic>.from(contacto) : null;
+
+    return PerfilOperador(
+      nombre: (data['nombreCompleto'] as String?)?.trim().isNotEmpty == true
+          ? (data['nombreCompleto'] as String).trim()
+          : 'Operador',
+      numero: uid.length >= 6 ? 'OP-${uid.substring(0, 6).toUpperCase()}' : uid,
+      correo: (data['email'] as String?) ?? '',
+      telefono: (data['telefono'] as String?)?.trim().isNotEmpty == true
+          ? (data['telefono'] as String).trim()
+          : 'No disponible',
+      direccion: 'No disponible',
+      unidad: unidad,
+      cupoUnidad: cupo,
+      contactoNombre: (contactoMap?['nombre'] as String?)?.trim().isNotEmpty ==
+              true
+          ? (contactoMap!['nombre'] as String).trim()
+          : 'No disponible',
+      contactoParentesco:
+          (contactoMap?['parentesco'] as String?)?.trim().isNotEmpty == true
+              ? (contactoMap!['parentesco'] as String).trim()
+              : '—',
+      contactoTelefono:
+          (contactoMap?['telefono'] as String?)?.trim().isNotEmpty == true
+              ? (contactoMap!['telefono'] as String).trim()
+              : 'No disponible',
+      licencia: 'No disponible',
+      vigenciaLicencia: DateTime(2099, 1, 1),
+      documentos: const [],
+      aprobado: data['estadoVerificacion'] == 'aprobada',
+    );
+  });
 }
