@@ -22,16 +22,16 @@ Elegir un solo documento según el issue:
 
 | Feature | Ruta | Rol | Estado | Qué cubre |
 |---------|------|-----|--------|-----------|
-| auth | `apps/mobile/lib/src/features/auth/` | Estudiante y operador | activo | Registro, acceso, verificación de cuenta, sesión |
+| auth | `apps/mobile/lib/src/features/auth/` | Estudiante y operador | activo | Registro, acceso, verificación, subida de credencial, sesión |
 | home | `apps/mobile/lib/src/features/home/` | Estudiante | activo | Pantalla de inicio (hoy saludo; después próxima salida) |
-| profile | `apps/mobile/lib/src/features/profile/` | Estudiante | stub | Perfil, privacidad, baja de cuenta |
+| profile | `apps/mobile/lib/src/features/profile/` | Estudiante | activo | Perfil, ajustes, privacidad, baja de cuenta (ARCO) |
 | routes_map | `apps/mobile/lib/src/features/routes_map/` | Estudiante, operador y admin | activo | Lista de rutas y prueba de permiso al crear. Mapa pendiente |
 | reservations | `apps/mobile/lib/src/features/reservations/` | Estudiante | stub | Reservar asiento |
 | boarding | `apps/mobile/lib/src/features/boarding/` | Estudiante | stub | Abordar con QR |
 | trip | `apps/mobile/lib/src/features/trip/` | Estudiante | stub | Seguimiento del viaje y tiempo estimado |
 | incidents | `apps/mobile/lib/src/features/incidents/` | Estudiante | stub | Reportar incidencias |
-| operator | `apps/mobile/lib/src/features/operator/` | Operador | activo (datos demo) | Salidas, recorrido, validar QR, lista de abordaje, reportes y perfil. Backend real pendiente (#83 a #87) |
-| admin | `admin-web/` | Administrador | activo (datos demo) | Dashboard, verificaciones, rutas, salidas, incidencias, usuarios y perfil. La carpeta Flutter `features/admin/` sigue en stub |
+| operator | `apps/mobile/lib/src/features/operator/` | Operador | activo | Salidas, recorrido, QR, abordaje, reportes y perfil vía Firestore |
+| admin | `admin-web/` | Administrador | activo | Dashboard, verificaciones, rutas, salidas, incidencias y usuarios desde Firebase. Flutter `features/admin/` sigue en stub |
 
 Al asignar un issue: localizar la fila, abrir el documento del rol o funcionalidad, buscar en `apps/mobile/lib/src/features/<nombre>/` y repasar [reglas-desarrollo.md](../reglas-desarrollo.md).
 

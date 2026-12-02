@@ -254,4 +254,145 @@ export const FB = {
     const s = await iniciar();
     await s.fs.updateDoc(s.fs.doc(s.db, "salidas", id), { estado: "cancelada", actualizadoEn: s.fs.serverTimestamp() });
   },
+
+  /** Reportes de incidencias (colección `reportes`). */
+  async listarReportes() {
+    const s = await iniciar();
+    const { fs, db } = s;
+    const [reportesSnap, usuariosSnap, salidasSnap, rutasSnap] = await Promise.all([
+      fs.getDocs(fs.collection(db, "reportes")),
+      fs.getDocs(fs.collection(db, "usuarios")),
+      fs.getDocs(fs.collection(db, "salidas")),
+      fs.getDocs(fs.collection(db, "rutas")),
+    ]);
+    const nombres = {};
+    usuariosSnap.forEach((d) => {
+      const data = d.data();
+      nombres[d.id] = data.nombreCompleto || data.email || d.id.slice(0, 8);
+    });
+    const rutas = {};
+    rutasSnap.forEach((d) => {
+      rutas[d.id] = d.data().nombre || d.id;
+    });
+    const salidas = {};
+    salidasSnap.forEach((d) => {
+      const data = d.data();
+      salidas[d.id] = {
+        ruta: rutas[data.rutaId] || data.rutaId || "—",
+        etiqueta: d.id,
+      };
+    });
+    const estadoUi = {
+      abierto: "Abierto",
+      enRevision: "En revisión",
+      cerrado: "Cerrado",
+    };
+    const lista = reportesSnap.docs.map((d) => {
+      const data = d.data();
+      const fecha = data.creadoEn?.toDate ? data.creadoEn.toDate() : null;
+      const fechaCorta = fecha
+        ? fecha.toLocaleString("es-MX", { day: "numeric", month: "short" })
+        : "—";
+      const fechaLarga = fecha
+        ? fecha.toLocaleString("es-MX", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+        : "—";
+      const autor = nombres[data.reportadoPor] || data.reportadoPor || "—";
+      const salidaInfo = data.salidaId ? salidas[data.salidaId] : null;
+      const estado = estadoUi[data.estado] || data.estado || "Abierto";
+      return {
+        id: d.id,
+        fecha: fechaCorta,
+        fechaLarga,
+        categoria: data.tipo || "Sin categoría",
+        ruta: salidaInfo?.ruta || "—",
+        unidad: "—",
+        autor: autor.split(/\s+/).slice(0, 2).join(" "),
+        autorLargo: autor,
+        salida: data.salidaId || "—",
+        estado,
+        descripcion: data.descripcion || "",
+        fotoUrl: data.fotoUrl || "",
+        seguimiento: [
+          {
+            titulo: "Reporte recibido",
+            cuando: fechaLarga,
+            detalle: "Registrado en Firestore.",
+          },
+        ],
+        orden: data.creadoEn?.toMillis?.() ?? 0,
+      };
+    });
+    return lista.sort((a, b) => b.orden - a.orden);
+  },
+
+  /** Cambia el estado de un reporte (`abierto` | `enRevision` | `cerrado`). */
+  async actualizarReporte(id, estadoUi) {
+    const s = await iniciar();
+    const mapa = {
+      Abierto: "abierto",
+      "En revisión": "enRevision",
+      Cerrado: "cerrado",
+    };
+    const estado = mapa[estadoUi];
+    if (!estado) throw new Error("Estado de reporte no válido.");
+    await s.fs.updateDoc(s.fs.doc(s.db, "reportes", id), { estado });
+  },
+
+  /** Todos los usuarios (estudiante, operador, administrador). */
+  async listarUsuarios() {
+    const s = await iniciar();
+    const snap = await s.fs.getDocs(s.fs.collection(s.db, "usuarios"));
+    const rolUi = {
+      estudiante: "Estudiante",
+      operador: "Operador",
+      administrador: "Administradora",
+    };
+    const verUi = {
+      pendiente: "Pendiente",
+      aprobada: "Aprobada",
+      rechazada: "Rechazada",
+    };
+    return snap.docs.map((d) => {
+      const data = d.data();
+      const verificacion = verUi[data.estadoVerificacion] || "Pendiente";
+      const contacto = data.contactoEmergencia || {};
+      const registro = data.creadoEn?.toDate
+        ? data.creadoEn.toDate().toLocaleDateString("es-MX")
+        : "—";
+      const aprobacion = data.aprobadoEn?.toDate
+        ? data.aprobadoEn.toDate().toLocaleString("es-MX")
+        : verificacion === "Aprobada"
+          ? "—"
+          : "—";
+      return {
+        id: d.id,
+        nombre: data.nombreCompleto || data.email || d.id,
+        identificador: data.matricula || d.id.slice(0, 8).toUpperCase(),
+        correo: data.email || "—",
+        rol: rolUi[data.rol] || data.rol || "—",
+        acceso: verificacion === "Aprobada" ? "Activo" : "Limitado",
+        verificacion,
+        carrera: data.carrera || "—",
+        registro,
+        aprobacion,
+        telefono: data.telefono || "—",
+        direccion: "—",
+        documento: data.fotoCredencialUrl
+          ? "Credencial en Storage"
+          : "Sin credencial",
+        emergencia: contacto.nombre
+          ? `${contacto.nombre} · ${contacto.parentesco || "—"} · ${contacto.telefono || "—"}`
+          : "—",
+        actividad: [],
+        reservas: [],
+        reportes: "—",
+      };
+    }).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  },
 };
