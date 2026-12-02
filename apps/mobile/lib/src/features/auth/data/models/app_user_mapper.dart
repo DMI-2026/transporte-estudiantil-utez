@@ -27,6 +27,7 @@ abstract final class AppUserMapper {
       role: role,
       verificationStatus: status,
       displayName: data['nombreCompleto'] as String?,
+      fotoCredencialUrl: data['fotoCredencialUrl'] as String?,
     );
   }
 

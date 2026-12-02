@@ -21,6 +21,9 @@ class FakeAuthGateway implements AuthGateway {
   }
 
   @override
+  String? get currentUid => uid;
+
+  @override
   Future<String> signIn({
     required String email,
     required String password,

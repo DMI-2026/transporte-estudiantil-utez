@@ -5,6 +5,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../features/boarding/data/pase_gateway.dart';
+import '../../features/auth/data/datasources/cuenta_gateway.dart';
 import '../../features/auth/data/datasources/firebase_auth_gateway.dart';
 import '../../features/auth/data/datasources/firestore_user_remote_datasource.dart';
 import '../../features/auth/data/repositories/auth_repository_impl.dart';
@@ -45,7 +46,9 @@ import '../../features/trip/data/repositories/firestore_trip_repository.dart';
 import '../../features/trip/domain/repositories/trip_repository.dart';
 import '../firebase/firebase_bootstrap.dart';
 import '../router/app_router.dart';
+import '../services/camara_service.dart';
 import '../services/geolocator_ubicacion_service.dart';
+import '../services/image_picker_camara_service.dart';
 import '../services/ubicacion_service.dart';
 
 final getIt = GetIt.instance;
@@ -169,8 +172,8 @@ void _configureOperador() {
     return OperatorRepositoryImpl(
       FirestoreOperatorDataSource(
         firestore: getIt<FirebaseFirestore>(),
+        storage: FirebaseStorage.instance,
         currentUid: () => FirebaseAuth.instance.currentUser?.uid,
-        pendientes: demo,
         validador: CallableValidadorQrGateway(FirebaseFunctions.instance),
         pasajeros: CallablePasajerosGateway(FirebaseFunctions.instance),
       ),
@@ -179,13 +182,18 @@ void _configureOperador() {
 }
 
 Future<void> _configureAuth() async {
+  getIt.registerLazySingleton<CamaraService>(ImagePickerCamaraService.new);
   getIt.registerLazySingleton<AuthRepository>(() {
     if (!FirebaseBootstrap.isReady) {
       return UnavailableAuthRepository();
     }
     return AuthRepositoryImpl(
       authGateway: FirebaseAuthGateway(FirebaseAuth.instance),
-      users: FirestoreUserRemoteDataSource(getIt<FirebaseFirestore>()),
+      users: FirestoreUserRemoteDataSource(
+        getIt<FirebaseFirestore>(),
+        storage: FirebaseStorage.instance,
+      ),
+      cuenta: CallableCuentaGateway(FirebaseFunctions.instance),
     );
   });
 
