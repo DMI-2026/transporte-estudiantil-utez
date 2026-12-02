@@ -11,6 +11,7 @@ export * from "./api/eta";
 export * from "./api/notificaciones";
 export * from "./api/admin";
 export * from "./api/catalogo";
+export * from "./api/cuenta";
 
 // Triggers de Firestore (reaccionan a cambios en BD)
 export * from "./triggers/reservas";
