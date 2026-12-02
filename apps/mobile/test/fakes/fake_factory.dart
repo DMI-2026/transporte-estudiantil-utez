@@ -31,7 +31,7 @@ class FakeFactory {
     AuthFailure? signUpFailure,
     AuthFailure? signOutFailure,
   }) => FakeAuthGateway(
-    currentUid: uid,
+    uid: uid,
     signInFailure: signInFailure,
     signUpFailure: signUpFailure,
     signOutFailure: signOutFailure,
@@ -109,8 +109,11 @@ class FakeAuthRepository implements AuthRepository {
   int signOutCalls = 0;
   AuthFailure? signInFailure;
   AuthFailure? signUpFailure;
+  AuthFailure? deleteAccountFailure;
   int signInCalls = 0;
   int signUpCalls = 0;
+  int deleteAccountCalls = 0;
+  int uploadCredentialCalls = 0;
 
   @override
   Stream<AppUser?> watchSessionUser() async* {
@@ -152,6 +155,24 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthResult<AppUser>> uploadCredential({
+    required String localPath,
+  }) async {
+    uploadCredentialCalls++;
+    return (value: session, failure: null);
+  }
+
+  @override
+  Future<AuthResult<bool>> deleteAccount() async {
+    deleteAccountCalls++;
+    if (deleteAccountFailure != null) {
+      return (value: null, failure: deleteAccountFailure);
+    }
+    session = null;
+    return (value: true, failure: null);
+  }
+
+  @override
   Future<void> signOut() async {
     signOutCalls++;
     session = null;
@@ -161,13 +182,13 @@ class FakeAuthRepository implements AuthRepository {
 /// Gateway fake re-exportado para conveniencia.
 class FakeAuthGateway implements AuthGateway {
   FakeAuthGateway({
-    this.currentUid,
+    this.uid,
     this.signInFailure,
     this.signUpFailure,
     this.signOutFailure,
   });
 
-  String? currentUid;
+  String? uid;
   AuthFailure? signInFailure;
   AuthFailure? signUpFailure;
   AuthFailure? signOutFailure;
@@ -177,8 +198,11 @@ class FakeAuthGateway implements AuthGateway {
 
   @override
   Stream<String?> watchUid() async* {
-    yield currentUid;
+    yield uid;
   }
+
+  @override
+  String? get currentUid => uid;
 
   @override
   Future<String> signIn({
@@ -187,8 +211,8 @@ class FakeAuthGateway implements AuthGateway {
   }) async {
     signInCalls++;
     if (signInFailure != null) throw signInFailure!;
-    currentUid = 'uid-$signInCalls';
-    return currentUid!;
+    uid = 'uid-$signInCalls';
+    return uid!;
   }
 
   @override
@@ -198,15 +222,15 @@ class FakeAuthGateway implements AuthGateway {
   }) async {
     signUpCalls++;
     if (signUpFailure != null) throw signUpFailure!;
-    currentUid = 'uid-nuevo-$signUpCalls';
-    return currentUid!;
+    uid = 'uid-nuevo-$signUpCalls';
+    return uid!;
   }
 
   @override
   Future<void> signOut() async {
     signOutCalls++;
     if (signOutFailure != null) throw signOutFailure!;
-    currentUid = null;
+    uid = null;
   }
 }
 
@@ -236,5 +260,20 @@ class FakeUserRemoteDataSource implements UserRemoteDataSource {
     saveCalls++;
     if (saveFailure != null) throw saveFailure!;
     profiles[uid] = Map<String, dynamic>.from(data);
+  }
+
+  @override
+  Future<void> patchProfile(String uid, Map<String, Object?> fields) async {
+    final actual = Map<String, dynamic>.from(profiles[uid] ?? {});
+    actual.addAll(fields);
+    profiles[uid] = actual;
+  }
+
+  @override
+  Future<String> uploadCredentialPhoto({
+    required String uid,
+    required String localPath,
+  }) async {
+    return 'https://example.com/credencial.jpg';
   }
 }
