@@ -41,6 +41,26 @@ class AuthSessionCubit extends Cubit<AuthSessionState> {
 
   Future<void> signOut() => _repository.signOut();
 
+  /// Sube la credencial y actualiza el estado de sesión con el perfil nuevo.
+  Future<AuthResult<AppUser>> uploadCredential({
+    required String localPath,
+  }) async {
+    final result = await _repository.uploadCredential(localPath: localPath);
+    if (result.value != null) {
+      _onUser(result.value);
+    }
+    return result;
+  }
+
+  /// Baja ARCO: borra cuenta en servidor y deja la sesión en no autenticada.
+  Future<AuthResult<bool>> deleteAccount() async {
+    final result = await _repository.deleteAccount();
+    if (result.failure == null) {
+      emit(const AuthSessionState.unauthenticated());
+    }
+    return result;
+  }
+
   @override
   Future<void> close() {
     _subscription?.cancel();
