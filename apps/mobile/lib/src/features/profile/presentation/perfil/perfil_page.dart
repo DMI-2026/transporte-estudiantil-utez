@@ -34,29 +34,44 @@ class PerfilPage extends StatelessWidget {
     final sesion = (user != null || onSignOut != null)
         ? user
         : context.watch<AuthSessionCubit>().state.user;
+    final authSession = (user != null || onSignOut != null)
+        ? null
+        : context.read<AuthSessionCubit>();
     return BlocProvider(
-      create: (_) => PerfilCubit(repo)..load(),
-      child: Scaffold(
-        body: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const AppPageHeader(title: 'Mi perfil'),
-              Expanded(
-                child: BlocBuilder<PerfilCubit, PerfilState>(
-                  builder: (context, state) => UiStateView<PerfilEstudiante>(
-                    state: state.perfil,
-                    dataBuilder: (context, perfil) => _Contenido(
-                      perfil: perfil,
-                      user: sesion,
-                      onSignOut: onSignOut ??
-                          () => context.read<AuthSessionCubit>().signOut(),
+      create: (_) => PerfilCubit(repo, session: authSession)..load(),
+      child: BlocListener<PerfilCubit, PerfilState>(
+        listenWhen: (prev, next) =>
+            next.cuentaEliminada && !prev.cuentaEliminada,
+        listener: (context, state) {
+          // El router redirige a /login al quedar sin sesión.
+        },
+        child: Scaffold(
+          body: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const AppPageHeader(title: 'Mi perfil'),
+                Expanded(
+                  child: BlocBuilder<PerfilCubit, PerfilState>(
+                    builder: (context, state) => UiStateView<PerfilEstudiante>(
+                      state: state.perfil,
+                      dataBuilder: (context, perfil) => _Contenido(
+                        perfil: perfil,
+                        user: sesion,
+                        eliminando: state.eliminando,
+                        error: state.error,
+                        onSignOut: onSignOut ??
+                            () => context.read<AuthSessionCubit>().signOut(),
+                        onEliminarCuenta: authSession == null
+                            ? null
+                            : () => context.read<PerfilCubit>().eliminarCuenta(),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const StudentBottomNav(currentIndex: 3),
-            ],
+                const StudentBottomNav(currentIndex: 3),
+              ],
+            ),
           ),
         ),
       ),
@@ -69,11 +84,17 @@ class _Contenido extends StatelessWidget {
     required this.perfil,
     required this.user,
     required this.onSignOut,
+    this.eliminando = false,
+    this.error,
+    this.onEliminarCuenta,
   });
 
   final PerfilEstudiante perfil;
   final AppUser? user;
   final VoidCallback onSignOut;
+  final bool eliminando;
+  final String? error;
+  final Future<bool> Function()? onEliminarCuenta;
 
   String get _iniciales {
     final partes = (user?.displayName ?? 'Estudiante')
@@ -105,6 +126,33 @@ class _Contenido extends StatelessWidget {
       ),
     );
     if (salir == true) onSignOut();
+  }
+
+  Future<void> _confirmarEliminar(BuildContext context) async {
+    final eliminar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar cuenta'),
+        content: const Text(
+          'Se borrarán tu perfil y la foto de tu credencial. '
+          'Esta acción no se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Eliminar cuenta'),
+          ),
+        ],
+      ),
+    );
+    if (eliminar == true && onEliminarCuenta != null) {
+      await onEliminarCuenta!();
+    }
   }
 
   @override
@@ -236,16 +284,38 @@ class _Contenido extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        OutlinedButton.icon(
-          onPressed: () => _confirmarSalida(context),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.error,
-            minimumSize: const Size(0, 48),
-            side: const BorderSide(color: AppColors.error),
+        if (error != null) ...[
+          Text(
+            error!,
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.error),
           ),
-          icon: const Icon(Icons.logout),
-          label: const Text('Cerrar sesión'),
-        ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        if (eliminando)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else ...[
+          OutlinedButton.icon(
+            onPressed: () => _confirmarSalida(context),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.error,
+              minimumSize: const Size(0, 48),
+              side: const BorderSide(color: AppColors.error),
+            ),
+            icon: const Icon(Icons.logout),
+            label: const Text('Cerrar sesión'),
+          ),
+          if (onEliminarCuenta != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            TextButton(
+              onPressed: () => _confirmarEliminar(context),
+              style: TextButton.styleFrom(foregroundColor: AppColors.error),
+              child: const Text('Eliminar cuenta'),
+            ),
+          ],
+        ],
       ],
     );
   }
