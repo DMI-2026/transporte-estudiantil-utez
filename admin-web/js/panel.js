@@ -12,8 +12,10 @@ const estado = {
   aviso: "",
   conteos: { aprobadas: 0, rechazadas: 0 },
   verificaciones: [],
-  rutas: DATOS.rutas.map((ruta) => ({ ...ruta, paradas: ruta.paradas.map((p) => ({ ...p })) })),
-  salidas: DATOS.salidas.map((item) => ({ ...item })),
+  catalogoCargando: true,
+  rutas: [],
+  salidas: [],
+  operadores: [],
   incidencias: DATOS.incidencias.map((item) => ({
     ...item,
     seguimiento: item.seguimiento.map((paso) => ({ ...paso })),
@@ -26,13 +28,11 @@ const estado = {
   perfil: { ...DATOS.perfil },
   filtros: {
     verificaciones: { texto: "", rol: "todos", tab: "Pendiente" },
-    salidas: { tab: "todas", texto: "", fecha: "2026-10-26", ruta: "todas", seleccion: "SAL-001" },
+    salidas: { tab: "todas", texto: "", fecha: hoyISO(), ruta: "todas", seleccion: "" },
     incidencias: { texto: "", estado: "todos", tipo: "todos" },
     usuarios: { tab: "todos", texto: "", rol: "todos", verificacion: "todas" },
-    rutas: { texto: "", seleccion: "R01" },
+    rutas: { texto: "", seleccion: "" },
   },
-  cargandoSalidas: false,
-  tokenSalidas: 0,
   foco: "",
   borradorRuta: null,
   borradorSalida: null,
@@ -42,7 +42,10 @@ const estado = {
   claveNueva: "",
 };
 
-let ultimaRuta = "";
+function hoyISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 function esc(valor) {
   return String(valor ?? "")
@@ -99,7 +102,7 @@ function pendientes() {
 }
 
 function salidasDeHoy() {
-  return estado.salidas.filter((item) => item.fecha === "2026-10-26");
+  return estado.salidas.filter((item) => item.fecha === hoyISO());
 }
 
 function shell(titulo, seccion, cuerpo) {
@@ -179,7 +182,7 @@ function paginaDashboard() {
   const cuerpo = `
     ${encabezado("Resumen del servicio", DATOS.actualizado, `<a class="boton" href="#/salidas/nueva">+ Crear salida</a>`)}
     <section class="metricas">
-      <article class="tarjeta"><div class="etiqueta">Salidas de hoy ${icono("cal")}</div><div class="numero">${hoy.length}</div><p class="nota">2 rutas · ${enCurso} en curso</p></article>
+      <article class="tarjeta"><div class="etiqueta">Salidas de hoy ${icono("cal")}</div><div class="numero">${hoy.length}</div><p class="nota">${new Set(hoy.map((s) => s.rutaId)).size} rutas · ${enCurso} en curso</p></article>
       <article class="tarjeta"><div class="etiqueta">Lugares reservados</div><div class="numero">${reservados}</div><p class="nota">De ${cupo} asientos · ${cupo ? Math.round((reservados / cupo) * 1000) / 10 : 0}%</p></article>
       <article class="tarjeta"><div class="etiqueta">Verificaciones pendientes ${icono("check")}</div><div class="numero">${pendientes().length}</div><p class="nota">${pendientes().filter((v) => v.rol === "Estudiante").length} estudiantes · ${pendientes().filter((v) => v.rol === "Operador").length} operadores</p></article>
       <article class="tarjeta"><div class="etiqueta">Incidencias activas ${icono("alerta")}</div><div class="numero">${activas.length}</div><p class="nota">${abiertos} abiertos · ${enRevision} en revisión</p></article>
@@ -189,8 +192,8 @@ function paginaDashboard() {
         <div class="bloque-titulo"><h2>Salidas de hoy</h2><span>${DATOS.fechaCorte}</span></div>
         <div class="tarjeta tabla-caja">
           <table>
-            <thead><tr><th>Salida / ruta</th><th>Unidad</th><th>Reservas</th><th>Estado</th></tr></thead>
-            <tbody>${hoy.map((item) => `<tr class="fila" data-accion="ir" data-href="#/salidas"><td>${esc(item.hora)} · ${esc(item.ruta)}</td><td>${esc(item.unidad)}</td><td>${item.reservados} / ${item.capacidad}</td><td>${punto(item.estado)}</td></tr>`).join("")}</tbody>
+            <thead><tr><th>Salida / ruta</th><th>Operador</th><th>Reservas</th><th>Estado</th></tr></thead>
+            <tbody>${hoy.map((item) => `<tr class="fila" data-accion="ir" data-href="#/salidas"><td>${esc(item.hora)} · ${esc(item.ruta)}</td><td>${esc(item.operador)}</td><td>${item.reservados} / ${item.capacidad}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="4">No hay salidas programadas hoy.</td></tr>`}</tbody>
           </table>
         </div>
         <p class="pie-tabla"><span>${hoy.length} registros · Página 1 de 1</span></p>
@@ -209,7 +212,7 @@ function paginaDashboard() {
         </section>
       </aside>
     </div>
-    <p class="nota" style="margin-top:18px">Datos de demostración: ${hoy.length} salidas de 16 asientos; ${reservados} reservas ocupan cupo. Rutas, pagos y ubicaciones no oficiales ni conectados.</p>`;
+    <p class="nota" style="margin-top:18px">Salidas y rutas vienen de Firebase; incidencias y usuarios siguen con datos de demostración.</p>`;
   return shell("Transporte Exclusivo Estudiantil / Dashboard", "/", cuerpo);
 }
 
@@ -294,41 +297,34 @@ function paginaDetalleVerificacion(id) {
   return shell("Transporte Exclusivo Estudiantil / Verificaciones", "/verificaciones", cuerpo);
 }
 
-function mapa(ruta) {
-  return `<div class="mapa" aria-label="Esquema de ${esc(ruta.nombre)}">
-    <svg viewBox="0 0 460 240">
-      <path d="M40 50 H190 V130 H300 V190" stroke="#0d7a49" stroke-width="4" fill="none"/>
-      <path d="M190 50 H390" stroke="#0d7a49" stroke-width="4" fill="none"/>
-      ${[["Centro", 40, 50], ["Las Palmas", 190, 50], ["Jiutepec", 390, 50], ["Temixco Centro", 190, 130], ["UTEZ", 300, 190]].map(([nombre, x, y]) => `<g><circle cx="${x}" cy="${y}" r="7" fill="#0d7a49"/><text x="${x}" y="${y - 14}" text-anchor="middle" font-size="13" fill="#1b2430">${nombre}</text></g>`).join("")}
-    </svg>
-    <div class="leyenda"><span class="chip activa">${esc(ruta.id)}</span><span class="chip">Sin escala</span></div>
-  </div>`;
+function listaParadas(ruta) {
+  return `<div class="paradas-orden">${ruta.paradas.map((parada, i) => `<div><strong>${String(i + 1).padStart(2, "0")}</strong><p>${esc(parada.nombre)}</p><p class="nota">${esc(parada.lat)}, ${esc(parada.lng)}</p></div>`).join("")}</div>`;
 }
 
 function paginaRutas() {
   const f = estado.filtros.rutas;
-  const lista = estado.rutas.filter((ruta) => `${ruta.id} ${ruta.nombre}`.toLowerCase().includes(f.texto.toLowerCase()));
+  const lista = estado.rutas.filter((ruta) => ruta.nombre.toLowerCase().includes(f.texto.toLowerCase()));
   const seleccion = estado.rutas.find((ruta) => ruta.id === f.seleccion) || lista[0];
-  const salidasHoy = (id) => salidasDeHoy().filter((salida) => salida.ruta === id).length;
+  const salidasHoy = (id) => salidasDeHoy().filter((salida) => salida.rutaId === id).length;
   const cuerpo = `
-    ${encabezado("Rutas y paradas", "Rutas ilustrativas de Morelos; no son servicios oficiales confirmados.", `<a class="boton" href="#/rutas/nueva">+ Crear ruta</a>`)}
+    ${encabezado("Rutas y paradas", "Catálogo que ven los estudiantes al reservar.", `<a class="boton" href="#/rutas/nueva">+ Crear ruta</a>`)}
     <div class="rejilla">
       <section>
-        <label class="buscar tarjeta" style="margin-bottom:12px">Buscar ruta <input id="busca-ruta" data-filtro="rutas" placeholder="Código o nombre" value="${esc(f.texto)}"></label>
+        <label class="buscar tarjeta" style="margin-bottom:12px">Buscar ruta <input id="busca-ruta" data-filtro="rutas" placeholder="Nombre" value="${esc(f.texto)}"></label>
+        ${estado.catalogoCargando ? "<p class='nota'>Cargando rutas…</p>" : ""}
         ${lista.map((ruta) => `<article class="tarjeta ${seleccion && seleccion.id === ruta.id ? "activa" : ""}" style="margin-bottom:12px">
-          <div class="bloque-titulo"><strong>${esc(ruta.id)}</strong><span class="chip">${esc(ruta.estado)}</span></div>
+          <div class="bloque-titulo"><strong>${esc(ruta.estado)}</strong></div>
           <h2>${esc(ruta.nombre)}</h2>
-          <p class="nota">${esc(ruta.km)} · ${ruta.paradas.length} paradas · ${ruta.minutos} min · ${esc(ruta.estado)}</p>
-          <p class="nota">Salidas de hoy · ${salidasHoy(ruta.id)}</p>
-          <button class="boton-linea" data-accion="ver-ruta" data-id="${esc(ruta.id)}">Ver trayecto</button>
+          <p class="nota">${ruta.paradas.length} paradas · Salidas de hoy: ${salidasHoy(ruta.id)}</p>
+          <button class="boton-linea" data-accion="ver-ruta" data-id="${esc(ruta.id)}">Ver paradas</button>
           <a class="boton-linea" href="#/rutas/${esc(ruta.id)}">Editar ruta</a>
-        </article>`).join("") || "<p>Ninguna ruta coincide.</p>"}
+        </article>`).join("") || (estado.catalogoCargando ? "" : "<p>No hay rutas. Crea la primera.</p>")}
         <p class="nota">${estado.rutas.filter((r) => r.estado === "Activa").length} rutas activas · ${estado.rutas.filter((r) => r.estado !== "Activa").length} inactivas</p>
       </section>
       <section>
-        ${seleccion ? `<div class="bloque-titulo"><h2>${esc(seleccion.id)} · Vista del trayecto</h2><span>Datos de demostración</span></div>${mapa(seleccion)}
-        <p class="nota">Trayectos y paradas de demostración. Ubicación de unidad simulada, sin GPS real.</p>
-        <div class="tarjeta" style="margin-top:12px"><h2>Paradas en orden</h2><div class="paradas-orden">${seleccion.paradas.map((parada, i) => `<div><strong>0${i + 1}</strong><p>${esc(parada.nombre)}</p><p class="nota">${esc(parada.hora)}</p></div>`).join("")}</div></div>` : ""}
+        ${seleccion ? `<div class="bloque-titulo"><h2>${esc(seleccion.nombre)}</h2></div>
+        <p class="nota">${esc(seleccion.descripcion)}</p>
+        <div class="tarjeta" style="margin-top:12px"><h2>Paradas en orden</h2>${listaParadas(seleccion)}</div>` : ""}
       </section>
     </div>`;
   return shell("Transporte Exclusivo Estudiantil / Rutas y paradas", "/rutas", cuerpo);
@@ -337,11 +333,11 @@ function paginaRutas() {
 function borradorDesde(id) {
   if (estado.borradorRuta && estado.borradorRuta.id === id) return estado.borradorRuta;
   if (id === "nueva") {
-    estado.borradorRuta = { id: "nueva", codigo: "", nombre: "", minutos: 30, estadoRuta: "Activa", descripcion: "", paradas: [{ nombre: "", tipo: "Origen" }, { nombre: "", tipo: "Destino" }], error: "" };
+    estado.borradorRuta = { id: "nueva", nombre: "", activa: true, descripcion: "", paradas: [{ nombre: "", lat: "", lng: "" }, { nombre: "", lat: "", lng: "" }], eliminadas: [], error: "" };
   } else {
     const ruta = estado.rutas.find((item) => item.id === id);
     estado.borradorRuta = ruta
-      ? { id: ruta.id, codigo: ruta.id, nombre: ruta.nombre, minutos: ruta.minutos, estadoRuta: ruta.estado, descripcion: ruta.descripcion, paradas: ruta.paradas.map((p) => ({ ...p })), error: "" }
+      ? { id: ruta.id, nombre: ruta.nombre, activa: ruta.estado === "Activa", descripcion: ruta.descripcion, paradas: ruta.paradas.map((p) => ({ id: p.id, nombre: p.nombre, lat: String(p.lat), lng: String(p.lng) })), eliminadas: [], error: "" }
       : null;
   }
   return estado.borradorRuta;
@@ -349,8 +345,8 @@ function borradorDesde(id) {
 
 function paginaEditarRuta(id) {
   const borrador = borradorDesde(id);
-  if (!borrador) return shell("Rutas y paradas", "/rutas", "<p>No está esa ruta.</p>");
-  const titulo = id === "nueva" ? "Crear ruta" : `Editar ruta ${esc(borrador.codigo)}`;
+  if (!borrador) return shell("Rutas y paradas", "/rutas", estado.catalogoCargando ? "<p>Cargando ruta…</p>" : "<p>No está esa ruta.</p>");
+  const titulo = id === "nueva" ? "Crear ruta" : `Editar ruta ${esc(borrador.nombre)}`;
   const cuerpo = `
     <p class="sub"><a href="#/rutas">Rutas y paradas</a> / Configura el trayecto y sus puntos de abordaje.</p>
     ${encabezado(titulo, "")}
@@ -359,29 +355,24 @@ function paginaEditarRuta(id) {
         <section class="tarjeta">
           <h2>Información de la ruta</h2>
           <div class="fila-form">
-            <div class="grupo-campo"><label>Código</label><input id="ruta-codigo" value="${esc(borrador.codigo)}" ${id === "nueva" ? "" : "readonly"}></div>
             <div class="grupo-campo"><label>Nombre de ruta *</label><input id="ruta-nombre" value="${esc(borrador.nombre)}"></div>
-            <div class="grupo-campo"><label>Duración estimada *</label><input id="ruta-minutos" type="number" min="1" value="${esc(borrador.minutos)}"></div>
-            <div class="grupo-campo"><label>Estado *</label><select id="ruta-estado"><option ${borrador.estadoRuta === "Activa" ? "selected" : ""}>Activa</option><option ${borrador.estadoRuta === "Inactiva" ? "selected" : ""}>Inactiva</option></select></div>
+            <div class="grupo-campo"><label>Estado *</label><select id="ruta-estado"><option value="activa" ${borrador.activa ? "selected" : ""}>Activa</option><option value="inactiva" ${borrador.activa ? "" : "selected"}>Inactiva</option></select></div>
           </div>
+          <div class="grupo-campo"><label>Descripción</label><textarea id="ruta-desc">${esc(borrador.descripcion)}</textarea></div>
         </section>
         <section class="tarjeta" style="margin-top:12px">
           <div class="bloque-titulo"><h2>Paradas ordenadas</h2><span>${borrador.paradas.length} paradas</span></div>
-          <p class="nota">Orden de la ruta. Datos de demostración.</p>
-          ${borrador.paradas.map((parada, i) => `<div class="parada"><span class="icono-btn">⋮⋮</span><span class="indice">${i + 1}</span><input class="campo" data-parada="${i}" value="${esc(parada.nombre)}" placeholder="${esc(parada.tipo)}" aria-label="Parada ${i + 1}"><button class="icono-btn" data-accion="quitar-parada" data-indice="${i}" aria-label="Quitar parada">🗑</button></div>`).join("")}
+          <p class="nota">Nombre, latitud y longitud de cada parada, en el orden del recorrido.</p>
+          ${borrador.paradas.map((parada, i) => `<div class="parada"><span class="indice">${i + 1}</span><input class="campo" data-parada="${i}" value="${esc(parada.nombre)}" placeholder="Nombre" aria-label="Nombre de la parada ${i + 1}"><input class="campo" data-lat="${i}" value="${esc(parada.lat)}" placeholder="Latitud" inputmode="decimal" aria-label="Latitud de la parada ${i + 1}"><input class="campo" data-lng="${i}" value="${esc(parada.lng)}" placeholder="Longitud" inputmode="decimal" aria-label="Longitud de la parada ${i + 1}"><button class="icono-btn" data-accion="mover-parada" data-indice="${i}" data-dir="-1" aria-label="Subir parada">↑</button><button class="icono-btn" data-accion="mover-parada" data-indice="${i}" data-dir="1" aria-label="Bajar parada">↓</button><button class="icono-btn" data-accion="quitar-parada" data-indice="${i}" aria-label="Quitar parada">🗑</button></div>`).join("")}
           <button class="boton-linea boton-ancho" data-accion="agregar-parada">Agregar parada</button>
-        </section>
-        <section class="tarjeta" style="margin-top:12px">
-          <h2>Detalle de la ruta</h2>
-          <div class="grupo-campo"><label>Descripción</label><textarea id="ruta-desc">${esc(borrador.descripcion)}</textarea></div>
         </section>
       </div>
       <aside class="lateral">
-        <section class="tarjeta"><h2>Vista previa</h2>${mapa({ id: borrador.codigo || "Nueva", nombre: borrador.nombre })}<p class="nota">Datos de demostración · Mapa esquemático</p></section>
-        <div class="aviso ambar"><strong>Revisa antes de guardar.</strong><br>Se requieren al menos 2 paradas distintas. No se permiten nombres vacíos ni duplicados.</div>
-        ${borrador.error ? `<p class="error">${esc(borrador.error)}</p>` : ""}
-        <p class="nota">Los cambios se aplicarán a futuras salidas. Los recorridos iniciados conservan su trayecto.</p>
-        <button class="boton boton-ancho" data-accion="guardar-ruta">Guardar cambios</button>
+        <section class="tarjeta"><h2>Resumen</h2><p><strong>${esc(borrador.nombre || "Sin nombre")}</strong></p><p class="nota">${borrador.paradas.length} paradas · ${borrador.activa ? "Activa" : "Inactiva"}</p></section>
+        <div class="aviso ambar"><strong>Revisa antes de guardar.</strong><br>Se requieren al menos 2 paradas distintas, sin nombres vacíos ni duplicados, con coordenadas válidas.</div>
+        ${borrador.error ? `<p class="error" role="alert">${esc(borrador.error)}</p>` : ""}
+        <p class="nota">Los cambios se aplicarán a futuras salidas. Las paradas quitadas se desactivan para no romper reservas existentes.</p>
+        <button class="boton boton-ancho" data-accion="guardar-ruta" ${estado.procesando ? "disabled" : ""}>Guardar cambios</button>
         <a class="boton-linea boton-ancho" href="#/rutas" data-accion="descartar-ruta">Descartar cambios</a>
       </aside>
     </div>`;
@@ -391,113 +382,131 @@ function paginaEditarRuta(id) {
 function leerBorradorRuta() {
   const borrador = estado.borradorRuta;
   if (!borrador) return;
-  const codigo = document.getElementById("ruta-codigo");
   const nombre = document.getElementById("ruta-nombre");
-  const minutos = document.getElementById("ruta-minutos");
   const estadoRuta = document.getElementById("ruta-estado");
   const desc = document.getElementById("ruta-desc");
-  if (codigo) borrador.codigo = codigo.value.trim().toUpperCase();
-  if (nombre) borrador.nombre = nombre.value.trim();
-  if (minutos) borrador.minutos = Number(minutos.value);
-  if (estadoRuta) borrador.estadoRuta = estadoRuta.value;
+  if (!nombre) return;
+  borrador.nombre = nombre.value.trim();
+  if (estadoRuta) borrador.activa = estadoRuta.value === "activa";
   if (desc) borrador.descripcion = desc.value.trim();
-  document.querySelectorAll("[data-parada]").forEach((input) => {
-    borrador.paradas[Number(input.dataset.parada)].nombre = input.value.trim();
+  for (const [atributo, campo] of [["parada", "nombre"], ["lat", "lat"], ["lng", "lng"]]) {
+    document.querySelectorAll(`[data-${atributo}]`).forEach((input) => {
+      const parada = borrador.paradas[Number(input.dataset[atributo])];
+      if (parada) parada[campo] = input.value.trim();
+    });
+  }
+}
+
+function errorDeRuta(b) {
+  const nombres = b.paradas.map((p) => p.nombre.toLowerCase());
+  if (!b.nombre) return "Escribe el nombre de la ruta.";
+  if (nombres.some((nombre) => !nombre)) return "Ninguna parada puede tener el nombre vacío.";
+  if (new Set(nombres).size !== nombres.length) return "No se permiten paradas con el mismo nombre.";
+  if (b.paradas.length < 2) return "Se requieren al menos 2 paradas.";
+  const malas = b.paradas.some((p) => {
+    const lat = Number(p.lat);
+    const lng = Number(p.lng);
+    return p.lat === "" || p.lng === "" || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180;
   });
+  return malas ? "Cada parada necesita latitud (−90 a 90) y longitud (−180 a 180) válidas." : "";
 }
 
 function paginaSalidas() {
   const f = estado.filtros.salidas;
-  const conteos = {
-    todas: estado.salidas.length,
-    Programada: estado.salidas.filter((s) => s.estado === "Programada").length,
-    "En curso": estado.salidas.filter((s) => s.estado === "En curso").length,
-    Finalizada: estado.salidas.filter((s) => s.estado === "Finalizada").length,
-  };
-  const lista = estado.salidas.filter((salida) => {
+  const estados = ["Programada", "En curso", "Finalizada", "Cancelada"];
+  const delDia = estado.salidas.filter((s) => s.fecha === f.fecha);
+  const conteos = { todas: delDia.length, ...Object.fromEntries(estados.map((e) => [e, delDia.filter((s) => s.estado === e).length])) };
+  const lista = delDia.filter((salida) => {
     const tab = f.tab === "todas" || salida.estado === f.tab;
-    const fecha = salida.fecha === f.fecha;
-    const ruta = f.ruta === "todas" || salida.ruta === f.ruta;
-    const texto = `${salida.ruta} ${salida.unidad} ${salida.operador} ${salida.id}`.toLowerCase().includes(f.texto.toLowerCase());
-    return tab && fecha && ruta && texto;
+    const ruta = f.ruta === "todas" || salida.rutaId === f.ruta;
+    const texto = `${salida.ruta} ${salida.operador}`.toLowerCase().includes(f.texto.toLowerCase());
+    return tab && ruta && texto;
   });
   const seleccion = estado.salidas.find((s) => s.id === f.seleccion);
-  const tabs = ["todas", "Programada", "En curso", "Finalizada"].map((tab) => {
-    const etiqueta = tab === "todas" ? "Todas" : tab === "Programada" ? "Programadas" : tab === "Finalizada" ? "Finalizadas" : "En curso";
-    return `<button class="chip ${f.tab === tab ? "activa" : ""}" data-accion="tab-salida" data-tab="${tab}">${etiqueta} · ${conteos[tab]}</button>`;
-  }).join("");
-  const cuerpoTabla = estado.cargandoSalidas
-    ? `<p class="nota">Cargando salidas del 26 de octubre...</p><table><thead><tr><th>Horario</th><th>Ruta / sentido</th><th>Unidad</th><th>Operador</th><th>Reservas</th><th>Estado</th></tr></thead><tbody>${Array.from({ length: 6 }, () => `<tr class="fila-esqueleto"><td colspan="6"><div class="esqueleto"></div></td></tr>`).join("")}</tbody></table><p class="nota">La tabla se mostrará al terminar la consulta.</p>`
-    : `<table><thead><tr><th>Horario</th><th>Ruta / sentido</th><th>Unidad</th><th>Operador</th><th>Reservas</th><th>Estado</th></tr></thead>
-      <tbody>${lista.map((salida) => `<tr class="fila ${f.seleccion === salida.id ? "sel" : ""}" data-accion="sel-salida" data-id="${esc(salida.id)}"><td>${esc(salida.hora)} — ${esc(salida.fin)}</td><td>${esc(salida.ruta)} · ${esc(salida.sentido)}</td><td>${esc(salida.unidad)} · ${salida.capacidad}</td><td>${esc(salida.operador)}</td><td>${salida.reservados} / ${salida.capacidad}</td><td>${punto(salida.estado)}</td></tr>`).join("") || `<tr><td colspan="6">No hay salidas con esos filtros.</td></tr>`}</tbody></table>`;
-  const detalle = !estado.cargandoSalidas && seleccion ? `<div class="aviso">${esc(seleccion.id)} · ${seleccion.reservados} reservas ocupan cupo: ${seleccion.abordadas} abordadas + ${seleccion.reservadas} reservada; ${seleccion.capacidad - seleccion.reservados} de ${seleccion.capacidad} asientos disponibles.${seleccion.folioPago ? ` ${esc(seleccion.folioPago)} tiene pago aprobado de $20.00 MXN (demo editable).` : ""}</div>
-    <section class="tarjeta"><div class="bloque-titulo"><h2>Reserva y pago · ${esc(seleccion.id)}</h2><span>${punto(seleccion.estado)}</span></div><p class="nota">Vista administrativa. Solo resumen relacionado (no incluye documentos ni emergencia).</p></section>` : "";
+  const etiquetas = { todas: "Todas", Programada: "Programadas", "En curso": "En curso", Finalizada: "Finalizadas", Cancelada: "Canceladas" };
+  const tabs = ["todas", ...estados].map((tab) => `<button class="chip ${f.tab === tab ? "activa" : ""}" data-accion="tab-salida" data-tab="${tab}">${etiquetas[tab]} · ${conteos[tab]}</button>`).join("");
+  const cuerpoTabla = estado.catalogoCargando
+    ? `<p class="nota">Cargando salidas…</p><table><tbody>${Array.from({ length: 6 }, () => `<tr class="fila-esqueleto"><td colspan="5"><div class="esqueleto"></div></td></tr>`).join("")}</tbody></table>`
+    : `<table><thead><tr><th>Horario</th><th>Ruta</th><th>Operador</th><th>Reservas</th><th>Estado</th></tr></thead>
+      <tbody>${lista.map((salida) => `<tr class="fila ${f.seleccion === salida.id ? "sel" : ""}" data-accion="sel-salida" data-id="${esc(salida.id)}"><td>${esc(salida.hora)}</td><td>${esc(salida.ruta)}</td><td>${esc(salida.operador)}</td><td>${salida.reservados} / ${salida.capacidad}</td><td>${punto(salida.estado)}</td></tr>`).join("") || `<tr><td colspan="5">No hay salidas con esos filtros.</td></tr>`}</tbody></table>`;
+  const detalle = !estado.catalogoCargando && seleccion ? `<section class="tarjeta"><div class="bloque-titulo"><h2>${esc(seleccion.ruta)} · ${esc(seleccion.hora)}</h2><span>${punto(seleccion.estado)}</span></div>
+      <p class="nota">${seleccion.reservados} lugares reservados de ${seleccion.capacidad}; ${seleccion.capacidad - seleccion.reservados} disponibles. Operador: ${esc(seleccion.operador)}.</p>
+      ${seleccion.estado === "Programada" ? `<a class="boton-linea" href="#/salidas/editar/${esc(seleccion.id)}">Editar salida</a> <button class="boton-rojo" data-accion="cancelar-salida" data-id="${esc(seleccion.id)}" ${estado.procesando ? "disabled" : ""}>Cancelar salida</button>` : ""}</section>` : "";
   const cuerpo = `
-    ${encabezado("Salidas", `${DATOS.fechaCorte} · Corte 06:52 · Capacidad de cada unidad: 16 asientos.`, `<a class="boton" href="#/salidas/nueva">+ Crear salida</a>`)}
+    ${encabezado("Salidas", "Programa horarios, cupo y operador de cada salida.", `<a class="boton" href="#/salidas/nueva">+ Crear salida</a>`)}
     <div class="pastillas">${tabs}</div>
     <div class="herramientas">
-      <label class="buscar">Buscar <input id="busca-salida" data-filtro="salidas" placeholder="Ruta, unidad u operador" value="${esc(f.texto)}"></label>
-      <select class="campo" data-filtro="sal-fecha"><option value="2026-10-26">26 oct 2026</option><option value="2026-10-27" ${f.fecha === "2026-10-27" ? "selected" : ""}>27 oct 2026</option></select>
-      <select class="campo" data-filtro="sal-ruta"><option value="todas">Todas las rutas</option>${estado.rutas.map((ruta) => `<option value="${esc(ruta.id)}" ${f.ruta === ruta.id ? "selected" : ""}>${esc(ruta.id)}</option>`).join("")}</select>
+      <label class="buscar">Buscar <input id="busca-salida" data-filtro="salidas" placeholder="Ruta u operador" value="${esc(f.texto)}"></label>
+      <input class="campo" type="date" id="filtro-fecha" data-filtro="sal-fecha" value="${esc(f.fecha)}" aria-label="Fecha">
+      <select class="campo" data-filtro="sal-ruta"><option value="todas">Todas las rutas</option>${estado.rutas.map((ruta) => `<option value="${esc(ruta.id)}" ${f.ruta === ruta.id ? "selected" : ""}>${esc(ruta.nombre)}</option>`).join("")}</select>
     </div>
     <div class="tarjeta tabla-caja">${cuerpoTabla}</div>
-    <p class="pie-tabla"><span>${estado.cargandoSalidas ? "Consultando…" : `${lista.length} registros · Página 1 de 1`}</span></p>
-    <p class="nota">No cierres la página. Si la conexión falla, podrás reintentar sin perder tus filtros.</p>
+    <p class="pie-tabla"><span>${estado.catalogoCargando ? "Consultando…" : `${lista.length} registros`}</span></p>
     ${detalle}`;
   return shell("Transporte Exclusivo Estudiantil / Salidas", "/salidas", cuerpo);
 }
 
-function borradorSalida() {
-  if (!estado.borradorSalida) {
-    estado.borradorSalida = { ruta: "R01", fecha: "2026-10-27", sentido: "Hacia UTEZ", hora: "06:40", llegada: "07:25", unidad: "Combi 01", operador: "Carlos Méndez Ruiz", capacidad: "17" };
+function borradorSalida(id) {
+  const clave = id || "nueva";
+  if (estado.borradorSalida && estado.borradorSalida.clave === clave) return estado.borradorSalida;
+  if (!id) {
+    estado.borradorSalida = { clave, id: "", rutaId: "", fecha: hoyISO(), hora: "07:00", operadorId: "", capacidad: "16" };
+    return estado.borradorSalida;
   }
+  const s = estado.salidas.find((item) => item.id === id);
+  estado.borradorSalida = s
+    ? { clave, id, rutaId: s.rutaId, fecha: s.fecha, hora: s.hora, operadorId: s.operadorId, capacidad: String(s.capacidad), reservados: s.reservados, estado: s.estado }
+    : null;
   return estado.borradorSalida;
 }
 
-function paginaCrearSalida() {
-  const b = borradorSalida();
+function errorDeSalida(b) {
   const capacidad = Number(b.capacidad);
-  const invalida = !Number.isInteger(capacidad) || capacidad < 1 || capacidad > 16;
-  const ruta = estado.rutas.find((item) => item.id === b.ruta);
+  if (!estado.rutas.some((r) => r.id === b.rutaId)) return "Elige una ruta.";
+  if (!b.fecha || !b.hora) return "Indica fecha y hora de salida.";
+  if (!estado.operadores.some((o) => o.uid === b.operadorId && o.aprobada)) return "Elige un operador con cuenta aprobada.";
+  if (!Number.isInteger(capacidad) || capacidad < 1) return "El cupo debe ser un número entero de 1 o más.";
+  if (b.reservados > capacidad) return `Ya hay ${b.reservados} lugares reservados; el cupo no puede ser menor.`;
+  return "";
+}
+
+function paginaCrearSalida(id) {
+  const b = borradorSalida(id);
+  if (!b) return shell("Salidas", "/salidas", estado.catalogoCargando ? "<p>Cargando salida…</p>" : "<p>No está esa salida.</p>");
+  if (id && b.estado !== "Programada") return shell("Salidas", "/salidas", `<p>Solo se editan salidas programadas.</p><a class="boton-linea" href="#/salidas">Volver</a>`);
+  const error = errorDeSalida(b);
+  const ruta = estado.rutas.find((item) => item.id === b.rutaId);
+  const operador = estado.operadores.find((o) => o.uid === b.operadorId);
   const cuerpo = `
-    <p class="sub"><a href="#/salidas">Salidas</a> / Programa un nuevo horario sin afectar los recorridos existentes.</p>
-    ${encabezado("Crear salida", "")}
+    <p class="sub"><a href="#/salidas">Salidas</a> / ${id ? "Edita una salida programada." : "Programa una nueva salida."}</p>
+    ${encabezado(id ? "Editar salida" : "Crear salida", "")}
     <div class="rejilla">
       <div>
         <section class="tarjeta">
           <h2>Trayecto y horario</h2>
-          <div class="grupo-campo"><label>Ruta *</label><select id="sal-ruta">${estado.rutas.map((item) => `<option ${item.id === b.ruta ? "selected" : ""}>${esc(item.id)} · ${esc(item.nombre)}</option>`).join("")}</select></div>
+          <div class="grupo-campo"><label>Ruta *</label><select id="sal-ruta"><option value="">Elige una ruta</option>${estado.rutas.filter((r) => r.estado === "Activa" || r.id === b.rutaId).map((item) => `<option value="${esc(item.id)}" ${item.id === b.rutaId ? "selected" : ""}>${esc(item.nombre)}</option>`).join("")}</select></div>
           <div class="fila-form">
             <div class="grupo-campo"><label>Fecha *</label><input id="sal-fecha" type="date" value="${esc(b.fecha)}"></div>
-            <div class="grupo-campo"><label>Sentido</label><select id="sal-sentido"><option ${b.sentido === "Hacia UTEZ" ? "selected" : ""}>Hacia UTEZ</option><option ${b.sentido === "Hacia Centro" ? "selected" : ""}>Hacia Centro</option><option ${b.sentido === "Hacia Jiutepec" ? "selected" : ""}>Hacia Jiutepec</option></select></div>
             <div class="grupo-campo"><label>Hora de salida *</label><input id="sal-hora" type="time" value="${esc(b.hora)}"></div>
-            <div class="grupo-campo"><label>Llegada estimada</label><input id="sal-fin" type="time" value="${esc(b.llegada)}"></div>
           </div>
         </section>
         <section class="tarjeta" style="margin-top:12px">
           <h2>Asignación operativa</h2>
-          <div class="fila-form">
-            <div class="grupo-campo"><label>Unidad *</label><select id="sal-unidad">${DATOS.unidades.map((u) => `<option ${b.unidad === u ? "selected" : ""}>${esc(u)} · 16 asientos</option>`).join("")}</select></div>
-            <div class="grupo-campo"><label>Operador aprobado *</label><select id="sal-operador">${DATOS.operadores.map((o) => `<option ${b.operador === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>
-          </div>
-          <div class="grupo-campo"><label>Capacidad *</label><input id="sal-capacidad" class="${invalida ? "campo-error" : ""}" inputmode="numeric" value="${esc(b.capacidad)}"></div>
-          ${invalida ? `<p class="error">Error: ${esc(b.unidad)} admite un máximo de 16 asientos.</p>` : ""}
-          <p class="nota">${esc(b.operador)}: cuenta aprobada. Las cuentas pendientes o rechazadas no pueden iniciar recorridos.</p>
+          <div class="grupo-campo"><label>Operador aprobado *</label><select id="sal-operador"><option value="">Elige un operador</option>${estado.operadores.filter((o) => o.aprobada).map((o) => `<option value="${esc(o.uid)}" ${o.uid === b.operadorId ? "selected" : ""}>${esc(o.nombre)}</option>`).join("")}</select></div>
+          <div class="grupo-campo"><label>Cupo (asientos) *</label><input id="sal-capacidad" class="${error.startsWith("El cupo") || error.startsWith("Ya hay") ? "campo-error" : ""}" inputmode="numeric" value="${esc(b.capacidad)}"></div>
+          <p class="nota">Las cuentas pendientes o rechazadas no pueden iniciar recorridos.</p>
         </section>
       </div>
       <aside class="lateral">
         <section class="tarjeta">
-          <span class="chip">Sin publicar</span>
           <h2>Resumen de la salida</h2>
-          <p><strong>${ruta ? esc(ruta.nombre) : ""}</strong></p>
-          <p class="nota">Fecha · ${esc(b.fecha)} · Nueva salida</p>
-          <p class="nota">Horario · ${esc(b.hora)} — ${esc(b.llegada)}</p>
-          <p class="nota">${esc(b.unidad)} · 0 reservas · Sin publicar</p>
-          <p class="nota">Operador · ${esc(b.operador)}</p>
+          <p><strong>${ruta ? esc(ruta.nombre) : "Sin ruta"}</strong></p>
+          <p class="nota">${esc(b.fecha)} · ${esc(b.hora)}</p>
+          <p class="nota">Cupo · ${esc(b.capacidad)}</p>
+          <p class="nota">Operador · ${operador ? esc(operador.nombre) : "Sin asignar"}</p>
         </section>
-        ${invalida ? `<div class="aviso rojo"><strong>No se puede publicar.</strong><br>La capacidad debe estar entre 1 y 16. Corrige ${esc(b.capacidad)} antes de guardar.</div>` : ""}
-        <button class="boton boton-ancho ${invalida ? "apagado" : ""}" data-accion="publicar-salida" ${invalida ? "disabled" : ""}>Publicar salida</button>
-        <button class="boton-linea boton-ancho" data-accion="borrador-salida">Guardar borrador</button>
+        ${error ? `<div class="aviso rojo"><strong>No se puede guardar.</strong><br>${esc(error)}</div>` : ""}
+        <button class="boton boton-ancho ${error || estado.procesando ? "apagado" : ""}" data-accion="publicar-salida" ${error || estado.procesando ? "disabled" : ""}>${id ? "Guardar cambios" : "Publicar salida"}</button>
         <a class="boton-linea boton-ancho" href="#/salidas">Cancelar</a>
       </aside>
     </div>`;
@@ -506,17 +515,13 @@ function paginaCrearSalida() {
 
 function leerBorradorSalida() {
   const b = estado.borradorSalida;
-  if (!b) return;
+  if (!b || !document.getElementById("sal-ruta")) return;
   const leer = (id) => document.getElementById(id)?.value ?? "";
-  const ruta = leer("sal-ruta");
-  b.ruta = ruta.slice(0, 3);
+  b.rutaId = leer("sal-ruta");
   b.fecha = leer("sal-fecha");
-  b.sentido = leer("sal-sentido");
   b.hora = leer("sal-hora");
-  b.llegada = leer("sal-fin");
-  b.unidad = leer("sal-unidad").replace(" · 16 asientos", "");
-  b.operador = leer("sal-operador");
-  b.capacidad = leer("sal-capacidad");
+  b.operadorId = leer("sal-operador");
+  b.capacidad = leer("sal-capacidad").trim();
 }
 
 function paginaIncidencias() {
@@ -735,7 +740,8 @@ function vista() {
   if (path === "/rutas/nueva") return paginaEditarRuta("nueva");
   if (partes[0] === "rutas" && partes[1]) return paginaEditarRuta(decodeURIComponent(partes[1]));
   if (path === "/salidas") return paginaSalidas();
-  if (path === "/salidas/nueva") return paginaCrearSalida();
+  if (path === "/salidas/nueva") return paginaCrearSalida("");
+  if (partes[0] === "salidas" && partes[1] === "editar" && partes[2]) return paginaCrearSalida(decodeURIComponent(partes[2]));
   if (path === "/incidencias") return paginaIncidencias();
   if (partes[0] === "incidencias" && partes[1]) return paginaDetalleIncidencia(decodeURIComponent(partes[1]));
   if (path === "/usuarios") return paginaUsuarios();
@@ -748,19 +754,10 @@ function vista() {
 
 function pintar() {
   const { path } = parseRuta();
-  if (path === "/salidas" && ultimaRuta !== "/salidas") {
-    estado.cargandoSalidas = true;
-    const token = ++estado.tokenSalidas;
-    window.setTimeout(() => {
-      if (token !== estado.tokenSalidas) return;
-      estado.cargandoSalidas = false;
-      pintar();
-    }, 700);
-  }
   if (path !== "/rutas/nueva" && !(path.startsWith("/rutas/") && path !== "/rutas")) {
     estado.borradorRuta = null;
   }
-  ultimaRuta = path;
+  if (path !== "/salidas/nueva" && !path.startsWith("/salidas/editar/")) estado.borradorSalida = null;
   document.getElementById("app").innerHTML = vista();
   if (estado.foco) {
     const campo = document.getElementById(estado.foco);
@@ -787,6 +784,46 @@ async function cargarVerificaciones() {
   }
   estado.conteos.aprobadas = estado.verificaciones.filter((v) => v.estado === "Aprobada").length;
   estado.conteos.rechazadas = estado.verificaciones.filter((v) => v.estado === "Rechazada").length;
+}
+
+function aplicarCatalogo(c) {
+  const nombreRuta = Object.fromEntries(c.rutas.map((r) => [r.id, r.nombre]));
+  const nombreOperador = Object.fromEntries(c.operadores.map((o) => [o.uid, o.nombre]));
+  const dos = (n) => String(n).padStart(2, "0");
+  const textos = { programada: "Programada", enCurso: "En curso", finalizada: "Finalizada", cancelada: "Cancelada" };
+  estado.operadores = c.operadores;
+  estado.rutas = c.rutas.map((r) => ({ id: r.id, nombre: r.nombre, descripcion: r.descripcion, estado: r.activa ? "Activa" : "Inactiva", paradas: r.paradas }));
+  estado.salidas = c.salidas
+    .filter((s) => s.fecha)
+    .sort((a, b) => a.fecha - b.fecha)
+    .map((s) => ({
+      id: s.id,
+      rutaId: s.rutaId,
+      ruta: nombreRuta[s.rutaId] || "Ruta eliminada",
+      operadorId: s.operadorId,
+      operador: nombreOperador[s.operadorId] || "—",
+      fecha: `${s.fecha.getFullYear()}-${dos(s.fecha.getMonth() + 1)}-${dos(s.fecha.getDate())}`,
+      hora: `${dos(s.fecha.getHours())}:${dos(s.fecha.getMinutes())}`,
+      estado: textos[s.estado] || s.estado,
+      capacidad: s.total,
+      reservados: s.total - s.disponibles,
+    }));
+}
+
+async function cargarCatalogo() {
+  estado.catalogoCargando = true;
+  try {
+    aplicarCatalogo(await FB.cargarCatalogo());
+  } catch {
+    estado.aviso = "No se pudo cargar el catálogo.";
+  }
+  estado.catalogoCargando = false;
+}
+
+function repintarSinPerder() {
+  leerBorradorRuta();
+  leerBorradorSalida();
+  pintar();
 }
 
 async function cargarCredencial() {
@@ -867,7 +904,7 @@ function manejar(accion, datos) {
   }
   if (accion === "agregar-parada") {
     leerBorradorRuta();
-    estado.borradorRuta.paradas.push({ nombre: "", tipo: "Parada intermedia", hora: "—" });
+    estado.borradorRuta.paradas.push({ nombre: "", lat: "", lng: "" });
     pintar();
     return;
   }
@@ -878,28 +915,47 @@ function manejar(accion, datos) {
       pintar();
       return;
     }
-    estado.borradorRuta.paradas.splice(Number(datos.indice), 1);
+    const [quitada] = estado.borradorRuta.paradas.splice(Number(datos.indice), 1);
+    if (quitada.id) estado.borradorRuta.eliminadas.push(quitada.id);
+    pintar();
+    return;
+  }
+  if (accion === "mover-parada") {
+    leerBorradorRuta();
+    const i = Number(datos.indice);
+    const j = i + Number(datos.dir);
+    const paradas = estado.borradorRuta.paradas;
+    if (j >= 0 && j < paradas.length) [paradas[i], paradas[j]] = [paradas[j], paradas[i]];
     pintar();
     return;
   }
   if (accion === "guardar-ruta") {
     leerBorradorRuta();
     const b = estado.borradorRuta;
-    const nombres = b.paradas.map((p) => p.nombre);
-    const unicos = new Set(nombres.filter(Boolean));
-    if (!b.codigo || !b.nombre || nombres.some((nombre) => !nombre) || unicos.size < 2 || unicos.size !== nombres.length) {
-      b.error = "Se requieren al menos 2 paradas distintas, sin nombres vacíos ni duplicados.";
+    b.error = errorDeRuta(b);
+    if (b.error || estado.procesando) {
       pintar();
       return;
     }
-    const nueva = { id: b.codigo, nombre: b.nombre, km: "—", minutos: b.minutos || 30, estado: b.estadoRuta, descripcion: b.descripcion, paradas: b.paradas.map((p) => ({ nombre: p.nombre, tipo: p.tipo, hora: p.hora || "—" })) };
-    const indice = estado.rutas.findIndex((ruta) => ruta.id === b.id || ruta.id === b.codigo);
-    if (indice >= 0 && b.id !== "nueva") estado.rutas[indice] = nueva;
-    else estado.rutas.push(nueva);
-    estado.filtros.rutas.seleccion = nueva.id;
-    estado.borradorRuta = null;
-    estado.aviso = "Ruta guardada en esta demostración.";
-    location.hash = "#/rutas";
+    estado.procesando = true;
+    pintar();
+    FB.guardarRuta({
+      id: b.id === "nueva" ? "" : b.id,
+      nombre: b.nombre,
+      descripcion: b.descripcion,
+      activa: b.activa,
+      paradas: b.paradas.map((p) => ({ id: p.id, nombre: p.nombre, lat: Number(p.lat), lng: Number(p.lng) })),
+      eliminadas: b.eliminadas,
+    })
+      .then(async (rutaId) => {
+        estado.borradorRuta = null;
+        estado.filtros.rutas.seleccion = rutaId;
+        await cargarCatalogo();
+        estado.aviso = "Ruta guardada.";
+        location.hash = "#/rutas";
+      })
+      .catch((error) => { b.error = error.message || "No se pudo guardar la ruta."; })
+      .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
   if (accion === "tab-salida") {
@@ -912,22 +968,36 @@ function manejar(accion, datos) {
     pintar();
     return;
   }
-  if (accion === "publicar-salida" || accion === "borrador-salida") {
+  if (accion === "publicar-salida") {
     leerBorradorSalida();
     const b = estado.borradorSalida;
-    const capacidad = Number(b.capacidad);
-    if (!Number.isInteger(capacidad) || capacidad < 1 || capacidad > 16) {
-      estado.aviso = "La capacidad debe estar entre 1 y 16.";
+    if (errorDeSalida(b) || estado.procesando) {
       pintar();
       return;
     }
-    const folio = `SAL-${String(estado.salidas.length + 1).padStart(3, "0")}`;
-    estado.salidas.push({ id: folio, hora: b.hora, fin: b.llegada, ruta: b.ruta, sentido: b.sentido, unidad: b.unidad, operador: b.operador, reservados: 0, capacidad, estado: accion === "publicar-salida" ? "Programada" : "Borrador", fecha: b.fecha, abordadas: 0, reservadas: 0, folioPago: "" });
-    estado.borradorSalida = null;
-    estado.filtros.salidas.fecha = b.fecha;
-    estado.filtros.salidas.seleccion = folio;
-    estado.aviso = accion === "publicar-salida" ? `${folio} publicada.` : `${folio} guardada como borrador.`;
-    location.hash = "#/salidas";
+    estado.procesando = true;
+    pintar();
+    FB.guardarSalida({ id: b.id, rutaId: b.rutaId, operadorId: b.operadorId, fecha: new Date(`${b.fecha}T${b.hora}`), total: Number(b.capacidad) })
+      .then(async () => {
+        estado.filtros.salidas.fecha = b.fecha;
+        estado.borradorSalida = null;
+        await cargarCatalogo();
+        estado.aviso = b.id ? "Salida actualizada." : "Salida publicada.";
+        location.hash = "#/salidas";
+      })
+      .catch((error) => { estado.aviso = error.message || "No se pudo guardar la salida."; })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "cancelar-salida") {
+    if (estado.procesando || !window.confirm("¿Cancelar esta salida? Los estudiantes ya no podrán reservarla.")) return;
+    estado.procesando = true;
+    pintar();
+    FB.cancelarSalida(datos.id)
+      .then(() => cargarCatalogo())
+      .then(() => { estado.aviso = "Salida cancelada."; })
+      .catch((error) => { estado.aviso = error.message || "No se pudo cancelar la salida."; })
+      .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
   if (accion === "guardar-seguimiento") {
@@ -1029,6 +1099,11 @@ document.getElementById("app").addEventListener("input", (evento) => {
 
 document.getElementById("app").addEventListener("change", (evento) => {
   const filtro = evento.target.dataset.filtro;
+  if (!filtro && evento.target.id?.startsWith("sal-")) {
+    leerBorradorSalida();
+    pintar();
+    return;
+  }
   if (!filtro) return;
   const valor = evento.target.value;
   if (filtro === "ver-rol") estado.filtros.verificaciones.rol = valor;
@@ -1051,7 +1126,13 @@ window.addEventListener("hashchange", () => {
   estado.campana = false;
   estado.foco = "";
   pintar();
-  if (estado.sesion && parseRuta().path.startsWith("/verificaciones")) cargarVerificaciones().then(pintar);
+  const { path } = parseRuta();
+  if (estado.sesion && path.startsWith("/verificaciones")) cargarVerificaciones().then(repintarSinPerder);
+  if (estado.sesion && ["/", "/rutas", "/salidas"].includes(path)) {
+    estado.catalogoCargando = true;
+    pintar();
+    cargarCatalogo().then(repintarSinPerder);
+  }
   cargarCredencial();
 });
 
@@ -1071,9 +1152,12 @@ FB.disponible().then((hay) => {
     estado.errorLogin = mensaje;
     if (perfil) {
       estado.perfil = { ...estado.perfil, ...perfil };
-      await cargarVerificaciones();
+      await Promise.all([cargarVerificaciones(), cargarCatalogo()]);
     } else {
       estado.verificaciones = [];
+      estado.rutas = [];
+      estado.salidas = [];
+      estado.operadores = [];
       estado.credencial = { uid: "", estado: "", urls: [] };
     }
     pintar();

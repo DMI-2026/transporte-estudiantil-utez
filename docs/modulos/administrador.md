@@ -16,6 +16,6 @@ La implementación canónica es el panel web `admin-web/`. Las pantallas ya est�
 |------|------------------------|--------|
 | Reglas de Firestore y Storage | `apps/firebase/` | Hecho; mantenimiento continuo |
 | Webhooks de pago, QR, notificaciones | `apps/firebase/functions/` | Pendiente |
-| Interfaz de administración | `admin-web/` | Hecho (parcial): login y verificación de cuentas con Firebase; el resto con datos de demostración |
+| Interfaz de administración | `admin-web/` | Hecho (parcial): login, verificación de cuentas y catálogo (rutas, paradas, salidas) con Firebase; incidencias y usuarios con datos de demostración |
 
 Datos y colecciones: [04-arquitectura.md](../04-arquitectura.md). Pagos: [funcionalidades/pagos.md](funcionalidades/pagos.md).
