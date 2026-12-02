@@ -8,6 +8,7 @@ class AppUser {
     required this.role,
     required this.verificationStatus,
     this.displayName,
+    this.fotoCredencialUrl,
   });
 
   final String uid;
@@ -15,6 +16,10 @@ class AppUser {
   final UserRole role;
   final VerificationStatus verificationStatus;
   final String? displayName;
+  final String? fotoCredencialUrl;
 
   bool get isApproved => verificationStatus.canUseApp;
+
+  bool get tieneCredencial =>
+      fotoCredencialUrl != null && fotoCredencialUrl!.isNotEmpty;
 }
