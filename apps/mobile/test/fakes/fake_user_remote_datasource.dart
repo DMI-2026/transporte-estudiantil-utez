@@ -8,6 +8,9 @@ class FakeUserRemoteDataSource implements UserRemoteDataSource {
   final Map<String, Map<String, dynamic>> perfiles;
   AppFailure? fallaAlLeer;
   AppFailure? fallaAlGuardar;
+  AppFailure? fallaAlSubir;
+  String urlCredencial = 'https://example.com/credencial.jpg';
+  int uploadCalls = 0;
 
   @override
   Future<Map<String, dynamic>?> fetchProfile(String uid) async {
@@ -23,5 +26,27 @@ class FakeUserRemoteDataSource implements UserRemoteDataSource {
       throw fallaAlGuardar!;
     }
     perfiles[uid] = Map<String, dynamic>.from(data);
+  }
+
+  @override
+  Future<void> patchProfile(String uid, Map<String, Object?> fields) async {
+    if (fallaAlGuardar != null) {
+      throw fallaAlGuardar!;
+    }
+    final actual = Map<String, dynamic>.from(perfiles[uid] ?? {});
+    actual.addAll(fields);
+    perfiles[uid] = actual;
+  }
+
+  @override
+  Future<String> uploadCredentialPhoto({
+    required String uid,
+    required String localPath,
+  }) async {
+    uploadCalls++;
+    if (fallaAlSubir != null) {
+      throw fallaAlSubir!;
+    }
+    return urlCredencial;
   }
 }

@@ -31,5 +31,17 @@ class UnavailableAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthResult<AppUser>> uploadCredential({
+    required String localPath,
+  }) async {
+    return (value: null, failure: const AuthUnavailableFailure());
+  }
+
+  @override
+  Future<AuthResult<bool>> deleteAccount() async {
+    return (value: null, failure: const AuthUnavailableFailure());
+  }
+
+  @override
   Future<void> signOut() async {}
 }

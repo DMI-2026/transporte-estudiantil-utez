@@ -13,6 +13,9 @@ class FirebaseAuthGateway implements AuthGateway {
   Stream<String?> watchUid() => auth.authStateChanges().map((u) => u?.uid);
 
   @override
+  String? get currentUid => auth.currentUser?.uid;
+
+  @override
   Future<String> signIn({
     required String email,
     required String password,
