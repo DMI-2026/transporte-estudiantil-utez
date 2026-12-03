@@ -6,6 +6,7 @@ import '../datasources/auth_gateway.dart';
 import '../datasources/cuenta_gateway.dart';
 import '../datasources/user_remote_datasource.dart';
 import '../models/app_user_mapper.dart';
+import '../../domain/entities/terminos.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({
@@ -108,6 +109,29 @@ class AuthRepositoryImpl implements AuthRepository {
         localPath: localPath,
       );
       await users.patchProfile(uid, {'fotoCredencialUrl': url});
+      final profile = await _loadProfile(uid);
+      if (profile == null) {
+        return (value: null, failure: const AuthGenericFailure());
+      }
+      return (value: profile, failure: null);
+    } on AppFailure catch (e) {
+      return (value: null, failure: e);
+    } catch (_) {
+      return (value: null, failure: const AuthNetworkFailure());
+    }
+  }
+
+  @override
+  Future<AuthResult<AppUser>> aceptarTerminos() async {
+    try {
+      final uid = authGateway.currentUid;
+      if (uid == null || uid.isEmpty) {
+        return (value: null, failure: const AuthGenericFailure());
+      }
+      await users.patchProfile(uid, {
+        'terminosVersion': Terminos.version,
+        'terminosAceptadosEn': DateTime.now(),
+      });
       final profile = await _loadProfile(uid);
       if (profile == null) {
         return (value: null, failure: const AuthGenericFailure());

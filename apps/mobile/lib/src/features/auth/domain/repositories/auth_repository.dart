@@ -26,6 +26,9 @@ abstract interface class AuthRepository {
   /// Sube la foto de credencial a Storage y guarda `fotoCredencialUrl`.
   Future<AuthResult<AppUser>> uploadCredential({required String localPath});
 
+  /// Registra que el usuario aceptó la versión vigente de los términos.
+  Future<AuthResult<AppUser>> aceptarTerminos();
+
   /// Elimina perfil, credencial y Auth (ARCO / H-02).
   Future<AuthResult<bool>> deleteAccount();
 

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../domain/entities/terminos.dart';
 
 import '../../domain/entities/app_user.dart';
 import '../../domain/entities/user_role.dart';
@@ -28,6 +29,7 @@ abstract final class AppUserMapper {
       verificationStatus: status,
       displayName: data['nombreCompleto'] as String?,
       fotoCredencialUrl: data['fotoCredencialUrl'] as String?,
+      terminosVersion: data['terminosVersion'] as String?,
     );
   }
 
@@ -43,6 +45,8 @@ abstract final class AppUserMapper {
       'rol': role.firestoreValue,
       'estadoVerificacion': VerificationStatus.pendiente.firestoreValue,
       'creadoEn': creadoEn ?? FieldValue.serverTimestamp(),
+      'terminosVersion': Terminos.version,
+      'terminosAceptadosEn': creadoEn ?? FieldValue.serverTimestamp(),
     };
   }
 }

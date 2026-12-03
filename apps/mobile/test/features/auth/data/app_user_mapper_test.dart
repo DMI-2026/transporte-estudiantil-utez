@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:transporte_estudiantil/src/features/auth/domain/entities/terminos.dart';
 import 'package:transporte_estudiantil/src/features/auth/data/models/app_user_mapper.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/entities/user_role.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/entities/verification_status.dart';
@@ -57,6 +58,19 @@ void main() {
       expect(data['rol'], 'operador');
       expect(data['estadoVerificacion'], 'pendiente');
       expect(data['creadoEn'], DateTime.utc(2026, 1, 1));
+      expect(data['terminosVersion'], Terminos.version);
+      expect(data['terminosAceptadosEn'], DateTime.utc(2026, 1, 1));
+    });
+
+    test('lee la versión de términos aceptada', () {
+      final user = AppUserMapper.fromFirestore('u1', {
+        'email': 'a@utez.edu.mx',
+        'rol': 'estudiante',
+        'estadoVerificacion': 'aprobada',
+        'terminosVersion': '0.9',
+      });
+      expect(user!.terminosVersion, '0.9');
+      expect(user.debeAceptarTerminos, Terminos.version != '0.9');
     });
   });
 }
