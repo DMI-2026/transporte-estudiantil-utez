@@ -276,6 +276,13 @@ class _Contenido extends StatelessWidget {
               ),
               const Divider(height: 1),
               _Opcion(
+                icon: Icons.support_agent_outlined,
+                title: 'Ayuda y soporte',
+                subtitle: 'Dudas, reportes de unidades u operadores',
+                onTap: () => context.push(AppRoutes.soporte),
+              ),
+              const Divider(height: 1),
+              _Opcion(
                 icon: Icons.privacy_tip_outlined,
                 title: 'Aviso de privacidad',
                 onTap: () => context.push(AppRoutes.privacy),

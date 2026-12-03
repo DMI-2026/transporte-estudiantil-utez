@@ -18,6 +18,7 @@ import '../../features/routes_map/domain/repositories/routes_repository.dart';
 import '../../features/expediente/data/expediente_gateway.dart';
 import '../../features/incidents/data/datasources/demo_incidents_datasource.dart';
 import '../../features/incidents/data/datasources/reporte_rapido_gateway.dart';
+import '../../features/soporte/data/soporte_gateway.dart';
 import '../../features/operator/data/datasources/demo_operator_datasource.dart';
 import '../../features/operator/data/datasources/firestore_operator_datasource.dart';
 import '../../features/operator/data/datasources/ganancias_gateway.dart';
@@ -196,6 +197,10 @@ void _configureOperador() {
 Future<void> _configureAuth() async {
   getIt.registerLazySingleton<CamaraService>(ImagePickerCamaraService.new);
   getIt.registerLazySingleton<Compartidor>(() => const SharePlusCompartidor());
+  getIt.registerLazySingleton<SoporteGateway>(() {
+    if (!FirebaseBootstrap.isReady) return DemoSoporteGateway();
+    return FirestoreSoporteGateway(getIt<FirebaseFirestore>());
+  });
   getIt.registerLazySingleton<ReporteRapidoGateway>(() {
     if (!FirebaseBootstrap.isReady) return const DemoReporteRapidoGateway();
     return FirestoreReporteRapidoGateway(

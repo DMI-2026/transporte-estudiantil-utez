@@ -257,6 +257,16 @@ class _Contenido extends StatelessWidget {
           ReporteRapidoBar(salidaId: salida.id),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
+            label: 'Unidad descompuesta: pedir apoyo',
+            icon: Icons.car_repair,
+            variant: AppButtonVariant.secondary,
+            expand: true,
+            onPressed: () => context.push(
+              '${AppRoutes.soporteNuevo}?tipo=unidadDescompuesta&salida=${salida.id}',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AppButton(
             label: 'Mostrar QR de abordaje',
             icon: Icons.qr_code_2,
             variant: AppButtonVariant.secondary,
