@@ -85,7 +85,8 @@ El cliente no puede cambiar `rol`, `estadoVerificacion`, `email` ni `creadoEn` d
 | `salidaId` | string |
 | `estudianteId` | string (uid) |
 | `paradaId` | string |
-| `estado` | string | `pendientePago` \| `reservada` \| `cancelada` \| `abordada` |
+| `estado` | string | `pendientePago` \| `reservada` \| `cancelada` \| `abordada`; solo el webhook de pago pasa a `reservada` |
+| `motivoCancelacion` | string | opcional; "Pago no recibido a tiempo" si vence |
 | `creadaEn` | timestamp |
 | `actualizadoEn` | timestamp |
 
@@ -103,6 +104,8 @@ Creación atómica con decremento de `asientosDisponibles` (app o Function).
 | `estado` | string | `pendiente` \| `aprobado` \| … — **`aprobado` solo Admin SDK** |
 | `proveedor` | string | `mercadoPago` |
 | `externalId` | string | id preferencia MP |
+| `montoPagado` | number | lo reporta Mercado Pago |
+| `requiereReembolso` | bool | pago aprobado que no confirmó la reserva (vencida o monto incompleto) |
 | `creadoEn` | timestamp |
 
 ### `reportes`

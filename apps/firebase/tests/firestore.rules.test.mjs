@@ -1,6 +1,6 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 
 import { UIDS, anonimo, como, crearEntorno, sembrar } from './helpers.mjs';
 
@@ -103,7 +103,7 @@ test('reservas: el id debe ser {salidaId}_{uid} y la cuenta debe estar aprobada'
     salidaId: 's1',
     estudianteId: uid,
     paradaId: 'p1',
-    estado: 'reservada',
+    estado: 'pendientePago',
     creadaEn: new Date(),
   });
   const otroEst = 'est-aprobado-2';
@@ -116,6 +116,9 @@ test('reservas: el id debe ser {salidaId}_{uid} y la cuenta debe estar aprobada'
     });
   });
 
+  await assertFails(
+    setDoc(doc(como(env, otroEst), 'reservas', `s1_${otroEst}`), { ...datos(otroEst), estado: 'reservada' }),
+  );
   await assertSucceeds(setDoc(doc(como(env, otroEst), 'reservas', `s1_${otroEst}`), datos(otroEst)));
   await assertFails(setDoc(doc(como(env, otroEst), 'reservas', 'id-libre'), datos(otroEst)));
   await assertFails(
@@ -138,6 +141,72 @@ test('reservas: el estudiante no se marca a sí mismo como abordada; el operador
   await assertFails(
     updateDoc(doc(como(env, UIDS.otroOperador), 'reservas', id), { estado: 'abordada' }),
   );
+});
+
+test('reservas: el estudiante no confirma su propia reserva; solo la cancela o cambia de parada', async () => {
+  const id = `s1_${UIDS.estudiante}`;
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'reservas', id), { estado: 'pendientePago' });
+  });
+  const ref = doc(como(env, UIDS.estudiante), 'reservas', id);
+  await assertFails(updateDoc(ref, { estado: 'reservada' }));
+  await assertSucceeds(updateDoc(ref, { paradaId: 'p2' }));
+  await assertSucceeds(updateDoc(ref, { estado: 'cancelada' }));
+  await assertFails(updateDoc(ref, { estado: 'reservada' }));
+  await assertSucceeds(updateDoc(ref, { estado: 'pendientePago' }));
+});
+
+test('reservas: el operador no aborda una reserva sin pagar', async () => {
+  const id = `s1_${UIDS.estudiante}`;
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'reservas', id), { estado: 'pendientePago' });
+  });
+  const ref = doc(como(env, UIDS.operador), 'reservas', id);
+  await assertFails(updateDoc(ref, { estado: 'abordada', actualizadoEn: new Date() }));
+  await assertFails(updateDoc(ref, { estado: 'reservada', actualizadoEn: new Date() }));
+});
+
+test('salidas: el estudiante descuenta un asiento solo al crear su reserva y lo regresa al cancelar', async () => {
+  const otroEst = 'est-aprobado-3';
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'usuarios', otroEst), {
+      email: 'y@utez.edu.mx',
+      rol: 'estudiante',
+      estadoVerificacion: 'aprobada',
+      creadoEn: new Date(),
+    });
+  });
+  const db = como(env, otroEst);
+  const salida = doc(db, 'salidas', 's1');
+  const reserva = doc(db, 'reservas', `s1_${otroEst}`);
+  const datos = {
+    salidaId: 's1',
+    estudianteId: otroEst,
+    paradaId: 'p1',
+    estado: 'pendientePago',
+    creadaEn: new Date(),
+  };
+
+  await assertFails(updateDoc(salida, { asientosDisponibles: 39 }));
+
+  const dosAsientos = writeBatch(db);
+  dosAsientos.set(reserva, datos);
+  dosAsientos.update(salida, { asientosDisponibles: 38 });
+  await assertFails(dosAsientos.commit());
+
+  const reservar = writeBatch(db);
+  reservar.set(reserva, datos);
+  reservar.update(salida, { asientosDisponibles: 39, actualizadoEn: new Date() });
+  await assertSucceeds(reservar.commit());
+
+  await assertFails(updateDoc(salida, { asientosDisponibles: 40 }));
+
+  const cancelar = writeBatch(db);
+  cancelar.update(reserva, { estado: 'cancelada' });
+  cancelar.update(salida, { asientosDisponibles: 40, actualizadoEn: new Date() });
+  await assertSucceeds(cancelar.commit());
+
+  await assertFails(updateDoc(salida, { estado: 'cancelada' }));
 });
 
 // --- pagos ------------------------------------------------------------------

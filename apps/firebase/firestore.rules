@@ -41,6 +41,31 @@ service cloud.firestore {
       return userData() != null && userData().estadoVerificacion == 'aprobada';
     }
 
+    function reservaPropia(salidaId) {
+      return /databases/$(database)/documents/reservas/$(salidaId + '_' + uid());
+    }
+
+    // El estudiante toma un asiento solo en la misma escritura que crea su
+    // reserva pendiente de pago, y lo regresa solo al cancelarla.
+    function cambioDeAsientoPorReserva(salidaId) {
+      return isEstudiante()
+        && cuentaAprobada()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['asientosDisponibles', 'actualizadoEn'])
+        && (
+          (request.resource.data.asientosDisponibles == resource.data.asientosDisponibles - 1
+            && resource.data.asientosDisponibles > 0
+            && existsAfter(reservaPropia(salidaId))
+            && getAfter(reservaPropia(salidaId)).data.estado == 'pendientePago'
+            && (!exists(reservaPropia(salidaId))
+              || get(reservaPropia(salidaId)).data.estado == 'cancelada'))
+          || (request.resource.data.asientosDisponibles == resource.data.asientosDisponibles + 1
+            && exists(reservaPropia(salidaId))
+            && get(reservaPropia(salidaId)).data.estado in ['pendientePago', 'reservada']
+            && getAfter(reservaPropia(salidaId)).data.estado == 'cancelada')
+        );
+    }
+
     function salidaAsignadaAOperador(salidaId) {
       return exists(/databases/$(database)/documents/salidas/$(salidaId))
         && get(/databases/$(database)/documents/salidas/$(salidaId)).data.operadorId == uid();
@@ -92,7 +117,7 @@ service cloud.firestore {
             'iniciadaEn', 'finalizadaEn', 'actualizadoEn'
           ])
         && request.resource.data.estado in ['programada', 'enCurso', 'finalizada', 'cancelada']
-      );
+      ) || cambioDeAsientoPorReserva(salidaId);
 
       // Documento secreto: salidas/{salidaId}/privado/qr (escritura solo Admin SDK / Functions)
       match /privado/{docId} {
@@ -113,20 +138,27 @@ service cloud.firestore {
         && cuentaAprobada()
         && request.resource.data.estudianteId == uid()
         && reservaId == request.resource.data.salidaId + '_' + uid()
-        && request.resource.data.estado in ['pendientePago', 'reservada']
+        && request.resource.data.estado == 'pendientePago'
         && request.resource.data.keys().hasAll(['salidaId', 'estudianteId', 'paradaId', 'estado', 'creadaEn']);
 
       allow update: if isSignedIn() && (
         isAdmin()
         || (resource.data.estudianteId == uid()
           && request.resource.data.estudianteId == uid()
-          && request.resource.data.estado in ['pendientePago', 'reservada', 'cancelada']
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['salidaId', 'estudianteId'])
+          // Solo el webhook de pago confirma: el estudiante mantiene el estado,
+          // cancela, o vuelve a pedir una reserva cancelada.
+          && (request.resource.data.estado == resource.data.estado
+            || (request.resource.data.estado == 'cancelada'
+              && resource.data.estado in ['pendientePago', 'reservada'])
+            || (request.resource.data.estado == 'pendientePago'
+              && resource.data.estado == 'cancelada'))
           && request.resource.data.estado != 'abordada')
         || (isOperador()
           && salidaAsignadaAOperador(resource.data.salidaId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'actualizadoEn'])
-          && request.resource.data.estado in ['reservada', 'abordada', 'cancelada'])
+          && resource.data.estado == 'reservada'
+          && request.resource.data.estado in ['abordada', 'cancelada'])
       );
 
       allow delete: if isAdmin();
