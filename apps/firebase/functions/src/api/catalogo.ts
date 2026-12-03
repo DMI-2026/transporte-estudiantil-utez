@@ -2,6 +2,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue, GeoPoint } from "firebase-admin/firestore";
+import { exigirOperadorAprobado } from "../utils/permisos";
 
 const db = getFirestore();
 
@@ -64,6 +65,7 @@ export const actualizarUbicacionSalida = onCall<{
   if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
   const salida = salidaSnap.data()!;
+  if (salida.operadorId === uid) await exigirOperadorAprobado(uid);
   if (salida.operadorId !== uid) {
     throw new HttpsError("permission-denied", "No eres el operador de esta salida");
   }
@@ -93,6 +95,7 @@ export const iniciarSalida = onCall<{ salidaId: string }>(async (request) => {
   if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
   const salida = salidaSnap.data()!;
+  if (salida.operadorId === uid) await exigirOperadorAprobado(uid);
   if (salida.operadorId !== uid) {
     throw new HttpsError("permission-denied", "No autorizado");
   }
@@ -123,6 +126,7 @@ export const finalizarSalida = onCall<{ salidaId: string }>(async (request) => {
   if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
   const salida = salidaSnap.data()!;
+  if (salida.operadorId === uid) await exigirOperadorAprobado(uid);
   if (salida.operadorId !== uid) {
     throw new HttpsError("permission-denied", "No autorizado");
   }

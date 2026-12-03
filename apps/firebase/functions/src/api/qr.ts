@@ -3,6 +3,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue, Transaction } from "firebase-admin/firestore";
 import { v4 as uuidv4 } from "uuid";
+import { exigirOperadorAprobado } from "../utils/permisos";
 
 const db = getFirestore();
 
@@ -20,6 +21,7 @@ export const generarQrSalida = onCall<{ salidaId: string }>(
     if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
     const salida = salidaSnap.data()!;
+    if (salida.operadorId === uid) await exigirOperadorAprobado(uid);
     if (salida.operadorId !== uid) {
       throw new HttpsError("permission-denied", "No eres el operador de esta salida");
     }
@@ -84,6 +86,7 @@ export const validarQrAbordaje = onCall<{
     if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
     const salida = salidaSnap.data()!;
+    if (salida.operadorId === uid) await exigirOperadorAprobado(uid);
     if (salida.operadorId !== uid) {
       throw new HttpsError("permission-denied", "No autorizado");
     }
