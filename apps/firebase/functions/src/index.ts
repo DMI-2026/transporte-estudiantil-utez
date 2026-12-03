@@ -6,6 +6,7 @@ import * as functions from "firebase-functions";
 export * from "./api/pagos";
 export * from "./api/qr";
 export * from "./api/abordaje";
+export * from "./api/llegada";
 export * from "./api/pase";
 export * from "./api/eta";
 export * from "./api/notificaciones";

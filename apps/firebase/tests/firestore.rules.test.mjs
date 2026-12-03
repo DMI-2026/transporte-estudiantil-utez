@@ -1,6 +1,6 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, GeoPoint } from 'firebase/firestore';
 
 import { UIDS, anonimo, como, crearEntorno, sembrar } from './helpers.mjs';
 
@@ -87,14 +87,19 @@ test('salidas: el operador registra parada y horas; no cambia el cupo', async ()
   await assertSucceeds(
     updateDoc(salida, {
       estado: 'enCurso',
-      paradaActual: 1,
+      paradaActual: 0,
       iniciadaEn: new Date(),
       finalizadaEn: new Date(),
       actualizadoEn: new Date(),
     }),
   );
   await assertFails(updateDoc(salida, { asientosTotales: 99 }));
-  await assertSucceeds(updateDoc(salida, { paradaActual: 2, llegadaParadaEn: new Date() }));
+  await assertSucceeds(updateDoc(salida, { llegadaParadaEn: new Date() }));
+  await assertSucceeds(updateDoc(salida, { ubicacionActual: new GeoPoint(18.85, -99.2), ubicacionEn: new Date() }));
+  // Avanzar de parada solo lo hace registrarLlegada, que valida el GPS (#115).
+  await assertFails(updateDoc(salida, { paradaActual: 2 }));
+  await assertFails(setDoc(doc(como(env, UIDS.operador), 'salidas', 's1', 'llegadasManuales', 'x'), { motivo: 'yo' }));
+  await assertSucceeds(getDoc(doc(como(env, UIDS.admin), 'salidas', 's1', 'llegadasManuales', 'x')));
 });
 
 // --- reservas ---------------------------------------------------------------
