@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:transporte_estudiantil/src/core/router/app_router.dart';
 import 'package:transporte_estudiantil/src/core/router/app_routes.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/entities/app_user.dart';
+import 'package:transporte_estudiantil/src/features/auth/domain/entities/terminos.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/entities/user_role.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/entities/verification_status.dart';
 import 'package:transporte_estudiantil/src/features/auth/presentation/session/auth_session_cubit.dart';
@@ -24,6 +25,34 @@ void main() {
       expect(s.redirect(AppRoutes.home), AppRoutes.login);
       expect(s.redirect(AppRoutes.verification), AppRoutes.login);
       expect(s.redirect(AppRoutes.loading), AppRoutes.login);
+    });
+
+    test('sin sesión se pueden leer los términos', () {
+      final s = sesion(AuthSessionStatus.unauthenticated);
+      expect(s.redirect(AppRoutes.terminos), isNull);
+    });
+
+    test('quien aceptó una versión anterior de los términos debe aceptar la vigente', () {
+      AuthSessionState conVersion(String? version) => AuthSessionState(
+        status: AuthSessionStatus.authenticated,
+        user: AppUser(
+          uid: 'u1',
+          email: 'a@utez.edu.mx',
+          role: UserRole.estudiante,
+          verificationStatus: VerificationStatus.aprobada,
+          terminosVersion: version,
+        ),
+      );
+      final anterior = conVersion('0.1');
+      expect(anterior.redirect(AppRoutes.home), AppRoutes.terminos);
+      expect(anterior.redirect(AppRoutes.terminos), isNull);
+
+      final vigente = conVersion(Terminos.version);
+      expect(vigente.redirect(AppRoutes.home), isNull);
+      expect(vigente.redirect(AppRoutes.terminos), isNull);
+
+      // Cuentas creadas antes de existir los términos no se bloquean.
+      expect(conVersion(null).redirect(AppRoutes.home), isNull);
     });
 
     test('pendiente o rechazada quedan en /verificacion', () {

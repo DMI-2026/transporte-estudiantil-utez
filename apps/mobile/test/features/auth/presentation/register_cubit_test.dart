@@ -16,10 +16,28 @@ void main() {
         password: 'secret12',
         displayName: 'Ana',
         role: UserRole.estudiante,
+        aceptoTerminos: true,
       );
 
       expect(cubit.state.status, RegisterStatus.failure);
       expect(cubit.state.message, contains('@utez.edu.mx'));
+      expect(repo.signUpCalls, 0);
+    });
+
+    test('sin aceptar los términos no se crea la cuenta', () async {
+      final repo = FakeAuthRepository();
+      final cubit = RegisterCubit(repo);
+
+      await cubit.submit(
+        email: 'op@mail.com',
+        password: 'secret12',
+        displayName: 'Luis',
+        role: UserRole.operador,
+        aceptoTerminos: false,
+      );
+
+      expect(cubit.state.status, RegisterStatus.failure);
+      expect(cubit.state.message, contains('términos'));
       expect(repo.signUpCalls, 0);
     });
 
@@ -32,6 +50,7 @@ void main() {
         password: 'secret12',
         displayName: 'Luis',
         role: UserRole.operador,
+        aceptoTerminos: true,
       );
 
       expect(cubit.state.status, RegisterStatus.success);
@@ -51,6 +70,7 @@ void main() {
         password: 'secret12',
         displayName: 'Ana',
         role: UserRole.estudiante,
+        aceptoTerminos: true,
       );
 
       expect(cubit.state.message, contains('ya está registrado'));

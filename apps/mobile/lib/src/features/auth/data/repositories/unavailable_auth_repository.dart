@@ -38,6 +38,11 @@ class UnavailableAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthResult<AppUser>> aceptarTerminos() async {
+    return (value: null, failure: const AuthUnavailableFailure());
+  }
+
+  @override
   Future<AuthResult<bool>> deleteAccount() async {
     return (value: null, failure: const AuthUnavailableFailure());
   }

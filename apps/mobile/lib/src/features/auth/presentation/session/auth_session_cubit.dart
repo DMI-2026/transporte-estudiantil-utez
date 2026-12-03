@@ -52,6 +52,15 @@ class AuthSessionCubit extends Cubit<AuthSessionState> {
     return result;
   }
 
+  /// Acepta la versión vigente de los términos y refresca la sesión.
+  Future<AuthResult<AppUser>> aceptarTerminos() async {
+    final result = await _repository.aceptarTerminos();
+    if (result.value != null) {
+      _onUser(result.value);
+    }
+    return result;
+  }
+
   /// Baja ARCO: borra cuenta en servidor y deja la sesión en no autenticada.
   Future<AuthResult<bool>> deleteAccount() async {
     final result = await _repository.deleteAccount();

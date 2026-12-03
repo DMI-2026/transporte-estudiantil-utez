@@ -5,6 +5,7 @@ abstract final class AppRoutes {
   static const home = '/inicio';
   static const routes = '/rutas';
   static const loading = '/cargando';
+  static const terminos = '/terminos';
   // Rutas por rol (pendientes de implementar features)
   static const operatorDashboard = '/operador';
   static const adminDashboard = '/admin';

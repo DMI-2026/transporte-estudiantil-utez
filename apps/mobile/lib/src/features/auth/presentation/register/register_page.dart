@@ -43,6 +43,7 @@ class _RegisterViewState extends State<_RegisterView> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   UserRole _role = UserRole.estudiante;
+  bool _aceptoTerminos = false;
 
   @override
   void dispose() {
@@ -121,7 +122,26 @@ class _RegisterViewState extends State<_RegisterView> {
                   selected: {_role},
                   onSelectionChanged: (set) => setState(() => _role = set.first),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.md),
+                CheckboxListTile(
+                  key: const Key('casilla-terminos'),
+                  value: _aceptoTerminos,
+                  onChanged: (v) => setState(() => _aceptoTerminos = v ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(
+                    'Acepto los términos y condiciones y el aviso de privacidad',
+                  ),
+                  subtitle: Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                      onPressed: () => context.push(AppRoutes.terminos),
+                      child: const Text('Leer los términos'),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
                 AppPrimaryButton(
                   label: 'Registrarme',
                   icon: Icons.arrow_forward,
@@ -131,6 +151,7 @@ class _RegisterViewState extends State<_RegisterView> {
                     password: _passwordController.text,
                     displayName: _nameController.text,
                     role: _role,
+                    aceptoTerminos: _aceptoTerminos,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),

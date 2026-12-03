@@ -1,4 +1,5 @@
 import 'package:transporte_estudiantil/src/features/auth/domain/entities/app_user.dart';
+import 'package:transporte_estudiantil/src/features/auth/domain/entities/terminos.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/entities/user_role.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/entities/verification_status.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/failures/auth_failure.dart';
@@ -75,6 +76,27 @@ class FakeAuthRepository implements AuthRepository {
       role: role,
       verificationStatus: VerificationStatus.pendiente,
       displayName: displayName,
+    );
+    return (value: session, failure: null);
+  }
+
+  int aceptarTerminosCalls = 0;
+
+  @override
+  Future<AuthResult<AppUser>> aceptarTerminos() async {
+    aceptarTerminosCalls++;
+    final actual = session;
+    if (actual == null) {
+      return (value: null, failure: const AuthGenericFailure());
+    }
+    session = AppUser(
+      uid: actual.uid,
+      email: actual.email,
+      role: actual.role,
+      verificationStatus: actual.verificationStatus,
+      displayName: actual.displayName,
+      fotoCredencialUrl: actual.fotoCredencialUrl,
+      terminosVersion: Terminos.version,
     );
     return (value: session, failure: null);
   }

@@ -42,6 +42,8 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 | `preferenciasNotificacion` | map | `{ recordatoriosSalida, estadoReportes, avisosGenerales }` (bool) |
 | `credencialAprobadaEl` | timestamp | opcional; informativo en UI |
 | `fotoCredencialUrl` | string | opcional |
+| `terminosVersion` | string | versión de términos aceptada al registrarse; si cambia, la app pide aceptar de nuevo |
+| `terminosAceptadosEn` | timestamp | |
 
 El cliente no puede cambiar `rol`, `estadoVerificacion`, `email` ni `creadoEn` de su propio documento (solo el administrador). Un valor desconocido en `rol` o `estadoVerificacion` hace que la app trate el perfil como inválido.
 

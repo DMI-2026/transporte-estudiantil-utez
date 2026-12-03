@@ -155,6 +155,10 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthResult<AppUser>> aceptarTerminos() async =>
+      (value: session, failure: null);
+
+  @override
   Future<AuthResult<AppUser>> uploadCredential({
     required String localPath,
   }) async {

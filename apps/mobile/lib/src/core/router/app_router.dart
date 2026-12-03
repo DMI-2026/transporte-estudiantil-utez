@@ -100,7 +100,9 @@ extension AuthSessionRedirect on AuthSessionState {
         authRedirect = location == AppRoutes.loading ? null : AppRoutes.loading;
         break;
       case AuthSessionStatus.unauthenticated:
-        authRedirect = (location == AppRoutes.login || location == AppRoutes.register)
+        authRedirect = (location == AppRoutes.login ||
+                location == AppRoutes.register ||
+                location == AppRoutes.terminos)
             ? null
             : AppRoutes.login;
         break;
@@ -109,6 +111,11 @@ extension AuthSessionRedirect on AuthSessionState {
         authRedirect = location == AppRoutes.verification ? null : AppRoutes.verification;
         break;
       case AuthSessionStatus.authenticated:
+        if (user?.debeAceptarTerminos == true) {
+          authRedirect =
+              location == AppRoutes.terminos ? null : AppRoutes.terminos;
+          break;
+        }
         authRedirect = authPaths.contains(location) ? AppRoutes.home : null;
         break;
     }
