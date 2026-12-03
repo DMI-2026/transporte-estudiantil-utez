@@ -51,6 +51,17 @@ void main() {
     );
   });
 
+  test('lee la alerta activa de la salida', () {
+    final s = salida(
+      cambios: const {
+        'alertaActiva': {'id': 'a1', 'tipo': 'detenido'},
+      },
+    );
+    expect(s.alerta, const AlertaSalida(id: 'a1', tipo: 'detenido'));
+    expect(s.alerta!.titulo, contains('detenido'));
+    expect(salida().alerta, isNull);
+  });
+
   test('sin hora de llegada no hay espera', () {
     final s = salida(cambios: const {'llegadaParadaEn': null});
     expect(s.esperaRestante(llegada), Duration.zero);

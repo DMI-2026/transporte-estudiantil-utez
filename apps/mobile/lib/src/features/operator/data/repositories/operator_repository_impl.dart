@@ -29,6 +29,15 @@ class OperatorRepositoryImpl implements OperatorRepository {
       _guard(() => source.iniciarRecorrido(id));
 
   @override
+  Future<OperatorResult<bool>> justificarAlerta(
+    String alertaId,
+    String motivo,
+  ) => _guard(() async {
+    await source.justificarAlerta(alertaId, motivo);
+    return true;
+  });
+
+  @override
   Future<OperatorResult<SalidaOperador>> marcarLlegada(
     String id, {
     String? motivoManual,

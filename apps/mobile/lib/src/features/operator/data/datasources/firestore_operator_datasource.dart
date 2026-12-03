@@ -112,6 +112,10 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   });
 
   @override
+  Future<void> justificarAlerta(String alertaId, String motivo) =>
+      llegadas.justificarAlerta(alertaId, motivo);
+
+  @override
   Future<SalidaOperador> marcarLlegada(String id, {String? motivoManual}) =>
       _proteger(() async {
         final salida = await fetchSalida(id);

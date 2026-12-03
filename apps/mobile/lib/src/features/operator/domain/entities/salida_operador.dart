@@ -31,6 +31,23 @@ class ParadaRecorrido extends Equatable {
   List<Object?> get props => [nombre, hora, ubicacion];
 }
 
+/// Alerta de seguridad abierta en la salida (#116).
+class AlertaSalida extends Equatable {
+  const AlertaSalida({required this.id, required this.tipo});
+
+  final String id;
+
+  /// `desvio` o `detenido`.
+  final String tipo;
+
+  String get titulo => tipo == 'detenido'
+      ? 'Autobús detenido fuera de parada'
+      : 'Desvío de ruta detectado';
+
+  @override
+  List<Object?> get props => [id, tipo];
+}
+
 /// Salida asignada al operador (colección `salidas`).
 class SalidaOperador extends Equatable {
   const SalidaOperador({
@@ -51,6 +68,7 @@ class SalidaOperador extends Equatable {
     this.finalizadaA,
     this.llegadaParadaEn,
     this.toleranciaMinutos = toleranciaPredeterminada,
+    this.alerta,
   });
 
   /// Minutos que el autobús espera en cada parada si la ruta no define otros.
@@ -75,6 +93,9 @@ class SalidaOperador extends Equatable {
   /// Hora en que el autobús llegó a la parada actual.
   final DateTime? llegadaParadaEn;
   final int toleranciaMinutos;
+
+  /// Alerta abierta; el administrador ya fue avisado.
+  final AlertaSalida? alerta;
 
   /// Radio alrededor de la parada dentro del cual se puede marcar llegada.
   static const radioLlegadaMetros = 100.0;
@@ -139,6 +160,7 @@ class SalidaOperador extends Equatable {
     finalizadaA: finalizadaA ?? this.finalizadaA,
     llegadaParadaEn: llegadaParadaEn ?? this.llegadaParadaEn,
     toleranciaMinutos: toleranciaMinutos,
+    alerta: alerta,
   );
 
   @override
@@ -148,5 +170,6 @@ class SalidaOperador extends Equatable {
     estado,
     indiceParadaActual,
     llegadaParadaEn,
+    alerta,
   ];
 }

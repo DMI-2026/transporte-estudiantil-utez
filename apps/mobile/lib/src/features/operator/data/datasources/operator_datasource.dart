@@ -16,6 +16,8 @@ abstract interface class OperatorDataSource {
 
   Future<SalidaOperador> marcarLlegada(String id, {String? motivoManual});
 
+  Future<void> justificarAlerta(String alertaId, String motivo);
+
   Future<SalidaOperador> finalizarRecorrido(String id);
 
   Future<void> enviarUbicacion(String salidaId, Coordenada posicion);
