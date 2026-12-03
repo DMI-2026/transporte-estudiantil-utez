@@ -14,7 +14,7 @@ abstract interface class OperatorDataSource {
 
   Future<SalidaOperador> iniciarRecorrido(String id);
 
-  Future<SalidaOperador> marcarLlegada(String id);
+  Future<SalidaOperador> marcarLlegada(String id, {String? motivoManual});
 
   Future<SalidaOperador> finalizarRecorrido(String id);
 

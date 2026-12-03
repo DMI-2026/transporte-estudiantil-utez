@@ -184,7 +184,10 @@ class DemoOperatorDataSource implements OperatorDataSource {
   }
 
   @override
-  Future<SalidaOperador> marcarLlegada(String id) async {
+  Future<SalidaOperador> marcarLlegada(
+    String id, {
+    String? motivoManual,
+  }) async {
     await _red();
     final salida = _buscar(id);
     if (salida.estado != EstadoSalida.enCurso) {

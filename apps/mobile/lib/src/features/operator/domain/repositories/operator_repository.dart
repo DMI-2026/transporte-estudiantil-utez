@@ -20,7 +20,12 @@ abstract interface class OperatorRepository {
 
   Future<OperatorResult<SalidaOperador>> iniciarRecorrido(String id);
 
-  Future<OperatorResult<SalidaOperador>> marcarLlegada(String id);
+  /// Registra la llegada a la siguiente parada. El servidor valida que el
+  /// GPS esté en la parada; con [motivoManual] se registra sin GPS.
+  Future<OperatorResult<SalidaOperador>> marcarLlegada(
+    String id, {
+    String? motivoManual,
+  });
 
   Future<OperatorResult<SalidaOperador>> finalizarRecorrido(String id);
 
