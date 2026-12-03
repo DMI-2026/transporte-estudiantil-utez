@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/services/ubicacion_service.dart';
+import '../../../../core/utils/geo.dart';
 import '../../domain/repositories/operator_repository.dart';
 
 enum EstadoTransmision { detenida, compartiendo, sinPermiso, conError }
@@ -12,31 +13,44 @@ class TransmisionUbicacionState extends Equatable {
   const TransmisionUbicacionState({
     this.estado = EstadoTransmision.detenida,
     this.mensaje,
+    this.posicion,
   });
 
   final EstadoTransmision estado;
   final String? mensaje;
 
+  /// Última lectura del GPS; la usa la geocerca de llegada.
+  final Coordenada? posicion;
+
   @override
-  List<Object?> get props => [estado, mensaje];
+  List<Object?> get props => [estado, mensaje, posicion];
 }
 
 /// Comparte la posición de la combi mientras la salida está en curso y la
-/// app en primer plano.
+/// app en primer plano. Lee el GPS cada [intervalo] (sin datos), pero solo
+/// envía si se movió [distanciaMinima] o pasó [esperaMaxima] desde el último
+/// envío, para gastar menos datos.
 class TransmisionUbicacionCubit extends Cubit<TransmisionUbicacionState> {
   TransmisionUbicacionCubit(
     this._repository,
     this._ubicacion,
     this.salidaId, {
     this.intervalo = const Duration(seconds: 10),
+    this.distanciaMinima = 30,
+    this.esperaMaxima = const Duration(seconds: 30),
   }) : super(const TransmisionUbicacionState());
 
   final OperatorRepository _repository;
   final UbicacionService _ubicacion;
   final String salidaId;
 
-  /// Menor a 15 s para cumplir aunque la lectura tarde unos segundos.
+  /// Cada cuánto se lee el GPS.
   final Duration intervalo;
+  final double distanciaMinima;
+  final Duration esperaMaxima;
+
+  Coordenada? _ultimaEnviada;
+  Duration _desdeEnvio = Duration.zero;
 
   Timer? _timer;
   bool _activa = false;
@@ -70,16 +84,38 @@ class TransmisionUbicacionCubit extends Cubit<TransmisionUbicacionState> {
     try {
       final posicion = await _ubicacion.posicionActual();
       if (sesion != _sesion || isClosed) return;
+      final anterior = _ultimaEnviada;
+      final toca =
+          anterior == null ||
+          _desdeEnvio >= esperaMaxima ||
+          distanciaMetros(anterior, posicion) >= distanciaMinima;
+      if (!toca) {
+        _desdeEnvio += intervalo;
+        emit(
+          TransmisionUbicacionState(
+            estado: state.estado,
+            mensaje: state.mensaje,
+            posicion: posicion,
+          ),
+        );
+        return;
+      }
       final result = await _repository.enviarUbicacion(salidaId, posicion);
       if (sesion != _sesion || isClosed) return;
+      if (result.failure == null) {
+        _ultimaEnviada = posicion;
+        _desdeEnvio = intervalo;
+      }
       emit(
         result.failure == null
-            ? const TransmisionUbicacionState(
+            ? TransmisionUbicacionState(
                 estado: EstadoTransmision.compartiendo,
+                posicion: posicion,
               )
             : TransmisionUbicacionState(
                 estado: EstadoTransmision.conError,
                 mensaje: result.failure!.userMessage,
+                posicion: posicion,
               ),
       );
     } catch (_) {
@@ -114,6 +150,8 @@ class TransmisionUbicacionCubit extends Cubit<TransmisionUbicacionState> {
 
   void _apagar() {
     _activa = false;
+    _ultimaEnviada = null;
+    _desdeEnvio = Duration.zero;
     _sesion++;
     _timer?.cancel();
     _timer = null;
