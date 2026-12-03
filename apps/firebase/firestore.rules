@@ -145,9 +145,12 @@ service cloud.firestore {
             'iniciadaEn', 'finalizadaEn', 'llegadaParadaEn', 'ubicacionEn',
             'actualizadoEn'
           ])
-        // La parada solo se reinicia al iniciar; avanzar lo valida registrarLlegada.
+        // paradaActual=0 solo al iniciar el viaje; avanzar lo valida registrarLlegada.
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['paradaActual'])
-          || request.resource.data.paradaActual == 0)
+          || (request.resource.data.paradaActual == 0
+            && resource.data.estado == 'programada'
+            && request.resource.data.estado == 'enCurso'
+            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['iniciadaEn'])))
         && request.resource.data.estado in ['programada', 'enCurso', 'finalizada', 'cancelada']
       ) || cambioDeAsientoPorReserva(salidaId);
 

@@ -98,6 +98,11 @@ test('salidas: el operador registra parada y horas; no cambia el cupo', async ()
   await assertSucceeds(updateDoc(salida, { ubicacionActual: new GeoPoint(18.85, -99.2), ubicacionEn: new Date() }));
   // Avanzar de parada solo lo hace registrarLlegada, que valida el GPS (#115).
   await assertFails(updateDoc(salida, { paradaActual: 2 }));
+  // Tampoco se puede reiniciar a 0 a mitad del viaje (solo al pasar a enCurso).
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'salidas', 's1'), { paradaActual: 2 });
+  });
+  await assertFails(updateDoc(salida, { paradaActual: 0, actualizadoEn: new Date() }));
   await assertFails(setDoc(doc(como(env, UIDS.operador), 'salidas', 's1', 'llegadasManuales', 'x'), { motivo: 'yo' }));
   await assertSucceeds(getDoc(doc(como(env, UIDS.admin), 'salidas', 's1', 'llegadasManuales', 'x')));
 });
