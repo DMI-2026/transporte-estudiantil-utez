@@ -287,6 +287,80 @@ export const FB = {
     await s.fs.updateDoc(s.fs.doc(s.db, "salidas", id), { estado: "cancelada", actualizadoEn: s.fs.serverTimestamp() });
   },
 
+  /**
+   * Escucha en vivo las salidas de hoy (#121). Devuelve la función para dejar
+   * de escuchar.
+   */
+  async escucharSalidasDeHoy(callback) {
+    const s = await iniciar();
+    const { fs, db } = s;
+    const inicio = new Date();
+    inicio.setHours(0, 0, 0, 0);
+    const fin = new Date(inicio.getTime() + 24 * 60 * 60 * 1000);
+    const q = fs.query(
+      fs.collection(db, "salidas"),
+      fs.where("fechaHoraSalida", ">=", fs.Timestamp.fromDate(inicio)),
+      fs.where("fechaHoraSalida", "<", fs.Timestamp.fromDate(fin)),
+    );
+    return fs.onSnapshot(q, (snap) => {
+      callback(snap.docs.map((d) => {
+        const x = d.data();
+        return {
+          id: d.id,
+          estado: x.estado,
+          rutaId: x.rutaId,
+          operadorId: x.operadorId,
+          fecha: x.fechaHoraSalida?.toDate?.() ?? null,
+          iniciadaEn: x.iniciadaEn?.toDate?.() ?? null,
+          finalizadaEn: x.finalizadaEn?.toDate?.() ?? null,
+          ubicacion: x.ubicacionActual ? { lat: x.ubicacionActual.latitude, lng: x.ubicacionActual.longitude } : null,
+          ubicacionEn: x.ubicacionEn?.toDate?.() ?? null,
+          velocidad: x.velocidadKmh ?? null,
+          paradaActual: x.paradaActual ?? 0,
+          total: x.asientosTotales ?? 0,
+          disponibles: x.asientosDisponibles ?? 0,
+          unidad: x.unidad ?? "",
+          alertaActiva: x.alertaActiva ?? null,
+          avisoRetraso: x.avisoRetraso ?? null,
+        };
+      }));
+    });
+  },
+
+  /** Pasajeros y alertas de una salida para el detalle del monitoreo. */
+  async detalleSalida(salidaId) {
+    const s = await iniciar();
+    const { fs, db } = s;
+    const [reservas, alertas] = await Promise.all([
+      fs.getDocs(fs.query(fs.collection(db, "reservas"), fs.where("salidaId", "==", salidaId))),
+      fs.getDocs(fs.query(fs.collection(db, "alertas"), fs.where("salidaId", "==", salidaId))),
+    ]);
+    const nombres = {};
+    await Promise.all(reservas.docs.map(async (d) => {
+      const uid = d.data().estudianteId;
+      const u = await fs.getDoc(fs.doc(db, "usuarios", uid));
+      nombres[uid] = u.data()?.nombreCompleto || u.data()?.email || uid;
+    }));
+    return {
+      pasajeros: reservas.docs.map((d) => ({ nombre: nombres[d.data().estudianteId], estado: d.data().estado })),
+      alertas: alertas.docs.map((d) => ({ id: d.id, tipo: d.data().tipo, estado: d.data().estado, motivo: d.data().motivo || "" })),
+    };
+  },
+
+  /** KPIs diarios de los últimos `dias` (colección `kpis`). */
+  async leerKpis(dias) {
+    const s = await iniciar();
+    const { fs, db } = s;
+    const desde = new Date(Date.now() - dias * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const snap = await fs.getDocs(fs.query(fs.collection(db, "kpis"), fs.where("fecha", ">=", desde)));
+    return snap.docs.map((d) => d.data()).sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+  },
+
+  async recalcularKpisDeHoy() {
+    const s = await iniciar();
+    await s.fn.httpsCallable(s.functions, "recalcularKpis")({});
+  },
+
   /** Fórmula de tarifas (`config/tarifas`); null si aún no existe. */
   async leerTarifas() {
     const s = await iniciar();

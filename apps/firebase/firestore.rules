@@ -167,6 +167,12 @@ service cloud.firestore {
       }
     }
 
+    // KPIs diarios (#121): los calcula Cloud Functions.
+    match /kpis/{dia} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // Excesos de velocidad registrados por Cloud Functions (#120).
     match /eventosConduccion/{eventoId} {
       allow read: if isAdmin();
