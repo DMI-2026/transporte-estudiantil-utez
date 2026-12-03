@@ -26,10 +26,10 @@ class TransmisionUbicacionState extends Equatable {
   List<Object?> get props => [estado, mensaje, posicion];
 }
 
-/// Comparte la posición de la combi mientras la salida está en curso y la
-/// app en primer plano. Lee el GPS cada [intervalo] (sin datos), pero solo
-/// envía si se movió [distanciaMinima] o pasó [esperaMaxima] desde el último
-/// envío, para gastar menos datos.
+/// Comparte la posición de la combi mientras la salida está en curso
+/// (también en segundo plano con notificación persistente). Lee el GPS cada
+/// [intervalo], pero solo envía si se movió [distanciaMinima] o pasó
+/// [esperaMaxima] desde el último envío.
 class TransmisionUbicacionCubit extends Cubit<TransmisionUbicacionState> {
   TransmisionUbicacionCubit(
     this._repository,
@@ -63,18 +63,20 @@ class TransmisionUbicacionCubit extends Cubit<TransmisionUbicacionState> {
     if (_activa) return;
     _activa = true;
     final sesion = ++_sesion;
-    final permiso = await _ubicacion.solicitarPermiso();
+    final permiso = await _ubicacion.solicitarPermiso(enSegundoPlano: true);
     if (sesion != _sesion || isClosed) return;
     if (permiso != PermisoUbicacion.concedido) {
       _sinPermiso(permiso);
       return;
     }
+    await _ubicacion.activarRastreoEnSegundoPlano();
+    if (sesion != _sesion || isClosed) return;
     _timer = Timer.periodic(intervalo, (_) => _enviar(sesion));
     await _enviar(sesion);
   }
 
-  void detener() {
-    _apagar();
+  Future<void> detener() async {
+    await _apagar();
     if (!isClosed) emit(const TransmisionUbicacionState());
   }
 
@@ -119,7 +121,7 @@ class TransmisionUbicacionCubit extends Cubit<TransmisionUbicacionState> {
               ),
       );
     } catch (_) {
-      final permiso = await _ubicacion.solicitarPermiso();
+      final permiso = await _ubicacion.solicitarPermiso(enSegundoPlano: true);
       if (sesion != _sesion || isClosed) return;
       if (permiso != PermisoUbicacion.concedido) {
         _sinPermiso(permiso);
@@ -137,29 +139,36 @@ class TransmisionUbicacionCubit extends Cubit<TransmisionUbicacionState> {
   }
 
   void _sinPermiso(PermisoUbicacion permiso) {
-    _apagar();
+    unawaited(_apagar());
+    final mensaje = switch (permiso) {
+      PermisoUbicacion.servicioApagado =>
+        'Activa la ubicación del teléfono y vuelve a intentar.',
+      PermisoUbicacion.denegadoPermanente =>
+        'Activa la ubicación “siempre” en los ajustes del teléfono.',
+      _ =>
+        'Necesitamos ubicación “siempre” para seguir compartiendo con la app minimizada.',
+    };
     emit(
       TransmisionUbicacionState(
         estado: EstadoTransmision.sinPermiso,
-        mensaje: permiso == PermisoUbicacion.servicioApagado
-            ? 'Activa la ubicación del teléfono y vuelve a intentar.'
-            : 'Concede el permiso de ubicación en los ajustes del teléfono.',
+        mensaje: mensaje,
       ),
     );
   }
 
-  void _apagar() {
+  Future<void> _apagar() async {
     _activa = false;
     _ultimaEnviada = null;
     _desdeEnvio = Duration.zero;
     _sesion++;
     _timer?.cancel();
     _timer = null;
+    await _ubicacion.desactivarRastreoEnSegundoPlano();
   }
 
   @override
-  Future<void> close() {
-    _apagar();
+  Future<void> close() async {
+    await _apagar();
     return super.close();
   }
 }

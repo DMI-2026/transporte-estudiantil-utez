@@ -6,8 +6,10 @@ import '../../../../core/widgets/app_alert.dart';
 import '../../../../core/widgets/app_button.dart';
 import 'transmision_ubicacion_cubit.dart';
 
-/// Aviso del estado de la transmisión. La inicia al mostrarse (solo se
-/// muestra con la salida en curso) y la pausa si la app pasa a segundo plano.
+/// Aviso del estado de la transmisión GPS del operador.
+///
+/// La inicia al mostrarse (solo con salida en curso) y **no** la detiene al
+/// minimizar la app: el rastreo sigue en segundo plano (#31).
 class TransmisionUbicacionView extends StatefulWidget {
   const TransmisionUbicacionView({super.key});
 
@@ -19,27 +21,52 @@ class TransmisionUbicacionView extends StatefulWidget {
 class _TransmisionUbicacionViewState extends State<TransmisionUbicacionView>
     with AutomaticKeepAliveClientMixin {
   late final TransmisionUbicacionCubit _cubit;
-  late final AppLifecycleListener _ciclo;
+  var _explicacionMostrada = false;
 
   @override
   void initState() {
     super.initState();
-    _cubit = context.read<TransmisionUbicacionCubit>()..iniciar();
-    _ciclo = AppLifecycleListener(
-      onHide: _cubit.detener,
-      onShow: _cubit.iniciar,
-    );
+    _cubit = context.read<TransmisionUbicacionCubit>();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _iniciarConAviso());
   }
 
-  /// Sigue escuchando el ciclo de vida aunque salga de la vista al desplazar.
+  Future<void> _iniciarConAviso() async {
+    if (!mounted || _explicacionMostrada) return;
+    _explicacionMostrada = true;
+    final seguir = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Ubicación durante el viaje'),
+        content: const Text(
+          'Para que estudiantes y administración vean la combi en el mapa '
+          'aunque minimices la app, necesitamos el permiso de ubicación '
+          '“siempre” mientras el recorrido esté en curso. '
+          'Verás una notificación persistente; se apaga al finalizar el viaje.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Ahora no'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Continuar'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (seguir == true) {
+      await _cubit.iniciar();
+    } else {
+      // Deja el estado sin permiso para que pueda reintentar.
+      await _cubit.detener();
+    }
+  }
+
   @override
   bool get wantKeepAlive => true;
-
-  @override
-  void dispose() {
-    _ciclo.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +76,8 @@ class _TransmisionUbicacionViewState extends State<TransmisionUbicacionView>
         EstadoTransmision.compartiendo => const AppAlert(
           tone: AppAlertTone.success,
           title: 'Compartiendo ubicación',
-          message: 'Mantén esta pantalla abierta durante el recorrido.',
+          message:
+              'Sigue activa en segundo plano (notificación persistente).',
         ),
         EstadoTransmision.detenida => const AppAlert(
           title: 'Preparando ubicación…',
@@ -72,7 +100,10 @@ class _TransmisionUbicacionViewState extends State<TransmisionUbicacionView>
               label: 'Reintentar ubicación',
               variant: AppButtonVariant.secondary,
               expand: true,
-              onPressed: _cubit.iniciar,
+              onPressed: () {
+                _explicacionMostrada = false;
+                _iniciarConAviso();
+              },
             ),
           ],
         ),
