@@ -10,6 +10,7 @@ export * from "./api/llegada";
 export * from "./api/alertas";
 export * from "./api/compartir";
 export * from "./api/panico";
+export * from "./api/kpis";
 export * from "./api/pase";
 export * from "./api/eta";
 export * from "./api/notificaciones";

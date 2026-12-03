@@ -351,6 +351,15 @@ test('eventosConduccion: solo los lee el admin', async () => {
   await assertFails(setDoc(doc(como(env, UIDS.operador), 'eventosConduccion', 'e2'), { tipo: 'exceso' }));
 });
 
+test('kpis: solo los lee el admin y nadie los escribe desde la app', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'kpis', '2026-12-03'), { fecha: '2026-12-03' });
+  });
+  await assertSucceeds(getDoc(doc(como(env, UIDS.admin), 'kpis', '2026-12-03')));
+  await assertFails(getDoc(doc(como(env, UIDS.operador), 'kpis', '2026-12-03')));
+  await assertFails(setDoc(doc(como(env, UIDS.admin), 'kpis', '2026-12-04'), { fecha: 'x' }));
+});
+
 // --- tarifas ---------------------------------------------------------------
 
 test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y con valores válidos', async () => {
