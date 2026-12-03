@@ -16,6 +16,7 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 | `config` | `tarifas` | Fórmula de tarifas; solo el admin escribe |
 | `alertas` | auto | Pánico, desvíos, detenciones y posibles accidentes; las crea Cloud Functions |
 | `eventosConduccion` | auto | Excesos de velocidad (más de 80 km/h, o `config/seguridad.limiteVelocidadKmh`, por 30 s); solo los lee el admin |
+| `casos` | auto | Soporte: `{ creadoPor, tipo, asunto, estado, salidaId?, ultimoMensaje, creadoEn, actualizadoEn }` con subcolección `mensajes` `{ autor, texto, creadoEn }` |
 | `kpis` | `AAAA-MM-DD` | KPIs del día (salidas, puntualidad, ocupación, no presentados, ingresos, incidentes); los calcula `calcularKpis` cada noche o `recalcularKpis`; solo los lee el admin |
 | `viajesCompartidos` | token aleatorio | Enlace público de un viaje en curso: `{ salidaId, creadoPor, activo, creadoEn }`; solo Cloud Functions |
 
@@ -35,7 +36,7 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 |-------|------|--------|
 | `email` | string | |
 | `nombreCompleto` | string | opcional al registro |
-| `rol` | string | `estudiante` \| `operador` \| `administrador` |
+| `rol` | string | `estudiante` \| `operador` \| `administrador` \| `soporte` (lo crea el admin con `crearCuentaSoporte`; usa el panel web: responde casos y cancela salidas, no verifica cuentas ni ve pagos) |
 | `estadoVerificacion` | string | `pendiente` \| `aprobada` \| `rechazada` |
 | `creadoEn` | timestamp | |
 | `actualizadoEn` | timestamp | opcional |
@@ -181,6 +182,10 @@ Las leen el admin y el operador de la salida; nadie las escribe desde la app. Al
 ### Viaje compartido
 
 `compartirViaje` (operador de la salida o estudiante con reserva `reservada`/`abordada`, salida `enCurso`) crea el token y devuelve el enlace a `verViaje?t=…`. Esa página pública muestra mapa (OpenStreetMap), ruta, unidad, nombre de pila del operador y siguiente parada, y se actualiza cada 15 s. No muestra datos de otros pasajeros. Deja de mostrar la ubicación al finalizar la salida o con `dejarDeCompartir`.
+
+### Soporte
+
+`tipo`: `ayuda` \| `reporteUnidad` \| `reporteOperador` \| `unidadDescompuesta`. `estado`: `abierto` \| `enAtencion` \| `cerrado` (solo lo cambian soporte o admin). Cada quien lee sus casos; soporte y admin leen y responden todos. Un caso de unidad descompuesta pone `avisoRetraso` en la salida y avisa a los pasajeros (`onCasoCreado`); cada mensaje avisa a la otra parte (`onMensajeCaso`).
 
 ## Índices compuestos
 
