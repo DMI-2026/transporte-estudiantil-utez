@@ -7,6 +7,7 @@ const estado = {
   errorLogin: "",
   procesando: false,
   credencial: { uid: "", estado: "", urls: [] },
+  expediente: { uid: "", estado: "", docs: [] },
   menu: false,
   campana: false,
   aviso: "",
@@ -255,17 +256,55 @@ function bloqueCredencial(item) {
   return c.urls.map((url) => `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="credencial" src="${esc(url)}" alt="Credencial de ${esc(item.nombre)}"></a>`).join("");
 }
 
+const DOCUMENTOS = [
+  ["licencia", "Licencia de conducir", true],
+  ["ine", "INE", true],
+  ["selfie", "Foto de frente", true],
+  ["psicometrico", "Examen psicométrico", true],
+  ["medico", "Examen médico", false],
+  ["antecedentes", "Antecedentes no penales", false],
+  ["domicilio", "Comprobante de domicilio", false],
+];
+const ESTADO_DOC = { enRevision: "En revisión", aprobado: "Aprobado", rechazado: "Rechazado" };
+
+function expedienteCompleto() {
+  const aprobados = new Set(estado.expediente.docs.filter((d) => d.estado === "aprobado").map((d) => d.tipo));
+  return DOCUMENTOS.filter(([, , obligatorio]) => obligatorio).every(([tipo]) => aprobados.has(tipo));
+}
+
+function bloqueExpediente(item) {
+  const e = estado.expediente;
+  if (e.uid !== item.uid || e.estado === "cargando" || !e.estado) return `<p class="nota">Cargando expediente…</p>`;
+  if (e.estado === "error") return `<p class="error">No se pudo cargar el expediente. Revisa tu conexión y los permisos.</p>`;
+  return DOCUMENTOS.map(([tipo, nombre, obligatorio]) => {
+    const d = e.docs.find((x) => x.tipo === tipo);
+    const titulo = `<strong>${esc(nombre)}</strong>${obligatorio ? "" : " <span class='nota'>(opcional)</span>"}`;
+    if (!d) return `<div class="doc-expediente"><p>${titulo} · <span class="nota">Sin subir</span></p></div>`;
+    const vence = d.vence ? ` · Vence ${esc(d.vence.toLocaleDateString("es-MX"))}` : "";
+    const motivo = d.estado === "rechazado" && d.motivo ? `<p class="nota">Motivo · ${esc(d.motivo)}</p>` : "";
+    const imagen = d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener"><img class="credencial" src="${esc(d.url)}" alt="${esc(nombre)} de ${esc(item.nombre)}"></a>` : `<p class="nota">No se pudo abrir la imagen.</p>`;
+    const acciones = d.estado === "enRevision"
+      ? `<div class="grupo-campo"><label for="motivo-${tipo}">Motivo si se rechaza</label><input id="motivo-${tipo}" placeholder="Ej. foto ilegible"></div>
+         <button class="boton" data-accion="doc-aprobar" data-tipo="${tipo}" ${estado.procesando ? "disabled" : ""}>Aprobar documento</button>
+         <button class="boton-rojo" style="margin-top:8px" data-accion="doc-rechazar" data-tipo="${tipo}" ${estado.procesando ? "disabled" : ""}>Rechazar documento</button>`
+      : "";
+    return `<div class="doc-expediente" style="margin-bottom:16px"><p>${titulo} · ${punto(ESTADO_DOC[d.estado] || d.estado)}${vence}</p>${motivo}${imagen}${acciones}</div>`;
+  }).join("");
+}
+
 function paginaDetalleVerificacion(id) {
   const item = estado.verificaciones.find((v) => v.id === id);
   if (!item) return shell("Verificaciones", "/verificaciones", `<p>No está la solicitud ${esc(id)}.</p>`);
   const pendiente = item.estado === "Pendiente";
+  const esOperador = item.rol === "Operador";
+  const puedeAprobar = pendiente && !estado.procesando && (!esOperador || expedienteCompleto());
   const cuerpo = `
     <p class="sub"><a href="#/verificaciones">Verificaciones</a> / ${esc(item.nombre)} · Recibida el ${esc(item.recibida)}.</p>
     ${encabezado(`Solicitud ${esc(item.folio ?? item.id)}`, "")}
     <div class="dos">
       <section class="tarjeta">
-        <div class="bloque-titulo"><strong>Credencial</strong><span>${esc(item.documento)}</span></div>
-        ${bloqueCredencial(item)}
+        <div class="bloque-titulo"><strong>${esOperador ? "Expediente" : "Credencial"}</strong><span>${esc(item.documento)}</span></div>
+        ${esOperador ? bloqueExpediente(item) : bloqueCredencial(item)}
         <div class="aviso">Acceso restringido. La documentación solo se utiliza para revisar la elegibilidad del solicitante.</div>
       </section>
       <aside class="lateral">
@@ -287,7 +326,8 @@ function paginaDetalleVerificacion(id) {
             </select>
             <p class="nota">Se requiere únicamente al rechazar.</p>
           </div>
-          <button class="boton boton-ancho" data-accion="aprobar" data-id="${esc(item.id)}" ${pendiente && !estado.procesando ? "" : "disabled"}>Aprobar verificación</button>
+          ${esOperador && pendiente && !expedienteCompleto() ? `<p class="nota">Para aprobar al operador, primero aprueba licencia, INE, foto de frente y psicométrico.</p>` : ""}
+          <button class="boton boton-ancho" data-accion="aprobar" data-id="${esc(item.id)}" ${puedeAprobar ? "" : "disabled"}>Aprobar verificación</button>
           <button class="boton-rojo" style="margin-top:8px" data-accion="rechazar" data-id="${esc(item.id)}" ${pendiente && !estado.procesando ? "" : "disabled"}>Rechazar solicitud</button>
         </section>
       </aside>
@@ -885,6 +925,21 @@ function repintarSinPerder() {
   pintar();
 }
 
+async function cargarExpediente() {
+  const { partes } = parseRuta();
+  if (!estado.sesion || partes[0] !== "verificaciones" || !partes[1]) return;
+  const uid = decodeURIComponent(partes[1]);
+  const item = estado.verificaciones.find((v) => v.uid === uid);
+  if (!item || item.rol !== "Operador") return;
+  estado.expediente = { uid, estado: "cargando", docs: [] };
+  try {
+    estado.expediente = { uid, estado: "listo", docs: await FB.listarExpediente(uid) };
+  } catch {
+    estado.expediente = { uid, estado: "error", docs: [] };
+  }
+  pintar();
+}
+
 async function cargarCredencial() {
   const { partes } = parseRuta();
   if (!estado.sesion || partes[0] !== "verificaciones" || !partes[1]) return;
@@ -937,6 +992,24 @@ function manejar(accion, datos) {
   if (accion === "tab-ver") {
     estado.filtros.verificaciones.tab = datos.tab;
     pintar();
+    return;
+  }
+  if (accion === "doc-aprobar" || accion === "doc-rechazar") {
+    const e = estado.expediente;
+    const aprobar = accion === "doc-aprobar";
+    const motivo = aprobar ? "" : (document.getElementById(`motivo-${datos.tipo}`)?.value || "").trim();
+    if (!aprobar && !motivo) {
+      estado.aviso = "Escribe el motivo para rechazar el documento.";
+      pintar();
+      return;
+    }
+    if (estado.procesando || !e.uid) return;
+    estado.procesando = true;
+    pintar();
+    FB.decidirDocumento(e.uid, datos.tipo, aprobar, motivo)
+      .then(() => { estado.aviso = aprobar ? "Documento aprobado." : "Documento rechazado."; })
+      .catch(() => { estado.aviso = "No se pudo guardar la decisión."; })
+      .finally(() => { estado.procesando = false; cargarExpediente(); });
     return;
   }
   if (accion === "aprobar" || accion === "rechazar") {
@@ -1231,6 +1304,7 @@ window.addEventListener("hashchange", () => {
     cargarTarifas().then(pintar);
   }
   cargarCredencial();
+  cargarExpediente();
 });
 
 if (!location.hash) location.hash = "#/";
@@ -1266,5 +1340,6 @@ FB.disponible().then((hay) => {
     }
     pintar();
     cargarCredencial();
+    cargarExpediente();
   });
 });
