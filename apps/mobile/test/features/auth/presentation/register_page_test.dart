@@ -22,6 +22,7 @@ void main() {
     required String nombre,
     required String correo,
     required String contrasena,
+    bool aceptarTerminos = true,
   }) async {
     await tester.enterText(find.byKey(const Key('campo-nombre')), nombre);
     await tester.enterText(find.byKey(const Key('campo-correo')), correo);
@@ -29,7 +30,29 @@ void main() {
       find.byKey(const Key('campo-contrasena')),
       contrasena,
     );
+    if (aceptarTerminos) {
+      await tester.tap(find.byKey(const Key('casilla-terminos')));
+      await tester.pump();
+    }
   }
+
+  testWidgets('sin aceptar los términos no registra', (tester) async {
+    final repo = FakeAuthRepository();
+    await montar(tester, repo);
+
+    await llenar(
+      tester,
+      nombre: 'Ana',
+      correo: 'ana@utez.edu.mx',
+      contrasena: 'secret12',
+      aceptarTerminos: false,
+    );
+    await pulsarRegistro(tester);
+    await tester.pump();
+
+    expect(repo.signUpCalls, 0);
+    expect(find.textContaining('Acepta los términos'), findsOneWidget);
+  });
 
   testWidgets('registra estudiante con correo institucional', (tester) async {
     final repo = FakeAuthRepository();

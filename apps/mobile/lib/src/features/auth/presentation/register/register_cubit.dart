@@ -17,11 +17,16 @@ class RegisterCubit extends Cubit<RegisterState> {
     required String password,
     required String displayName,
     required UserRole role,
+    required bool aceptoTerminos,
   }) async {
     final nameError = RegistrationValidator.nameError(displayName);
     final emailError = RegistrationValidator.emailError(email, role);
     final passwordError = RegistrationValidator.passwordError(password);
-    final firstError = nameError ?? emailError ?? passwordError;
+    final terminosError = aceptoTerminos
+        ? null
+        : 'Acepta los términos y condiciones y el aviso de privacidad para crear tu cuenta.';
+    final firstError =
+        nameError ?? emailError ?? passwordError ?? terminosError;
     if (firstError != null) {
       emit(RegisterState.failure(firstError));
       return;
