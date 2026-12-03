@@ -116,6 +116,14 @@ class FakeOperatorRepository implements OperatorRepository {
 
   final motivosManuales = <String?>[];
   final alertasJustificadas = <(String, String)>[];
+  final bienestarConfirmado = <String>[];
+
+  @override
+  Future<OperatorResult<bool>> confirmarBienestar(String salidaId) async {
+    if (actionFailure != null) return _err(actionFailure!);
+    bienestarConfirmado.add(salidaId);
+    return _ok(true);
+  }
 
   @override
   Future<OperatorResult<bool>> justificarAlerta(

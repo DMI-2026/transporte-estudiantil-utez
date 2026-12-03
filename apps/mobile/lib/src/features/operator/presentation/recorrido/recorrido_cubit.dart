@@ -51,6 +51,17 @@ class RecorridoCubit extends Cubit<RecorridoState> {
     emit(RecorridoState(salida: UiData(result.value!), error: state.error));
   }
 
+  Future<void> confirmarBienestar() async {
+    final actual = state.salida;
+    if (actual is! UiData<SalidaOperador>) return;
+    final result = await _repository.confirmarBienestar(salidaId);
+    if (result.failure != null) {
+      emit(RecorridoState(salida: actual, error: result.failure!.userMessage));
+      return;
+    }
+    await recargar();
+  }
+
   Future<void> justificarAlerta(String motivo) async {
     final actual = state.salida;
     if (actual is! UiData<SalidaOperador>) return;

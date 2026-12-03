@@ -133,6 +133,42 @@ class _Contenido extends StatelessWidget {
             ),
           ),
         if (enCurso) RecargaPeriodica(onTick: cubit.recargar),
+        if (enCurso && salida.verificarBienestar) ...[
+          const SizedBox(height: AppSpacing.md),
+          const AppAlert(
+            tone: AppAlertTone.danger,
+            title: '¿Todo bien?',
+            message:
+                'Detectamos una parada brusca. Si no respondes en un minuto, se avisa al administrador.',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AppButton(
+            label: 'Estoy bien',
+            expand: true,
+            onPressed: cubit.confirmarBienestar,
+          ),
+        ],
+        if (enCurso)
+          Builder(
+            builder: (context) {
+              final velocidad = context.select(
+                (TransmisionUbicacionCubit c) => c.state.posicion?.velocidadKmh,
+              );
+              if (velocidad == null ||
+                  velocidad <= SalidaOperador.limiteVelocidadKmh) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: AppAlert(
+                  tone: AppAlertTone.warning,
+                  title: 'Reduce la velocidad',
+                  message:
+                      'Vas a ${velocidad.round()} km/h; el límite es ${SalidaOperador.limiteVelocidadKmh.round()} km/h.',
+                ),
+              );
+            },
+          ),
         if (salida.alerta case final AlertaSalida alerta) ...[
           const SizedBox(height: AppSpacing.md),
           AppAlert(

@@ -69,7 +69,11 @@ class SalidaOperador extends Equatable {
     this.llegadaParadaEn,
     this.toleranciaMinutos = toleranciaPredeterminada,
     this.alerta,
+    this.verificarBienestar = false,
   });
+
+  /// Límite con el que la app avisa al operador; el servidor usa el suyo.
+  static const limiteVelocidadKmh = 80.0;
 
   /// Minutos que el autobús espera en cada parada si la ruta no define otros.
   static const toleranciaPredeterminada = 3;
@@ -96,6 +100,9 @@ class SalidaOperador extends Equatable {
 
   /// Alerta abierta; el administrador ya fue avisado.
   final AlertaSalida? alerta;
+
+  /// El servidor detectó una parada brusca y pregunta "¿Todo bien?".
+  final bool verificarBienestar;
 
   /// Radio alrededor de la parada dentro del cual se puede marcar llegada.
   static const radioLlegadaMetros = 100.0;
@@ -161,6 +168,7 @@ class SalidaOperador extends Equatable {
     llegadaParadaEn: llegadaParadaEn ?? this.llegadaParadaEn,
     toleranciaMinutos: toleranciaMinutos,
     alerta: alerta,
+    verificarBienestar: verificarBienestar,
   );
 
   @override
@@ -171,5 +179,6 @@ class SalidaOperador extends Equatable {
     indiceParadaActual,
     llegadaParadaEn,
     alerta,
+    verificarBienestar,
   ];
 }

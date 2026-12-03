@@ -93,6 +93,7 @@ abstract final class SalidaOperadorMapper {
       toleranciaMinutos: tolerancia is num && tolerancia > 0
           ? tolerancia.toInt()
           : SalidaOperador.toleranciaPredeterminada,
+      verificarBienestar: data['verificacionBienestar'] is Map,
       alerta: switch (alerta) {
         {'id': final String id, 'tipo': final String tipo} => AlertaSalida(
           id: id,

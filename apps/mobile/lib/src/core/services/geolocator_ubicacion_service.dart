@@ -29,6 +29,11 @@ class GeolocatorUbicacionService implements UbicacionService {
         timeLimit: Duration(seconds: 8),
       ),
     );
-    return Coordenada(latitud: posicion.latitude, longitud: posicion.longitude);
+    return Coordenada(
+      latitud: posicion.latitude,
+      longitud: posicion.longitude,
+      // El GPS da m/s; negativo significa que no la conoce.
+      velocidadKmh: posicion.speed >= 0 ? posicion.speed * 3.6 : null,
+    );
   }
 }

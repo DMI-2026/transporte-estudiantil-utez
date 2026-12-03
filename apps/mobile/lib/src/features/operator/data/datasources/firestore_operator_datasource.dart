@@ -116,6 +116,10 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
       llegadas.justificarAlerta(alertaId, motivo);
 
   @override
+  Future<void> confirmarBienestar(String salidaId) =>
+      llegadas.confirmarBienestar(salidaId);
+
+  @override
   Future<SalidaOperador> marcarLlegada(String id, {String? motivoManual}) =>
       _proteger(() async {
         final salida = await fetchSalida(id);
@@ -150,6 +154,7 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
           cambios: (_) => {
             'ubicacionActual': GeoPoint(posicion.latitud, posicion.longitud),
             'ubicacionEn': FieldValue.serverTimestamp(),
+            'velocidadKmh': ?posicion.velocidadKmh,
           },
         ),
       );
