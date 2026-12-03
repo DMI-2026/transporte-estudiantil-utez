@@ -18,15 +18,30 @@ void main() {
     gps = FakeUbicacionService();
   });
 
-  testWidgets('envía al iniciar y al menos cada 15 s', (tester) async {
+  testWidgets('quieto envía al iniciar y luego cada 30 s', (tester) async {
     final cubit = crear();
     cubit.iniciar();
     await tester.pump();
     expect(repo.ubicaciones, hasLength(1));
     expect(cubit.state.estado, EstadoTransmision.compartiendo);
+    expect(cubit.state.posicion, gps.posicion);
 
-    await tester.pump(const Duration(seconds: 15));
-    expect(repo.ubicaciones.length, greaterThanOrEqualTo(2));
+    await tester.pump(const Duration(seconds: 20));
+    expect(repo.ubicaciones, hasLength(1));
+    await tester.pump(const Duration(seconds: 10));
+    expect(repo.ubicaciones, hasLength(2));
+    await cubit.close();
+  });
+
+  testWidgets('en movimiento envía en cuanto avanza 30 m', (tester) async {
+    final cubit = crear();
+    cubit.iniciar();
+    await tester.pump();
+    // ~55 m al norte.
+    gps.posicion = const Coordenada(latitud: 18.8505, longitud: -99.2);
+    await tester.pump(const Duration(seconds: 10));
+    expect(repo.ubicaciones, hasLength(2));
+    expect(cubit.state.posicion, gps.posicion);
     await cubit.close();
   });
 
@@ -92,7 +107,7 @@ void main() {
     expect(cubit.state.mensaje, const NetworkFailure().userMessage);
 
     repo.actionFailure = null;
-    await tester.pump(const Duration(seconds: 15));
+    await tester.pump(const Duration(seconds: 10));
     expect(cubit.state.estado, EstadoTransmision.compartiendo);
     await cubit.close();
   });

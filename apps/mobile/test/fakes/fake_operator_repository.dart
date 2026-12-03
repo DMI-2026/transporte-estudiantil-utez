@@ -114,9 +114,15 @@ class FakeOperatorRepository implements OperatorRepository {
     );
   }
 
+  final motivosManuales = <String?>[];
+
   @override
-  Future<OperatorResult<SalidaOperador>> marcarLlegada(String id) async {
+  Future<OperatorResult<SalidaOperador>> marcarLlegada(
+    String id, {
+    String? motivoManual,
+  }) async {
     if (actionFailure != null) return _err(actionFailure!);
+    motivosManuales.add(motivoManual);
     return _ok(
       _cambiar(
         id,

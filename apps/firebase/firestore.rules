@@ -142,12 +142,25 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly([
             'estado', 'ubicacionActual', 'paradaActual',
-            'iniciadaEn', 'finalizadaEn', 'llegadaParadaEn', 'actualizadoEn'
+            'iniciadaEn', 'finalizadaEn', 'llegadaParadaEn', 'ubicacionEn',
+            'actualizadoEn'
           ])
+        // paradaActual=0 solo al iniciar el viaje; avanzar lo valida registrarLlegada.
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['paradaActual'])
+          || (request.resource.data.paradaActual == 0
+            && resource.data.estado == 'programada'
+            && request.resource.data.estado == 'enCurso'
+            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['iniciadaEn'])))
         && request.resource.data.estado in ['programada', 'enCurso', 'finalizada', 'cancelada']
       ) || cambioDeAsientoPorReserva(salidaId);
 
       // Documento secreto: salidas/{salidaId}/privado/qr (escritura solo Admin SDK / Functions)
+      // Llegadas sin GPS con su motivo (#115); las escribe registrarLlegada.
+      match /llegadasManuales/{llegadaId} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+
       match /privado/{docId} {
         allow read: if isAdmin() || (isOperador() && salidaAsignadaAOperador(salidaId));
         allow write: if false;

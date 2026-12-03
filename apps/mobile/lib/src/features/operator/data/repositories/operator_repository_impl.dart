@@ -29,8 +29,10 @@ class OperatorRepositoryImpl implements OperatorRepository {
       _guard(() => source.iniciarRecorrido(id));
 
   @override
-  Future<OperatorResult<SalidaOperador>> marcarLlegada(String id) =>
-      _guard(() => source.marcarLlegada(id));
+  Future<OperatorResult<SalidaOperador>> marcarLlegada(
+    String id, {
+    String? motivoManual,
+  }) => _guard(() => source.marcarLlegada(id, motivoManual: motivoManual));
 
   @override
   Future<OperatorResult<SalidaOperador>> finalizarRecorrido(String id) =>

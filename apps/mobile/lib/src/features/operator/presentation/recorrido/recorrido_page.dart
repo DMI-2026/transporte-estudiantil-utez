@@ -141,21 +141,48 @@ class _Contenido extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           EsperaEnParada(
             salida: salida,
-            builder: (context, restante) => AppButton(
-              label: siguiente == null
-                  ? 'Llegaste a ${salida.destino}'
-                  : state.marcando
-                  ? 'Registrando…'
-                  : restante > Duration.zero
-                  ? 'Esperando pasajeros · ${_minutos(restante)}'
-                  : 'Marcar llegada a ${siguiente.nombre}',
-              icon: Icons.place_outlined,
-              loading: state.marcando,
-              expand: true,
-              onPressed: siguiente == null || restante > Duration.zero
-                  ? null
-                  : cubit.marcarLlegada,
-            ),
+            builder: (context, restante) {
+              final posicion = context.select(
+                (TransmisionUbicacionCubit c) => c.state.posicion,
+              );
+              final enParada = salida.puedeMarcarLlegada(posicion);
+              final distancia = salida.distanciaASiguiente(posicion);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppButton(
+                    label: siguiente == null
+                        ? 'Llegaste a ${salida.destino}'
+                        : state.marcando
+                        ? 'Registrando…'
+                        : restante > Duration.zero
+                        ? 'Esperando pasajeros · ${_minutos(restante)}'
+                        : enParada
+                        ? 'Marcar llegada a ${siguiente.nombre}'
+                        : distancia == null
+                        ? 'Esperando señal GPS…'
+                        : 'A ${distancia.round()} m de ${siguiente.nombre}',
+                    icon: Icons.place_outlined,
+                    loading: state.marcando,
+                    expand: true,
+                    onPressed:
+                        siguiente == null ||
+                            restante > Duration.zero ||
+                            !enParada
+                        ? null
+                        : cubit.marcarLlegada,
+                  ),
+                  if (siguiente != null &&
+                      restante == Duration.zero &&
+                      !enParada &&
+                      !state.marcando)
+                    TextButton(
+                      onPressed: () => _llegadaManual(context, cubit),
+                      child: const Text('Marcar llegada sin GPS'),
+                    ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: AppSpacing.md),
           AppButton(
@@ -222,4 +249,58 @@ class _EsperaEnParadaState extends State<EsperaEnParada> {
   @override
   Widget build(BuildContext context) =>
       widget.builder(context, widget.salida.esperaRestante(DateTime.now()));
+}
+
+/// Llegada sin GPS: pide el motivo; queda registrada para el administrador.
+Future<void> _llegadaManual(BuildContext context, RecorridoCubit cubit) async {
+  final motivo = await showDialog<String>(
+    context: context,
+    builder: (context) => const _MotivoLlegadaDialog(),
+  );
+  if (motivo != null && motivo.trim().isNotEmpty) {
+    await cubit.marcarLlegada(motivoManual: motivo.trim());
+  }
+}
+
+class _MotivoLlegadaDialog extends StatefulWidget {
+  const _MotivoLlegadaDialog();
+
+  @override
+  State<_MotivoLlegadaDialog> createState() => _MotivoLlegadaDialogState();
+}
+
+class _MotivoLlegadaDialogState extends State<_MotivoLlegadaDialog> {
+  final _motivo = TextEditingController();
+
+  @override
+  void dispose() {
+    _motivo.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Llegada sin GPS'),
+      content: TextField(
+        controller: _motivo,
+        autofocus: true,
+        maxLength: 120,
+        decoration: const InputDecoration(
+          labelText: 'Motivo',
+          hintText: 'Ej. el GPS no da señal en esta zona',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _motivo.text),
+          child: const Text('Registrar llegada'),
+        ),
+      ],
+    );
+  }
 }

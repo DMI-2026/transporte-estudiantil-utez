@@ -12,6 +12,7 @@ import '../../domain/entities/pasajero.dart';
 import '../../domain/entities/perfil_operador.dart';
 import '../../domain/entities/salida_operador.dart';
 import '../models/salida_operador_mapper.dart';
+import 'llegada_gateway.dart';
 import 'operator_datasource.dart';
 import 'pasajeros_gateway.dart';
 import 'validador_qr_gateway.dart';
@@ -24,9 +25,11 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
     required this.currentUid,
     required this.validador,
     required this.pasajeros,
+    required this.llegadas,
   });
 
   final PasajerosGateway pasajeros;
+  final LlegadaGateway llegadas;
 
   final ValidadorQrGateway validador;
 
@@ -109,22 +112,15 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   });
 
   @override
-  Future<SalidaOperador> marcarLlegada(String id) => _proteger(() async {
-    final salida = await fetchSalida(id);
-    if (salida.enUltimaParada) {
-      throw const GenericFailure('Ya llegaste a la última parada.');
-    }
-    await _cambiar(
-      id,
-      desde: 'enCurso',
-      error: 'Primero inicia el recorrido.',
-      cambios: (_) => {
-        'paradaActual': salida.indiceParadaActual + 1,
-        'llegadaParadaEn': FieldValue.serverTimestamp(),
-      },
-    );
-    return fetchSalida(id);
-  });
+  Future<SalidaOperador> marcarLlegada(String id, {String? motivoManual}) =>
+      _proteger(() async {
+        final salida = await fetchSalida(id);
+        if (salida.enUltimaParada) {
+          throw const GenericFailure('Ya llegaste a la última parada.');
+        }
+        await llegadas.registrar(id, motivoManual: motivoManual);
+        return fetchSalida(id);
+      });
 
   @override
   Future<SalidaOperador> finalizarRecorrido(String id) => _proteger(() async {
@@ -149,6 +145,7 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
           error: 'Este recorrido no está en curso.',
           cambios: (_) => {
             'ubicacionActual': GeoPoint(posicion.latitud, posicion.longitud),
+            'ubicacionEn': FieldValue.serverTimestamp(),
           },
         ),
       );

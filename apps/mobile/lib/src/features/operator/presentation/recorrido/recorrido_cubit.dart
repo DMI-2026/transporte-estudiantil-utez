@@ -42,11 +42,14 @@ class RecorridoCubit extends Cubit<RecorridoState> {
     emit(RecorridoState(salida: UiData(result.value!)));
   }
 
-  Future<void> marcarLlegada() async {
+  Future<void> marcarLlegada({String? motivoManual}) async {
     final actual = state.salida;
     if (actual is! UiData<SalidaOperador> || state.marcando) return;
     emit(RecorridoState(salida: actual, marcando: true));
-    final result = await _repository.marcarLlegada(salidaId);
+    final result = await _repository.marcarLlegada(
+      salidaId,
+      motivoManual: motivoManual,
+    );
     if (result.failure != null) {
       emit(RecorridoState(salida: actual, error: result.failure!.userMessage));
       return;

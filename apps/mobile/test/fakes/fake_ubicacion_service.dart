@@ -6,6 +6,7 @@ class FakeUbicacionService implements UbicacionService {
   PermisoUbicacion permiso;
   bool falla = false;
   int lecturas = 0;
+  Coordenada posicion = const Coordenada(latitud: 18.85, longitud: -99.2);
 
   @override
   Future<PermisoUbicacion> solicitarPermiso() async => permiso;
@@ -14,6 +15,6 @@ class FakeUbicacionService implements UbicacionService {
   Future<Coordenada> posicionActual() async {
     lecturas++;
     if (falla) throw Exception('sin señal');
-    return const Coordenada(latitud: 18.85, longitud: -99.2);
+    return posicion;
   }
 }

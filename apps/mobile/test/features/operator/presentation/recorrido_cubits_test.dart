@@ -24,6 +24,16 @@ void main() {
     expect(s.paradaActual.nombre, 'Las Palmas');
   });
 
+  test('la llegada manual manda su motivo', () async {
+    final repo = FakeOperatorRepository(salidas: [enCurso]);
+    final cubit = RecorridoCubit(repo, 'SAL-001');
+    await cubit.load();
+
+    await cubit.marcarLlegada(motivoManual: 'Sin señal GPS');
+
+    expect(repo.motivosManuales, ['Sin señal GPS']);
+  });
+
   test('si falla la llegada conserva la parada y muestra el error', () async {
     final repo = FakeOperatorRepository(salidas: [enCurso]);
     final cubit = RecorridoCubit(repo, 'SAL-001');

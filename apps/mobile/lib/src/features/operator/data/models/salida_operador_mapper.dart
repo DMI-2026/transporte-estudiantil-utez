@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../../core/services/ubicacion_service.dart';
 import '../../../../core/utils/formatos.dart';
 import '../../domain/entities/salida_operador.dart';
 
@@ -33,17 +34,29 @@ abstract final class SalidaOperadorMapper {
     };
     if (fecha == null || cupo is! num || estado == null) return null;
 
-    final nombres = [
-      for (final p in paradas) ?_texto(p['nombre']),
+    final validas = [
+      for (final p in paradas)
+        if (_texto(p['nombre']) case final String nombre)
+          (
+            nombre: nombre,
+            ubicacion: switch (p['ubicacion']) {
+              final GeoPoint g => Coordenada(
+                latitud: g.latitude,
+                longitud: g.longitude,
+              ),
+              _ => null,
+            },
+          ),
     ];
-    if (nombres.isEmpty) nombres.add('Parada');
+    if (validas.isEmpty) validas.add((nombre: 'Parada', ubicacion: null));
     final recorrido = [
-      for (var i = 0; i < nombres.length; i++)
+      for (var i = 0; i < validas.length; i++)
         ParadaRecorrido(
-          nombre: nombres[i],
+          nombre: validas[i].nombre,
           hora: Formatos.hora(
             fecha.add(Duration(minutes: i * _minutosEntreParadas)),
           ),
+          ubicacion: validas[i].ubicacion,
         ),
     ];
 

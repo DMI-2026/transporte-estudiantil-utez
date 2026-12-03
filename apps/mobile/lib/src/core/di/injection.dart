@@ -20,6 +20,7 @@ import '../../features/incidents/data/datasources/demo_incidents_datasource.dart
 import '../../features/operator/data/datasources/demo_operator_datasource.dart';
 import '../../features/operator/data/datasources/firestore_operator_datasource.dart';
 import '../../features/operator/data/datasources/ganancias_gateway.dart';
+import '../../features/operator/data/datasources/llegada_gateway.dart';
 import '../../features/operator/data/datasources/pasajeros_gateway.dart';
 import '../../features/operator/data/datasources/qr_salida_gateway.dart';
 import '../../features/operator/data/datasources/validador_qr_gateway.dart';
@@ -183,6 +184,7 @@ void _configureOperador() {
         currentUid: () => FirebaseAuth.instance.currentUser?.uid,
         validador: CallableValidadorQrGateway(FirebaseFunctions.instance),
         pasajeros: CallablePasajerosGateway(FirebaseFunctions.instance),
+        llegadas: CallableLlegadaGateway(FirebaseFunctions.instance),
       ),
     );
   });

@@ -94,8 +94,9 @@ El admin revisa cada documento en el panel web. `aprobarUsuario` rechaza aprobar
 | `estado` | string | `programada` \| `enCurso` \| `finalizada` \| `cancelada` |
 | `asientosTotales` | number |
 | `asientosDisponibles` | number |
-| `ubicacionActual` | geopoint | operador durante `enCurso` |
-| `paradaActual` | number | índice de la parada en curso; lo escribe el operador |
+| `ubicacionActual` | geopoint | operador durante `enCurso`; se envía si avanzó 30 m o pasaron 30 s |
+| `ubicacionEn` | timestamp | hora de la última ubicación |
+| `paradaActual` | number | índice de la parada en curso; el operador solo lo pone en 0 al iniciar; avanzar lo hace `registrarLlegada` si el GPS está a menos de 150 m de la parada (o con motivo manual, guardado en `llegadasManuales`) |
 | `iniciadaEn`, `finalizadaEn` | timestamp | los escribe el operador al iniciar y finalizar |
 | `llegadaParadaEn` | timestamp | llegada a la parada actual; el botón de seguir espera la tolerancia |
 | `actualizadoEn` | timestamp |
