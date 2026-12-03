@@ -21,6 +21,22 @@ service firebase.storage {
         && request.resource.contentType.matches('image/.*');
     }
 
+    function esOperador() {
+      return isSignedIn()
+        && firestore.exists(/databases/(default)/documents/usuarios/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/usuarios/$(request.auth.uid)).data.rol == 'operador';
+    }
+
+    // Expediente del operador (#113): licencia, INE, selfie, psicométrico…
+    match /expedientes/{userId}/{tipo}/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if isSignedIn()
+        && request.auth.uid == userId
+        && esOperador()
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
     match /documentacion/publico/{fileName} {
       allow read: if isSignedIn();
       allow write: if false;

@@ -209,6 +209,52 @@ test('salidas: el estudiante descuenta un asiento solo al crear su reserva y lo 
   await assertFails(updateDoc(salida, { estado: 'cancelada' }));
 });
 
+// --- expediente del operador ------------------------------------------------
+
+test('expediente: el operador sube sus documentos en revisión; no se aprueba a sí mismo', async () => {
+  const opNuevo = 'op-nuevo';
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'usuarios', opNuevo), {
+      email: 'op@correo.com',
+      rol: 'operador',
+      estadoVerificacion: 'pendiente',
+      creadoEn: new Date(),
+    });
+  });
+  const db = como(env, opNuevo);
+  const licencia = doc(db, 'usuarios', opNuevo, 'expediente', 'licencia');
+  const subido = {
+    archivo: `expedientes/${opNuevo}/licencia/frente.jpg`,
+    estado: 'enRevision',
+    vence: new Date('2028-05-01'),
+    subidoEn: new Date(),
+  };
+
+  await assertSucceeds(setDoc(licencia, subido));
+  await assertSucceeds(getDoc(licencia));
+  await assertFails(setDoc(licencia, { ...subido, estado: 'aprobado' }));
+  await assertFails(setDoc(licencia, { ...subido, motivo: 'yo mismo' }));
+  await assertFails(setDoc(doc(db, 'usuarios', opNuevo, 'expediente', 'cualquiera'), subido));
+  await assertFails(setDoc(doc(db, 'usuarios', opNuevo, 'expediente', 'ine'), { ...subido, archivo: 'expedientes/otro/ine/a.jpg' }));
+
+  // Otro usuario no lee ni escribe; el admin lee y decide.
+  await assertFails(getDoc(doc(como(env, UIDS.estudiante), 'usuarios', opNuevo, 'expediente', 'licencia')));
+  await assertFails(setDoc(doc(como(env, UIDS.estudiante), 'usuarios', opNuevo, 'expediente', 'ine'), subido));
+  const comoAdmin = doc(como(env, UIDS.admin), 'usuarios', opNuevo, 'expediente', 'licencia');
+  await assertSucceeds(getDoc(comoAdmin));
+  await assertSucceeds(updateDoc(comoAdmin, { estado: 'aprobado' }));
+
+  // Aprobado ya no lo cambia el operador.
+  await assertFails(setDoc(licencia, subido));
+  // Un estudiante no tiene expediente.
+  await assertFails(
+    setDoc(doc(como(env, UIDS.estudiante), 'usuarios', UIDS.estudiante, 'expediente', 'licencia'), {
+      ...subido,
+      archivo: `expedientes/${UIDS.estudiante}/licencia/a.jpg`,
+    }),
+  );
+});
+
 // --- tarifas ---------------------------------------------------------------
 
 test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y con valores válidos', async () => {
