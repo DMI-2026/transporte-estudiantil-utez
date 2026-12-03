@@ -223,6 +223,7 @@ export const FB = {
         estado: d.data().estado,
         total: d.data().asientosTotales ?? 0,
         disponibles: d.data().asientosDisponibles ?? 0,
+        unidadId: d.data().unidadId ?? "",
       })),
       operadores: us.docs.map((d) => ({
         uid: d.id,
@@ -258,11 +259,12 @@ export const FB = {
   },
 
   /** Crea una salida o edita una programada, ajustando los asientos disponibles. */
-  async guardarSalida({ id, rutaId, operadorId, fecha, total }) {
+  async guardarSalida({ id, rutaId, operadorId, fecha, total, unidadId, unidad }) {
     const s = await iniciar();
     const { fs, db } = s;
     const ahora = fs.serverTimestamp();
     const campos = { rutaId, operadorId, fechaHoraSalida: fs.Timestamp.fromDate(fecha), asientosTotales: total };
+    if (unidadId) Object.assign(campos, { unidadId, unidad });
     if (!id) {
       await fs.setDoc(fs.doc(fs.collection(db, "salidas")), {
         ...campos,
@@ -325,6 +327,83 @@ export const FB = {
           avisoRetraso: x.avisoRetraso ?? null,
         };
       }));
+    });
+  },
+
+  /** Unidades (#124). */
+  async listarUnidades() {
+    const s = await iniciar();
+    const snap = await s.fs.getDocs(s.fs.collection(s.db, "unidades"));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.numeroEconomico).localeCompare(String(b.numeroEconomico)));
+  },
+
+  async guardarUnidad({ id, ...datos }) {
+    const s = await iniciar();
+    const { fs, db } = s;
+    const campos = { ...datos, actualizadoEn: fs.serverTimestamp() };
+    if (id) {
+      await fs.updateDoc(fs.doc(db, "unidades", id), campos);
+      return id;
+    }
+    const ref = await fs.addDoc(fs.collection(db, "unidades"), { ...campos, asignable: false, creadoEn: fs.serverTimestamp() });
+    return ref.id;
+  },
+
+  async detalleUnidad(id) {
+    const s = await iniciar();
+    const { fs, db } = s;
+    const [docs, mant] = await Promise.all([
+      fs.getDocs(fs.collection(db, "unidades", id, "documentos")),
+      fs.getDocs(fs.query(fs.collection(db, "unidades", id, "mantenimientos"), fs.orderBy("fecha", "desc"))),
+    ]);
+    const url = async (ruta) => {
+      try {
+        return await s.st.getDownloadURL(s.st.ref(s.storage, ruta));
+      } catch {
+        return "";
+      }
+    };
+    return {
+      documentos: await Promise.all(docs.docs.map(async (d) => ({
+        tipo: d.id,
+        vence: d.data().vence?.toDate?.() ?? null,
+        url: d.data().archivo ? await url(d.data().archivo) : "",
+      }))),
+      mantenimientos: await Promise.all(mant.docs.map(async (d) => ({
+        id: d.id,
+        ...d.data(),
+        fecha: d.data().fecha?.toDate?.() ?? null,
+        evidencias: await Promise.all((d.data().evidencias || []).map(url)),
+      }))),
+    };
+  },
+
+  async subirArchivoUnidad(id, carpeta, archivo) {
+    const s = await iniciar();
+    const ruta = `unidades/${id}/${carpeta}/${Date.now()}-${archivo.name.replace(/[^A-Za-z0-9._-]/g, "_")}`;
+    await s.st.uploadBytes(s.st.ref(s.storage, ruta), archivo, { contentType: archivo.type });
+    return ruta;
+  },
+
+  async guardarDocumentoUnidad(id, tipo, archivo, vence) {
+    const s = await iniciar();
+    const ruta = await this.subirArchivoUnidad(id, "documentos", archivo);
+    await s.fs.setDoc(s.fs.doc(s.db, "unidades", id, "documentos", tipo), {
+      archivo: ruta,
+      vence: s.fs.Timestamp.fromDate(vence),
+      subidoEn: s.fs.serverTimestamp(),
+    });
+  },
+
+  async agregarMantenimiento(id, datos, archivos) {
+    const s = await iniciar();
+    const evidencias = [];
+    for (const a of archivos) evidencias.push(await this.subirArchivoUnidad(id, "mantenimientos", a));
+    await s.fs.addDoc(s.fs.collection(s.db, "unidades", id, "mantenimientos"), {
+      ...datos,
+      fecha: s.fs.Timestamp.fromDate(datos.fecha),
+      evidencias,
+      creadoEn: s.fs.serverTimestamp(),
     });
   },
 

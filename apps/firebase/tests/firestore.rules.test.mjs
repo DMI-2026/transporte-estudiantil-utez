@@ -441,6 +441,35 @@ test('soporte: cada quien ve sus casos; soporte y admin ven y responden todos', 
   await assertFails(getDoc(doc(como(env, 'soporte-1'), 'pagos', 'pago1')));
 });
 
+// --- unidades ---------------------------------------------------------------
+
+test('unidades: solo el admin las edita; una unidad no asignable no se pone en una salida', async () => {
+  const unidad = {
+    placas: 'ABC-123',
+    numeroEconomico: '07',
+    capacidad: 40,
+    estado: 'activa',
+    asignable: true,
+  };
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'unidades', 'u-ok'), unidad);
+    await setDoc(doc(ctx.firestore(), 'unidades', 'u-taller'), { ...unidad, estado: 'enTaller', asignable: false });
+  });
+  const admin = como(env, UIDS.admin);
+  await assertSucceeds(setDoc(doc(admin, 'unidades', 'u-nueva'), unidad));
+  await assertFails(setDoc(doc(como(env, UIDS.operador), 'unidades', 'u-x'), unidad));
+  await assertSucceeds(getDoc(doc(como(env, UIDS.operador), 'unidades', 'u-ok')));
+  // El admin no marca asignable a mano: lo calcula el servidor.
+  await assertFails(updateDoc(doc(admin, 'unidades', 'u-taller'), { asignable: true }));
+
+  await assertSucceeds(setDoc(doc(admin, 'unidades', 'u-ok', 'documentos', 'seguro'), { archivo: 'unidades/u-ok/seguro/a.pdf', vence: new Date() }));
+  await assertSucceeds(setDoc(doc(admin, 'unidades', 'u-ok', 'mantenimientos', 'm1'), { fecha: new Date(), taller: 'Morelos', tipo: 'Afinación' }));
+  await assertFails(getDoc(doc(como(env, UIDS.operador), 'unidades', 'u-ok', 'mantenimientos', 'm1')));
+
+  await assertSucceeds(updateDoc(doc(admin, 'salidas', 's1'), { unidadId: 'u-ok' }));
+  await assertFails(updateDoc(doc(admin, 'salidas', 's1'), { unidadId: 'u-taller' }));
+});
+
 // --- tarifas ---------------------------------------------------------------
 
 test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y con valores válidos', async () => {

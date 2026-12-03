@@ -78,6 +78,18 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/usuarios/$(operadorUid)).data.estadoVerificacion == 'aprobada';
     }
 
+    function unidadAsignable(unidadId) {
+      return exists(/databases/$(database)/documents/unidades/$(unidadId))
+        && get(/databases/$(database)/documents/unidades/$(unidadId)).data.asignable == true;
+    }
+
+    // Si la escritura cambia la unidad, debe estar activa y con documentos vigentes (#124).
+    function unidadValida() {
+      return !('unidadId' in request.resource.data)
+        || ('unidadId' in resource.data && request.resource.data.unidadId == resource.data.unidadId)
+        || unidadAsignable(request.resource.data.unidadId);
+    }
+
     function salidaAsignadaAOperador(salidaId) {
       return exists(/databases/$(database)/documents/salidas/$(salidaId))
         && get(/databases/$(database)/documents/salidas/$(salidaId)).data.operadorId == uid();
@@ -137,10 +149,13 @@ service cloud.firestore {
       allow read: if isSignedIn() && cuentaAprobada();
 
       // Solo se asignan operadores con expediente aprobado (#114).
-      allow create: if isAdmin() && operadorAprobado(request.resource.data.operadorId);
+      allow create: if isAdmin()
+        && operadorAprobado(request.resource.data.operadorId)
+        && (!('unidadId' in request.resource.data) || unidadAsignable(request.resource.data.unidadId));
       allow delete: if isAdmin();
 
       allow update: if (isAdmin()
+        && unidadValida()
         && (request.resource.data.operadorId == resource.data.operadorId
           || operadorAprobado(request.resource.data.operadorId))) || (
         // Soporte solo cancela salidas ya marcadas con aviso (unidad descompuesta).
@@ -189,6 +204,27 @@ service cloud.firestore {
     match /eventosConduccion/{eventoId} {
       allow read: if isAdmin();
       allow write: if false;
+    }
+
+    // Unidades con sus documentos y mantenimientos (#124). `asignable` lo
+    // calcula Cloud Functions (activa y sin documentos vencidos).
+    match /unidades/{unidadId} {
+      allow read: if isSignedIn() && cuentaAprobada();
+      allow create: if isAdmin();
+      allow update: if isAdmin()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['asignable', 'vencimientos']);
+      allow delete: if isAdmin();
+
+      match /documentos/{tipo} {
+        allow read: if isAdmin() || isSoporte();
+        allow write: if isAdmin()
+          && tipo in ['tarjetaCirculacion', 'refrendo', 'seguro', 'verificacion', 'permiso'];
+      }
+
+      match /mantenimientos/{mantenimientoId} {
+        allow read: if isAdmin() || isSoporte();
+        allow write: if isAdmin();
+      }
     }
 
     // Casos de soporte con su chat (#122).
