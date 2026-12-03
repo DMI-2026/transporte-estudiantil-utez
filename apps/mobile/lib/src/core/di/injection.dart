@@ -51,6 +51,7 @@ import '../firebase/firebase_bootstrap.dart';
 import '../router/app_router.dart';
 import '../services/camara_service.dart';
 import '../services/compartir_viaje_service.dart';
+import '../services/panico_service.dart';
 import '../services/geolocator_ubicacion_service.dart';
 import '../services/image_picker_camara_service.dart';
 import '../services/ubicacion_service.dart';
@@ -194,6 +195,10 @@ void _configureOperador() {
 Future<void> _configureAuth() async {
   getIt.registerLazySingleton<CamaraService>(ImagePickerCamaraService.new);
   getIt.registerLazySingleton<Compartidor>(() => const SharePlusCompartidor());
+  getIt.registerLazySingleton<PanicoService>(() {
+    if (!FirebaseBootstrap.isReady) return const DemoPanicoService();
+    return CallablePanicoService(FirebaseFunctions.instance);
+  });
   getIt.registerLazySingleton<CompartirViajeService>(() {
     if (!FirebaseBootstrap.isReady) return const DemoCompartirViajeService();
     return CallableCompartirViajeService(FirebaseFunctions.instance);

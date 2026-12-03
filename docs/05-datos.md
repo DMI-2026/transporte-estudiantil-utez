@@ -163,11 +163,11 @@ Precio = `redondear(base + km × costoKm)`; km = línea recta de la parada a la 
 
 | Campo | Tipo | Notas |
 |-------|------|--------|
-| `tipo` | string | `desvio` (más de 2 min a más de 300 m del trazo; 600 m si la ruta no tiene `polyline` y se mide contra la línea entre paradas) \| `detenido` (más de 10 min quieto a más de 100 m de toda parada) |
+| `tipo` | string | `panico` (botón de pánico, prioridad máxima; guarda quién lo activó, su teléfono y contacto de emergencia) \| `desvio` (más de 2 min a más de 300 m del trazo; 600 m si la ruta no tiene `polyline` y se mide contra la línea entre paradas) \| `detenido` (más de 10 min quieto a más de 100 m de toda parada) |
 | `salidaId`, `rutaId`, `operadorId` | string | |
 | `ubicacion` | geopoint | donde se detectó |
 | `estado` | string | `abierta` \| `justificada` (operador) \| `cerrada` (admin) |
-| `motivo`, `atendidaPor`, `atendidaEn` | | al atenderla con `justificarAlerta` |
+| `motivo`, `atendidaPor`, `atendidaEn` | | al atenderla con `justificarAlerta`; quien activó el pánico puede cerrarlo como falsa alarma |
 
 Las leen el admin y el operador de la salida; nadie las escribe desde la app. Al crearse se avisa por push al admin y a los pasajeros a bordo.
 

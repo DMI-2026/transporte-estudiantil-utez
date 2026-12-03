@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_alert.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/compartir_viaje_button.dart';
+import '../../../../core/widgets/panico_button.dart';
 import '../../../../core/widgets/app_status_chip.dart';
 import '../../../../core/widgets/operator_bottom_nav.dart';
 import '../../../../core/widgets/ui_state.dart';
@@ -213,6 +214,8 @@ class _Contenido extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           CompartirViajeButton(salidaId: salida.id),
+          const SizedBox(height: AppSpacing.sm),
+          PanicoButton(salidaId: salida.id),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
             label: 'Mostrar QR de abordaje',

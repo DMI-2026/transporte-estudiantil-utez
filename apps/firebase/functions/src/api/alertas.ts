@@ -17,7 +17,7 @@ export const justificarAlerta = onCall<{ alertaId?: string; motivo?: string }>(a
   await db.runTransaction(async (tx) => {
     const alerta = (await tx.get(alertaRef)).data();
     if (!alerta) throw new HttpsError("not-found", "Alerta no encontrada");
-    if (alerta.operadorId !== uid && rol !== "administrador") {
+    if (alerta.operadorId !== uid && alerta.activadaPor !== uid && rol !== "administrador") {
       throw new HttpsError("permission-denied", "No es tu alerta");
     }
     if (alerta.estado !== "abierta") throw new HttpsError("failed-precondition", "La alerta ya se atendió.");
