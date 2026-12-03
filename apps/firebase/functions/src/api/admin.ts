@@ -3,6 +3,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue, Query } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+import { documentosSinAprobar, estadoLicencia } from "../utils/expediente";
 
 const db = getFirestore();
 const auth = getAuth();
@@ -29,6 +31,18 @@ export const aprobarUsuario = onCall<{ uid: string }>(
     const userData = userSnap.data()!;
     if (userData.estadoVerificacion === "aprobada") {
       throw new HttpsError("already-exists", "Usuario ya aprobado");
+    }
+
+    // Un operador solo se aprueba con su expediente obligatorio aprobado (#114).
+    if (userData.rol === "operador") {
+      const expediente = await db.collection("usuarios").doc(uid).collection("expediente").get();
+      const faltan = documentosSinAprobar(expediente.docs.map((d) => ({ id: d.id, estado: d.data().estado })));
+      if (faltan.length > 0) {
+        throw new HttpsError(
+          "failed-precondition",
+          `Faltan documentos por aprobar: ${faltan.join(", ")}`,
+        );
+      }
     }
 
     // Actualizar Firestore + Custom Claims
@@ -109,3 +123,41 @@ export const listarPendientesVerificacion = onCall<{ limite?: number; cursor?: s
     return { usuarios, nextCursor };
   }
 );
+/**
+ * Cada día revisa la licencia de los operadores aprobados: si venció, la
+ * cuenta vuelve a revisión y la licencia queda rechazada para que suba una
+ * nueva. Las que vencen en 30 días se registran para avisar (#91).
+ */
+export const revisarLicencias = onSchedule("every day 06:00", async () => {
+  const ahora = new Date();
+  const operadores = await db
+    .collection("usuarios")
+    .where("rol", "==", "operador")
+    .where("estadoVerificacion", "==", "aprobada")
+    .get();
+
+  for (const op of operadores.docs) {
+    const licenciaRef = op.ref.collection("expediente").doc("licencia");
+    const licencia = (await licenciaRef.get()).data();
+    const vence = licencia?.vence?.toDate?.() as Date | undefined;
+    const estado = estadoLicencia(vence, ahora);
+    if (estado === "porVencer") {
+      logger.info("Licencia por vencer", { uid: op.id, vence });
+      continue;
+    }
+    if (estado !== "vencida") continue;
+    const batch = db.batch();
+    batch.update(op.ref, {
+      estadoVerificacion: "pendiente",
+      actualizadoEn: FieldValue.serverTimestamp(),
+    });
+    batch.set(
+      licenciaRef,
+      { estado: "rechazado", motivo: "Licencia vencida. Sube la vigente." },
+      { merge: true },
+    );
+    await batch.commit();
+    await auth.setCustomUserClaims(op.id, { rol: "operador", verificado: false });
+    logger.info("Operador suspendido por licencia vencida", { uid: op.id });
+  }
+});

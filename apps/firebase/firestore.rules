@@ -66,6 +66,12 @@ service cloud.firestore {
         );
     }
 
+    function operadorAprobado(operadorUid) {
+      return exists(/databases/$(database)/documents/usuarios/$(operadorUid))
+        && get(/databases/$(database)/documents/usuarios/$(operadorUid)).data.rol == 'operador'
+        && get(/databases/$(database)/documents/usuarios/$(operadorUid)).data.estadoVerificacion == 'aprobada';
+    }
+
     function salidaAsignadaAOperador(salidaId) {
       return exists(/databases/$(database)/documents/salidas/$(salidaId))
         && get(/databases/$(database)/documents/salidas/$(salidaId)).data.operadorId == uid();
@@ -124,9 +130,13 @@ service cloud.firestore {
     match /salidas/{salidaId} {
       allow read: if isSignedIn() && cuentaAprobada();
 
-      allow create, delete: if isAdmin();
+      // Solo se asignan operadores con expediente aprobado (#114).
+      allow create: if isAdmin() && operadorAprobado(request.resource.data.operadorId);
+      allow delete: if isAdmin();
 
-      allow update: if isAdmin() || (
+      allow update: if (isAdmin()
+        && (request.resource.data.operadorId == resource.data.operadorId
+          || operadorAprobado(request.resource.data.operadorId))) || (
         isOperador()
         && resource.data.operadorId == uid()
         && request.resource.data.diff(resource.data).affectedKeys()

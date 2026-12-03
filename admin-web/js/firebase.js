@@ -66,7 +66,7 @@ function aVerificacion(uid, d) {
     folio: uid.slice(0, 6).toUpperCase(),
     nombre: d.nombreCompleto || d.email,
     rol: operador ? "Operador" : "Estudiante",
-    documento: "Credencial",
+    documento: operador ? "Expediente" : "Credencial",
     recibida: fecha ? fecha.toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—",
     estado: estadoTexto,
     matricula: d.matricula || "—",
@@ -140,6 +140,38 @@ export const FB = {
     const s = await iniciar();
     const lista = await s.st.listAll(s.st.ref(s.storage, `credenciales/${uid}`));
     return Promise.all(lista.items.map((item) => s.st.getDownloadURL(item)));
+  },
+
+  /** Documentos del expediente de un operador, con la URL de cada foto. */
+  async listarExpediente(uid) {
+    const s = await iniciar();
+    const snap = await s.fs.getDocs(s.fs.collection(s.db, "usuarios", uid, "expediente"));
+    return Promise.all(snap.docs.map(async (d) => {
+      const data = d.data();
+      let url = "";
+      try {
+        if (data.archivo) url = await s.st.getDownloadURL(s.st.ref(s.storage, data.archivo));
+      } catch {
+        url = "";
+      }
+      return {
+        tipo: d.id,
+        estado: data.estado || "enRevision",
+        motivo: data.motivo || "",
+        vence: data.vence?.toDate ? data.vence.toDate() : null,
+        url,
+      };
+    }));
+  },
+
+  /** Aprueba o rechaza un documento del expediente. */
+  async decidirDocumento(uid, tipo, aprobar, motivo) {
+    const s = await iniciar();
+    await s.fs.updateDoc(s.fs.doc(s.db, "usuarios", uid, "expediente", tipo), {
+      estado: aprobar ? "aprobado" : "rechazado",
+      motivo: aprobar ? s.fs.deleteField() : motivo,
+      revisadoEn: s.fs.serverTimestamp(),
+    });
   },
 
   async decidir(uid, aprobar, motivo) {

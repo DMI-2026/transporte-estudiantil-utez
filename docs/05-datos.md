@@ -59,6 +59,8 @@ El cliente no puede cambiar `rol`, `estadoVerificacion`, `email` ni `creadoEn` d
 
 Un documento `aprobado` ya no lo cambia el operador. Lo leen él y el administrador.
 
+El admin revisa cada documento en el panel web. `aprobarUsuario` rechaza aprobar a un operador mientras falte algún obligatorio por aprobar. `revisarLicencias` corre a diario: con la licencia vencida, la cuenta vuelve a `pendiente` y la licencia queda `rechazado` para que suba la vigente.
+
 ### `rutas`
 
 | Campo | Tipo |
@@ -84,7 +86,7 @@ Un documento `aprobado` ya no lo cambia el operador. Lo leen él y el administra
 | Campo | Tipo |
 |-------|------|
 | `rutaId` | string |
-| `operadorId` | string (uid) |
+| `operadorId` | string (uid) | solo un operador con `estadoVerificacion = aprobada` (reglas) |
 | `fechaHoraSalida` | timestamp |
 | `estado` | string | `programada` \| `enCurso` \| `finalizada` \| `cancelada` |
 | `asientosTotales` | number |
