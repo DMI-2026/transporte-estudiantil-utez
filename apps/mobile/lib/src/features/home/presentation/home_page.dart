@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
+import '../../../core/services/recordatorio_salida_scheduler.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/student_bottom_nav.dart';
@@ -21,18 +22,28 @@ class HomePage extends StatelessWidget {
     this.user,
     this.onSignOut,
     this.reservations,
+    this.recordatorio,
   });
 
   /// Solo para tests: si se pasan, la página no depende de [AuthSessionCubit].
   final AppUser? user;
   final VoidCallback? onSignOut;
   final ReservationsRepository? reservations;
+  final RecordatorioSalidaScheduler? recordatorio;
 
   @override
   Widget build(BuildContext context) {
     final repo = reservations ?? context.read<ReservationsRepository>();
+    RecordatorioSalidaScheduler? avisos = recordatorio;
+    if (avisos == null) {
+      try {
+        avisos = context.read<RecordatorioSalidaScheduler>();
+      } on Object {
+        avisos = null;
+      }
+    }
     return BlocProvider(
-      create: (_) => HomeCubit(repo)..load(),
+      create: (_) => HomeCubit(repo, recordatorio: avisos)..load(),
       child: _HomeView(user: user, onSignOut: onSignOut),
     );
   }

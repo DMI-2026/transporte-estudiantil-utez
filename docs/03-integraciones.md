@@ -44,7 +44,7 @@ Compatibilidad verificada: Flutter SDK `>=3.13.3`; las dependencias de `apps/mob
 | google_maps_flutter | ^2.19.0 | Hecho (infra; UI en trip) |
 | geolocator, permission_handler | publicados | Hecho (infra de ubicación) |
 | image_picker | ^1.2.4 | Hecho (evidencia); mobile_scanner pendiente |
-| flutter_local_notifications | — | Pendiente |
+| flutter_local_notifications | ^23.0.4 | Hecho (recordatorio local #90) |
 | connectivity_plus | — | Pendiente (modo sin conexión) |
 | cloud_functions (cliente) | — | Pendiente (funciones callable) |
 
@@ -80,7 +80,7 @@ Un servicio por capacidad, con interfaz para poder sustituirlo por un fake en pr
 |----------|--------|----------|---------|
 | CamaraService | Hecho | Credencial del estudiante, evidencia de reportes (1280 px / calidad 70) | image_picker |
 | UbicacionService | Hecho | Posición en recorrido del operador; parada cercana pendiente de mapa | geolocator |
-| NotificacionesService | Pendiente | Avisos locales | flutter_local_notifications |
+| NotificacionesService | Hecho | Recordatorio local 15 min (#90) | flutter_local_notifications |
 | QR | Hecho (operador) | Mostrar y escanear código de abordaje | mobile_scanner + qr_flutter |
 | Push | Pendiente | Mensajes de Firebase Cloud Messaging | firebase_messaging |
 
