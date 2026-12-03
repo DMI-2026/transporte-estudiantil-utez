@@ -15,13 +15,11 @@ class SalidasCubit extends Cubit<SalidasState> {
   SalidasCubit(
     this._repository, {
     this._pagos = const DemoPagosGateway(),
-    this.montoPasaje = 20,
     this.abrirCheckout = true,
   }) : super(const SalidasState());
 
   final ReservationsRepository _repository;
   final PagosGateway _pagos;
-  final double montoPasaje;
 
   /// Si es false (pruebas), no abre el navegador de Mercado Pago.
   final bool abrirCheckout;
@@ -88,7 +86,7 @@ class SalidasCubit extends Cubit<SalidasState> {
       try {
         final pago = await _pagos.crearPreferencia(
           reservaId: reserva.folio,
-          monto: montoPasaje,
+          monto: salida.precioDe(parada),
         );
         // El webhook de Functions marca aprobado; el cliente solo abre checkout.
         if (abrirCheckout) {

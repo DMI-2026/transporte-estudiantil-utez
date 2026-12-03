@@ -13,16 +13,26 @@ import '../../../../core/widgets/operator_bottom_nav.dart';
 import '../../../../core/widgets/ui_state_view.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/presentation/session/auth_session_cubit.dart';
+import '../../data/datasources/ganancias_gateway.dart';
 import '../../domain/entities/salida_operador.dart';
 import '../../domain/repositories/operator_repository.dart';
 import '../widgets/operador_widgets.dart';
+import 'ganancias_card.dart';
 import 'operador_salidas_cubit.dart';
 
 /// Pantalla 04 · Mis salidas (pestaña Salidas, ruta `/operador`).
 class OperadorSalidasPage extends StatelessWidget {
-  const OperadorSalidasPage({super.key, this.repository, this.user});
+  const OperadorSalidasPage({
+    super.key,
+    this.repository,
+    this.user,
+    this.ganancias,
+  });
 
   final OperatorRepository? repository;
+
+  /// Si es null se toma del árbol; sin proveedor no se muestra la tarjeta.
+  final GananciasGateway? ganancias;
 
   /// Solo para tests: evita depender de [AuthSessionCubit].
   final AppUser? user;
@@ -32,9 +42,20 @@ class OperadorSalidasPage extends StatelessWidget {
     final repo = repository ?? context.read<OperatorRepository>();
     final sesion = user ?? context.watch<AuthSessionCubit>().state.user;
     final nombre = (sesion?.displayName ?? '').trim().split(' ').first;
-    return BlocProvider(
-      create: (_) => OperadorSalidasCubit(repo)..load(),
-      child: _OperadorSalidasView(nombre: nombre),
+    GananciasGateway? ganancias = this.ganancias;
+    if (ganancias == null) {
+      try {
+        ganancias = context.read<GananciasGateway>();
+      } on ProviderNotFoundException {
+        ganancias = null;
+      }
+    }
+    return RepositoryProvider<GananciasGateway?>.value(
+      value: ganancias,
+      child: BlocProvider(
+        create: (_) => OperadorSalidasCubit(repo)..load(),
+        child: _OperadorSalidasView(nombre: nombre),
+      ),
     );
   }
 }
@@ -101,6 +122,7 @@ class _Contenido extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<OperadorSalidasCubit>();
+    final ganancias = context.read<GananciasGateway?>();
     final theme = Theme.of(context);
     final pendientes = [
       for (final s in salidas)
@@ -119,6 +141,10 @@ class _Contenido extends StatelessWidget {
             style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.muted),
           ),
           const SizedBox(height: AppSpacing.md),
+          if (ganancias != null) ...[
+            GananciasCard(gateway: ganancias),
+            const SizedBox(height: AppSpacing.md),
+          ],
           if (principal == null)
             const AppAlert(
               tone: AppAlertTone.success,

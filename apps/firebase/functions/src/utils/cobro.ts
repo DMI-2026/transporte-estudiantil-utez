@@ -48,3 +48,80 @@ export function decidirPagoAprobado(
 export function limiteParaPagar(ahora: Date): Date {
   return new Date(ahora.getTime() - MINUTOS_PARA_PAGAR * 60 * 1000);
 }
+
+/** Fórmula de `config/tarifas`; igual a `ReglaTarifa` de la app. */
+export interface ReglaTarifa {
+  base: number;
+  costoKm: number;
+  porcentajeOperador: number;
+}
+
+export function reglaDesde(data: Record<string, unknown> | undefined): ReglaTarifa | null {
+  const { base, costoKm, porcentajeOperador } = data ?? {};
+  if (typeof base !== "number" || typeof costoKm !== "number" || typeof porcentajeOperador !== "number") {
+    return null;
+  }
+  if (base < 0 || costoKm < 0 || porcentajeOperador < 0 || porcentajeOperador > 1) return null;
+  return { base, costoKm, porcentajeOperador };
+}
+
+/** Distancia en km entre dos coordenadas (haversine). */
+export function distanciaKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const rad = (g: number) => (g * Math.PI) / 180;
+  const dLat = rad(lat2 - lat1);
+  const dLon = rad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export function precioPorKm(regla: ReglaTarifa, km: number): number {
+  return Math.round(regla.base + km * regla.costoKm);
+}
+
+export function pagoOperador(regla: ReglaTarifa, precio: number): number {
+  return Math.round(precio * regla.porcentajeOperador * 100) / 100;
+}
+
+type Coordenada = { latitude: number; longitude: number };
+
+/**
+ * Tarifa desde la parada [paradaId] hasta la última parada de la ruta
+ * (paradas ordenadas por `orden`); null si falta una ubicación.
+ */
+export function precioDeParada(
+  regla: ReglaTarifa,
+  paradas: { id: string; ubicacion?: Coordenada | null }[],
+  paradaId: string,
+): number | null {
+  const destino = paradas[paradas.length - 1]?.ubicacion;
+  const origen = paradas.find((p) => p.id === paradaId)?.ubicacion;
+  if (!origen || !destino) return null;
+  return precioPorKm(
+    regla,
+    distanciaKm(origen.latitude, origen.longitude, destino.latitude, destino.longitude),
+  );
+}
+
+export interface ResumenCobros {
+  pagos: number;
+  cobrado: number;
+  paraOperadores: number;
+  comision: number;
+}
+
+/** Suma pagos aprobados que confirmaron su reserva. */
+export function resumirCobros(
+  pagos: { monto?: unknown; pagoOperador?: unknown; requiereReembolso?: unknown; estado?: unknown }[],
+): ResumenCobros {
+  const r: ResumenCobros = { pagos: 0, cobrado: 0, paraOperadores: 0, comision: 0 };
+  for (const p of pagos) {
+    if (p.estado !== "aprobado" || p.requiereReembolso === true || typeof p.monto !== "number") continue;
+    const operador = typeof p.pagoOperador === "number" ? p.pagoOperador : 0;
+    r.pagos += 1;
+    r.cobrado += p.monto;
+    r.paraOperadores += operador;
+    r.comision += p.monto - operador;
+  }
+  const centavos = (n: number) => Math.round(n * 100) / 100;
+  return { pagos: r.pagos, cobrado: centavos(r.cobrado), paraOperadores: centavos(r.paraOperadores), comision: centavos(r.comision) };
+}

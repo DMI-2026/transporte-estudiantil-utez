@@ -18,6 +18,7 @@ import '../../features/routes_map/domain/repositories/routes_repository.dart';
 import '../../features/incidents/data/datasources/demo_incidents_datasource.dart';
 import '../../features/operator/data/datasources/demo_operator_datasource.dart';
 import '../../features/operator/data/datasources/firestore_operator_datasource.dart';
+import '../../features/operator/data/datasources/ganancias_gateway.dart';
 import '../../features/operator/data/datasources/pasajeros_gateway.dart';
 import '../../features/operator/data/datasources/qr_salida_gateway.dart';
 import '../../features/operator/data/datasources/validador_qr_gateway.dart';
@@ -159,6 +160,12 @@ void _configureOperador() {
       return const DemoQrSalidaGateway();
     }
     return CallableQrSalidaGateway(FirebaseFunctions.instance);
+  });
+  getIt.registerLazySingleton<GananciasGateway>(() {
+    if (!FirebaseBootstrap.isReady) {
+      return const DemoGananciasGateway();
+    }
+    return CallableGananciasGateway(FirebaseFunctions.instance);
   });
   getIt.registerLazySingleton<UbicacionService>(
     () => const GeolocatorUbicacionService(),

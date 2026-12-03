@@ -255,6 +255,27 @@ export const FB = {
     await s.fs.updateDoc(s.fs.doc(s.db, "salidas", id), { estado: "cancelada", actualizadoEn: s.fs.serverTimestamp() });
   },
 
+  /** Fórmula de tarifas (`config/tarifas`); null si aún no existe. */
+  async leerTarifas() {
+    const s = await iniciar();
+    const snap = await s.fs.getDoc(s.fs.doc(s.db, "config", "tarifas"));
+    return snap.exists() ? snap.data() : null;
+  },
+
+  async guardarTarifas({ base, costoKm, porcentajeOperador }) {
+    const s = await iniciar();
+    await s.fs.setDoc(s.fs.doc(s.db, "config", "tarifas"), {
+      base, costoKm, porcentajeOperador, actualizadoEn: s.fs.serverTimestamp(),
+    });
+  },
+
+  /** Cobrado, pagado a operadores y comisión de los últimos `dias`. */
+  async resumenIngresos(dias) {
+    const s = await iniciar();
+    const llamada = s.fn.httpsCallable(s.functions, "resumenIngresos");
+    return (await llamada({ dias })).data;
+  },
+
   /** Reportes de incidencias (colección `reportes`). */
   async listarReportes() {
     const s = await iniciar();

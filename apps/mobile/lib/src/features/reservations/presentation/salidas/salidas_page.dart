@@ -111,15 +111,20 @@ class _Resumen extends StatelessWidget {
             for (final p in salida.paradas.take(salida.paradas.length - 1))
               DropdownMenuItem(
                 value: p.nombre,
-                child: Text('${p.nombre} · ${p.hora}'),
+                child: Text(
+                  '${p.nombre} · ${p.hora} · '
+                  '${Formatos.dinero(salida.precioDe(p.nombre))}',
+                ),
               ),
           ],
           onChanged: state.reservando ? null : cubit.elegirParada,
         ),
         const SizedBox(height: AppSpacing.md),
         AppInfoRow(
-          label: 'Importe de demostración',
-          value: '${Formatos.dinero(salida.precio)} · No es tarifa oficial',
+          label: 'Tarifa',
+          value: state.parada == null
+              ? 'Elige tu parada para ver el precio'
+              : Formatos.dinero(salida.precioDe(state.parada)),
         ),
         const SizedBox(height: AppSpacing.sm),
         const AppAlert(

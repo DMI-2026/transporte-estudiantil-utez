@@ -13,6 +13,7 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 | `reservas` | `{salidaId}_{uid}` | Cupo por estudiante |
 | `pagos` | auto | Checkout Mercado Pago (MVP) |
 | `reportes` | auto | Incidencias |
+| `config` | `tarifas` | Fórmula de tarifas; solo el admin escribe |
 
 ## Subcolecciones
 
@@ -104,6 +105,7 @@ Creación atómica con decremento de `asientosDisponibles` (app o Function).
 | `estado` | string | `pendiente` \| `aprobado` \| … — **`aprobado` solo Admin SDK** |
 | `proveedor` | string | `mercadoPago` |
 | `externalId` | string | id preferencia MP |
+| `pagoOperador` | number | parte del operador, calculada al crear el pago |
 | `montoPagado` | number | lo reporta Mercado Pago |
 | `requiereReembolso` | bool | pago aprobado que no confirmó la reserva (vencida o monto incompleto) |
 | `creadoEn` | timestamp |
@@ -119,6 +121,17 @@ Creación atómica con decremento de `asientosDisponibles` (app o Function).
 | `estado` | string | `abierto` \| `enRevision` \| `cerrado` |
 | `fotoUrl` | string | Storage |
 | `creadoEn` | timestamp |
+
+### `config/tarifas`
+
+| Campo | Tipo | Notas |
+|-------|------|--------|
+| `base` | number | MXN, ≥ 0 |
+| `costoKm` | number | MXN por km, ≥ 0 |
+| `porcentajeOperador` | number | 0 a 1 |
+| `actualizadoEn` | timestamp | |
+
+Precio = `redondear(base + km × costoKm)`; km = línea recta de la parada a la última parada de la ruta (campo `paradas.ubicacion`). La app lo muestra (`ReglaTarifa`) y Cloud Functions lo cobra (`utils/cobro.ts`). Sin este documento se cobra $20 fijo.
 
 ## Índices compuestos
 

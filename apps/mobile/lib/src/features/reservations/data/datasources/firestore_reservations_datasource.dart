@@ -4,6 +4,7 @@ import '../../../../core/errors/app_failure.dart';
 import '../../../auth/data/datasources/firestore_failures.dart';
 import '../../domain/entities/reserva.dart';
 import '../../domain/entities/salida.dart';
+import '../../domain/entities/regla_tarifa.dart';
 import '../models/reserva_firestore_mapper.dart';
 import 'reservations_datasource.dart';
 
@@ -291,7 +292,27 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
       ruta: ruta,
       paradas: paradasDocs,
       nombreOperador: nombreOperador,
+      regla: await _reglaTarifa(),
     );
+  }
+
+  ReglaTarifa? _regla;
+  DateTime? _reglaLeidaEn;
+
+  /// `config/tarifas`, leída como mucho una vez por minuto.
+  Future<ReglaTarifa?> _reglaTarifa() async {
+    final leida = _reglaLeidaEn;
+    if (leida != null && DateTime.now().difference(leida).inMinutes < 1) {
+      return _regla;
+    }
+    try {
+      final snap = await firestore.collection('config').doc('tarifas').get();
+      _regla = ReglaTarifa.desde(snap.data());
+    } on FirebaseException {
+      _regla = null;
+    }
+    _reglaLeidaEn = DateTime.now();
+    return _regla;
   }
 
   Future<Reserva?> _hidratarReserva(

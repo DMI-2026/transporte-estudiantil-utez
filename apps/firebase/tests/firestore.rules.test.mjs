@@ -209,6 +209,28 @@ test('salidas: el estudiante descuenta un asiento solo al crear su reserva y lo 
   await assertFails(updateDoc(salida, { estado: 'cancelada' }));
 });
 
+// --- tarifas ---------------------------------------------------------------
+
+test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y con valores válidos', async () => {
+  const valida = { base: 10, costoKm: 1.5, porcentajeOperador: 0.7, actualizadoEn: new Date() };
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'config', 'tarifas'), valida);
+  });
+  await assertSucceeds(getDoc(doc(como(env, UIDS.estudiante), 'config', 'tarifas')));
+  await assertSucceeds(getDoc(doc(como(env, UIDS.operador), 'config', 'tarifas')));
+  await assertFails(getDoc(doc(como(env, UIDS.estudiantePendiente), 'config', 'tarifas')));
+  await assertFails(getDoc(doc(anonimo(env), 'config', 'tarifas')));
+
+  await assertFails(setDoc(doc(como(env, UIDS.estudiante), 'config', 'tarifas'), { ...valida, base: 1 }));
+  await assertFails(setDoc(doc(como(env, UIDS.operador), 'config', 'tarifas'), valida));
+  const admin = doc(como(env, UIDS.admin), 'config', 'tarifas');
+  await assertSucceeds(setDoc(admin, { ...valida, base: 12 }));
+  await assertFails(setDoc(admin, { ...valida, porcentajeOperador: 1.5 }));
+  await assertFails(setDoc(admin, { ...valida, costoKm: -1 }));
+  await assertFails(setDoc(admin, { base: 10 }));
+  await assertFails(setDoc(doc(como(env, UIDS.admin), 'config', 'otro'), valida));
+});
+
 // --- pagos ------------------------------------------------------------------
 
 test('pagos: el cliente solo crea en pendiente y nunca actualiza', async () => {

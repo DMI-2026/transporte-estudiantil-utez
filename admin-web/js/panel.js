@@ -20,6 +20,7 @@ const estado = {
   incidenciasCargando: false,
   usuarios: [],
   usuariosCargando: false,
+  tarifas: { cargando: false, regla: null, ingresos: null, dias: 7, error: "" },
   perfil: { ...DATOS.perfil },
   filtros: {
     verificaciones: { texto: "", rol: "todos", tab: "Pendiente" },
@@ -65,6 +66,7 @@ function icono(nombre) {
     cal: `<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>`,
     alerta: `<path d="M12 4 3 19h18L12 4z"/><path d="M12 10v4M12 16.5v.5"/>`,
     user: `<circle cx="12" cy="8" r="3"/><path d="M5 19c1.5-3 3.8-4.5 7-4.5S17.5 16 19 19"/>`,
+    dinero: `<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>`,
     campana: `<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 19a2 2 0 0 0 4 0"/>`,
   };
   return `<svg ${comun}>${trazos[nombre] || ""}</svg>`;
@@ -126,6 +128,7 @@ function shell(titulo, seccion, cuerpo) {
     ["/salidas", "Salidas", "cal"],
     ["/incidencias", "Incidencias", "alerta"],
     ["/usuarios", "Usuarios", "user"],
+    ["/tarifas", "Tarifas", "dinero"],
   ].map(([href, etiqueta, ico]) => `<a class="${seccion === href ? "activa" : ""}" href="#${href}">${icono(ico)} ${etiqueta}</a>`).join("");
 
   const campana = estado.campana
@@ -698,6 +701,60 @@ function paginaPerfil() {
   return shell("Transporte Exclusivo Estudiantil / Perfil", "/perfil", cuerpo);
 }
 
+function dinero(n) {
+  return `$${Number(n || 0).toFixed(2)} MXN`;
+}
+
+function paginaTarifas() {
+  const t = estado.tarifas;
+  if (t.cargando) return shell("Transporte Exclusivo Estudiantil / Tarifas", "/tarifas", "<p class='nota'>Cargando tarifas…</p>");
+  const r = t.regla || { base: 10, costoKm: 1.5, porcentajeOperador: 0.7 };
+  const ejemplo = Math.round(r.base + 10 * r.costoKm);
+  const ing = t.ingresos;
+  const cuerpo = `
+    ${encabezado("Tarifas e ingresos", "Precio = base + km × costo por km, redondeado al peso. Km = distancia en línea recta de la parada a la última parada de la ruta.")}
+    ${t.regla ? "" : `<div class="aviso">Aún no hay fórmula guardada: se cobra un precio fijo de $20. Guarda una para activar las tarifas por distancia.</div>`}
+    <section class="tarjeta">
+      <h2>Fórmula</h2>
+      <form id="form-tarifas" class="grupo-campo">
+        <label for="tar-base">Tarifa base (MXN)</label><input id="tar-base" type="number" min="0" step="0.5" value="${esc(r.base)}" required>
+        <label for="tar-km" style="margin-top:8px">Costo por km (MXN)</label><input id="tar-km" type="number" min="0" step="0.1" value="${esc(r.costoKm)}" required>
+        <label for="tar-op" style="margin-top:8px">Parte para el operador (%)</label><input id="tar-op" type="number" min="0" max="100" step="1" value="${esc(Math.round(r.porcentajeOperador * 100))}" required>
+        ${t.error ? `<p class="error" role="alert">${esc(t.error)}</p>` : ""}
+        <p class="nota" style="margin-top:8px">Ejemplo: una parada a 10 km cuesta ${dinero(ejemplo)}; el operador recibe ${dinero(ejemplo * r.porcentajeOperador)}.</p>
+        <button class="boton" type="submit" style="margin-top:16px" ${estado.procesando ? "disabled" : ""}>Guardar fórmula</button>
+      </form>
+    </section>
+    <div class="herramientas" style="margin-top:16px">
+      <select class="campo" data-filtro="tar-dias">${[7, 30, 90].map((d) => `<option value="${d}" ${t.dias === d ? "selected" : ""}>Últimos ${d} días</option>`).join("")}</select>
+    </div>
+    <section class="metricas" style="grid-template-columns:repeat(4,1fr)">
+      <article class="tarjeta"><div class="etiqueta">Cobrado</div><div class="numero">${ing ? dinero(ing.cobrado) : "—"}</div><p class="nota">${ing ? `${ing.pagos} pagos aprobados` : "Sin datos"}</p></article>
+      <article class="tarjeta"><div class="etiqueta">Para operadores</div><div class="numero">${ing ? dinero(ing.paraOperadores) : "—"}</div></article>
+      <article class="tarjeta"><div class="etiqueta">Comisión</div><div class="numero">${ing ? dinero(ing.comision) : "—"}</div></article>
+      <article class="tarjeta"><div class="etiqueta">Pagos</div><div class="numero">${ing ? ing.pagos : "—"}</div></article>
+    </section>
+    <div class="aviso">Los ingresos salen de los pagos aprobados que confirmaron su reserva; los marcados para reembolso no cuentan. La comisión de Mercado Pago no está descontada.</div>`;
+  return shell("Transporte Exclusivo Estudiantil / Tarifas", "/tarifas", cuerpo);
+}
+
+async function cargarTarifas() {
+  const t = estado.tarifas;
+  t.cargando = true;
+  t.error = "";
+  try {
+    const [regla, ingresos] = await Promise.all([
+      FB.leerTarifas(),
+      FB.resumenIngresos(t.dias).catch(() => null),
+    ]);
+    t.regla = regla;
+    t.ingresos = ingresos;
+  } catch {
+    estado.aviso = "No se pudieron cargar las tarifas.";
+  }
+  t.cargando = false;
+}
+
 function paginaAviso() {
   const cuerpo = `${encabezado("Aviso de privacidad", "Texto de demostración para el panel de administración.")}
     <section class="tarjeta"><p>Los documentos de elegibilidad solo los consulta administración para aprobar o rechazar el acceso. Esta pantalla no guarda archivos ni se conecta a Storage.</p><p>Los nombres, matrículas y pagos que ves son ficticios y editables.</p><a class="boton-linea" href="#/perfil">Volver al perfil</a></section>`;
@@ -728,6 +785,7 @@ function vista() {
   if (path === "/perfil") return paginaPerfil();
   if (path === "/aviso") return paginaAviso();
   if (path === "/ayuda") return paginaAyuda();
+  if (path === "/tarifas") return paginaTarifas();
   return shell("Panel", "/", `<section class="tarjeta"><h1>Página no encontrada</h1><a class="boton" href="#/">Volver al dashboard</a></section>`);
 }
 
@@ -900,6 +958,28 @@ function manejar(accion, datos) {
         location.hash = "#/verificaciones";
       })
       .catch((error) => { estado.aviso = error.message; })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "guardar-tarifas") {
+    const numero = (id) => Number(document.getElementById(id)?.value);
+    const base = numero("tar-base");
+    const costoKm = numero("tar-km");
+    const porcentaje = numero("tar-op");
+    const t = estado.tarifas;
+    if (![base, costoKm, porcentaje].every(Number.isFinite) || base < 0 || costoKm < 0 || porcentaje < 0 || porcentaje > 100) {
+      t.error = "Revisa los valores: no pueden ser negativos y el porcentaje va de 0 a 100.";
+      pintar();
+      return;
+    }
+    if (estado.procesando) return;
+    estado.procesando = true;
+    t.error = "";
+    pintar();
+    const regla = { base, costoKm, porcentajeOperador: porcentaje / 100 };
+    FB.guardarTarifas(regla)
+      .then(() => { t.regla = regla; estado.aviso = "Fórmula guardada."; })
+      .catch(() => { t.error = "No se pudo guardar la fórmula."; })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1110,12 +1190,17 @@ document.getElementById("app").addEventListener("change", (evento) => {
   if (filtro === "inc-tipo") estado.filtros.incidencias.tipo = valor;
   if (filtro === "usr-rol") estado.filtros.usuarios.rol = valor;
   if (filtro === "usr-ver") estado.filtros.usuarios.verificacion = valor;
+  if (filtro === "tar-dias") {
+    estado.tarifas.dias = Number(valor);
+    cargarTarifas().then(pintar);
+  }
   pintar();
 });
 
 document.getElementById("app").addEventListener("submit", (evento) => {
   evento.preventDefault();
   if (evento.target.id === "form-login") manejar("entrar", {});
+  if (evento.target.id === "form-tarifas") manejar("guardar-tarifas", {});
 });
 
 window.addEventListener("hashchange", () => {
@@ -1139,6 +1224,11 @@ window.addEventListener("hashchange", () => {
     estado.usuariosCargando = true;
     pintar();
     cargarUsuarios().then(repintarSinPerder);
+  }
+  if (estado.sesion && path === "/tarifas") {
+    estado.tarifas.cargando = true;
+    pintar();
+    cargarTarifas().then(pintar);
   }
   cargarCredencial();
 });
