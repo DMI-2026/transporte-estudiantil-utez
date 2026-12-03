@@ -365,6 +365,82 @@ test('kpis: solo los lee el admin y nadie los escribe desde la app', async () =>
   await assertFails(setDoc(doc(como(env, UIDS.admin), 'kpis', '2026-12-04'), { fecha: 'x' }));
 });
 
+// --- soporte ----------------------------------------------------------------
+
+test('soporte: cada quien ve sus casos; soporte y admin ven y responden todos', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'usuarios', 'soporte-1'), {
+      email: 's@utez.edu.mx',
+      rol: 'soporte',
+      estadoVerificacion: 'aprobada',
+      creadoEn: new Date(),
+    });
+  });
+  const caso = {
+    creadoPor: UIDS.estudiante,
+    tipo: 'ayuda',
+    asunto: 'No veo mi pase',
+    estado: 'abierto',
+    creadoEn: new Date(),
+  };
+  const ref = (uid, id = 'c1') => doc(como(env, uid), 'casos', id);
+  await assertSucceeds(setDoc(ref(UIDS.estudiante), caso));
+  await assertFails(setDoc(ref(UIDS.estudiante, 'c2'), { ...caso, estado: 'cerrado' }));
+  await assertFails(setDoc(ref(UIDS.operador, 'c3'), caso));
+
+  await assertSucceeds(getDoc(ref(UIDS.estudiante)));
+  await assertSucceeds(getDoc(ref('soporte-1')));
+  await assertSucceeds(getDoc(ref(UIDS.admin)));
+  await assertFails(getDoc(ref(UIDS.operador)));
+
+  const msg = (uid, id) => doc(como(env, uid), 'casos', 'c1', 'mensajes', id);
+  const texto = (uid) => ({ autor: uid, texto: 'Hola', creadoEn: new Date() });
+  await assertSucceeds(setDoc(msg(UIDS.estudiante, 'm1'), texto(UIDS.estudiante)));
+  await assertSucceeds(setDoc(msg('soporte-1', 'm2'), texto('soporte-1')));
+  await assertFails(setDoc(msg(UIDS.operador, 'm3'), texto(UIDS.operador)));
+  await assertFails(setDoc(msg(UIDS.estudiante, 'm4'), texto('soporte-1')));
+  await assertFails(setDoc(msg(UIDS.estudiante, 'm5'), { ...texto(UIDS.estudiante), texto: '' }));
+  await assertSucceeds(getDoc(msg(UIDS.estudiante, 'm2')));
+  await assertFails(getDoc(msg(UIDS.operador, 'm2')));
+
+  // Solo soporte o admin cambian el estado; el autor no se lo cierra.
+  await assertSucceeds(updateDoc(ref('soporte-1'), { estado: 'enAtencion' }));
+  await assertFails(updateDoc(ref(UIDS.estudiante), { estado: 'cerrado' }));
+
+  // unidadDescompuesta solo con salida propia; no con salidaId ajeno.
+  const casoUnidad = {
+    creadoPor: UIDS.operador,
+    tipo: 'unidadDescompuesta',
+    asunto: 'Se descompuso',
+    estado: 'abierto',
+    salidaId: 's1',
+    creadoEn: new Date(),
+  };
+  await assertSucceeds(setDoc(ref(UIDS.operador, 'c-unidad'), casoUnidad));
+  await assertFails(
+    setDoc(ref(UIDS.otroOperador, 'c-ajena'), { ...casoUnidad, creadoPor: UIDS.otroOperador }),
+  );
+  await assertSucceeds(
+    setDoc(ref(UIDS.estudiante, 'c-pasajero'), {
+      ...casoUnidad,
+      creadoPor: UIDS.estudiante,
+      asunto: 'El camión no arranca',
+    }),
+  );
+
+  // Soporte cancela solo salidas con aviso de unidad descompuesta.
+  await assertFails(updateDoc(doc(como(env, 'soporte-1'), 'salidas', 's1'), { estado: 'cancelada' }));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'salidas', 's1'), {
+      avisoRetraso: { texto: 'Unidad descompuesta', casoId: 'c-unidad' },
+    });
+  });
+  await assertSucceeds(updateDoc(doc(como(env, 'soporte-1'), 'salidas', 's1'), { estado: 'cancelada' }));
+  await assertFails(updateDoc(doc(como(env, 'soporte-1'), 'salidas', 's1'), { asientosTotales: 5 }));
+  await assertFails(updateDoc(doc(como(env, 'soporte-1'), 'usuarios', UIDS.estudiante), { estadoVerificacion: 'aprobada' }));
+  await assertFails(getDoc(doc(como(env, 'soporte-1'), 'pagos', 'pago1')));
+});
+
 // --- tarifas ---------------------------------------------------------------
 
 test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y con valores válidos', async () => {

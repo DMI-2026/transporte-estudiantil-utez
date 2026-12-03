@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatos.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -202,6 +204,12 @@ class _Contenido extends StatelessWidget {
                 ),
                 const Divider(height: 1),
               ],
+              ListTile(
+                leading: const Icon(Icons.support_agent_outlined),
+                title: const Text('Ayuda y soporte'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(AppRoutes.soporte),
+              ),
               ListTile(
                 leading: const Icon(Icons.key_outlined, color: AppColors.primary),
                 title: const Text('Cambiar contraseña'),

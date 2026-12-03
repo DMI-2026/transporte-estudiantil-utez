@@ -11,11 +11,29 @@ import '../../features/reservations/presentation/detalle/reserva_confirmada_page
 import '../../features/reservations/presentation/mis_reservas/mis_reservas_page.dart';
 import '../../features/reservations/presentation/salidas/salidas_page.dart';
 import '../../features/trip/presentation/viaje_en_curso_page.dart';
+import '../../features/soporte/domain/entities/caso.dart';
+import '../../features/soporte/presentation/soporte_pages.dart';
 import 'app_routes.dart';
 
 /// Rutas del módulo estudiante. Se agregan a `AppRouter` sin cambiar las
 /// rutas existentes; la redirección por sesión sigue en `app_router.dart`.
 List<RouteBase> studentRoutes() => [
+  GoRoute(
+    path: AppRoutes.soporte,
+    builder: (context, state) => const SoportePage(),
+  ),
+  GoRoute(
+    path: AppRoutes.soporteNuevo,
+    builder: (context, state) => NuevoCasoPage(
+      tipo: TipoCaso.desde(state.uri.queryParameters['tipo']),
+      salidaId: state.uri.queryParameters['salida'],
+    ),
+  ),
+  GoRoute(
+    path: '${AppRoutes.soporteCaso}/:id',
+    builder: (context, state) =>
+        ChatCasoPage(casoId: state.pathParameters['id']!),
+  ),
   GoRoute(
     path: AppRoutes.reservations,
     name: 'reservas',

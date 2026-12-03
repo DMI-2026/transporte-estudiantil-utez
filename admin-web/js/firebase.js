@@ -52,7 +52,8 @@ function perfilDe(uid, datos) {
     iniciales: palabras.slice(0, 2).map((p) => p[0]).join("").toUpperCase(),
     correo: datos.email,
     identificador: uid.slice(0, 8),
-    rol: "Administrador",
+    rol: datos.rol === "soporte" ? "Soporte" : "Administrador",
+    esSoporte: datos.rol === "soporte",
   };
 }
 
@@ -94,8 +95,8 @@ export const FB = {
       try {
         const snap = await s.fs.getDoc(s.fs.doc(s.db, "usuarios", user.uid));
         const datos = snap.exists() ? snap.data() : null;
-        if (datos?.rol !== "administrador") {
-          errorSesion = "Esta cuenta no tiene rol de administrador.";
+        if (datos?.rol !== "administrador" && datos?.rol !== "soporte") {
+          errorSesion = "Esta cuenta no tiene rol de administrador ni de soporte.";
           await s.auth.signOut(s.a);
           return;
         }
@@ -325,6 +326,46 @@ export const FB = {
         };
       }));
     });
+  },
+
+  /** Casos de soporte en vivo (#122), los más recientes primero. */
+  async escucharCasos(callback) {
+    const s = await iniciar();
+    const { fs, db } = s;
+    const q = fs.query(fs.collection(db, "casos"), fs.orderBy("actualizadoEn", "desc"), fs.limit(100));
+    return fs.onSnapshot(q, (snap) => callback(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
+  },
+
+  async escucharMensajes(casoId, callback) {
+    const s = await iniciar();
+    const { fs, db } = s;
+    const q = fs.query(fs.collection(db, "casos", casoId, "mensajes"), fs.orderBy("creadoEn"));
+    return fs.onSnapshot(q, (snap) => callback(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
+  },
+
+  async responderCaso(casoId, texto) {
+    const s = await iniciar();
+    const { fs, db } = s;
+    await fs.addDoc(fs.collection(db, "casos", casoId, "mensajes"), {
+      autor: s.a.currentUser.uid,
+      texto,
+      creadoEn: fs.serverTimestamp(),
+    });
+  },
+
+  async estadoCaso(casoId, estadoNuevo) {
+    const s = await iniciar();
+    await s.fs.updateDoc(s.fs.doc(s.db, "casos", casoId), { estado: estadoNuevo, actualizadoEn: s.fs.serverTimestamp() });
+  },
+
+  /** El admin crea una cuenta de soporte; devuelve el enlace para poner contraseña. */
+  async crearCuentaSoporte(correo, nombre) {
+    const s = await iniciar();
+    try {
+      return (await s.fn.httpsCallable(s.functions, "crearCuentaSoporte")({ correo, nombre })).data;
+    } catch (error) {
+      throw new Error(error?.message || "No se pudo crear la cuenta.");
+    }
   },
 
   /** Pasajeros y alertas de una salida para el detalle del monitoreo. */

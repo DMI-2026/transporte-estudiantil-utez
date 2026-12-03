@@ -29,6 +29,12 @@ service cloud.firestore {
       return hasRole('administrador');
     }
 
+    // Personal de soporte (#122): atiende casos y cancela salidas; no
+    // verifica cuentas ni ve pagos.
+    function isSoporte() {
+      return hasRole('soporte');
+    }
+
     function isOperador() {
       return hasRole('operador');
     }
@@ -137,6 +143,12 @@ service cloud.firestore {
       allow update: if (isAdmin()
         && (request.resource.data.operadorId == resource.data.operadorId
           || operadorAprobado(request.resource.data.operadorId))) || (
+        // Soporte solo cancela salidas ya marcadas con aviso (unidad descompuesta).
+        isSoporte()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'actualizadoEn'])
+        && request.resource.data.estado == 'cancelada'
+        && 'avisoRetraso' in resource.data
+      ) || (
         isOperador()
         && resource.data.operadorId == uid()
         && request.resource.data.diff(resource.data).affectedKeys()
@@ -177,6 +189,51 @@ service cloud.firestore {
     match /eventosConduccion/{eventoId} {
       allow read: if isAdmin();
       allow write: if false;
+    }
+
+    // Casos de soporte con su chat (#122).
+    match /casos/{casoId} {
+      allow read: if isSignedIn()
+        && (resource.data.creadoPor == uid() || isAdmin() || isSoporte());
+      allow create: if isSignedIn()
+        && cuentaAprobada()
+        && (isEstudiante() || isOperador())
+        && request.resource.data.creadoPor == uid()
+        && request.resource.data.estado == 'abierto'
+        && request.resource.data.tipo in ['ayuda', 'reporteUnidad', 'reporteOperador', 'unidadDescompuesta']
+        && request.resource.data.asunto is string
+        && request.resource.data.asunto.size() > 0
+        && request.resource.data.asunto.size() <= 120
+        // unidadDescompuesta exige salida propia (operador asignado o reserva activa).
+        && (request.resource.data.tipo != 'unidadDescompuesta'
+          || (
+            request.resource.data.salidaId is string
+            && exists(/databases/$(database)/documents/salidas/$(request.resource.data.salidaId))
+            && (
+              (isOperador()
+                && get(/databases/$(database)/documents/salidas/$(request.resource.data.salidaId)).data.operadorId == uid())
+              || (isEstudiante()
+                && exists(reservaPropia(request.resource.data.salidaId))
+                && get(reservaPropia(request.resource.data.salidaId)).data.estado in ['reservada', 'abordada'])
+            )
+          ));
+      allow update: if (isAdmin() || isSoporte())
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['creadoPor', 'tipo']);
+      allow delete: if isAdmin();
+
+      match /mensajes/{mensajeId} {
+        allow read: if isSignedIn() && (
+          get(/databases/$(database)/documents/casos/$(casoId)).data.creadoPor == uid()
+          || isAdmin() || isSoporte());
+        allow create: if isSignedIn()
+          && request.resource.data.autor == uid()
+          && request.resource.data.texto is string
+          && request.resource.data.texto.size() > 0
+          && request.resource.data.texto.size() <= 1000
+          && (get(/databases/$(database)/documents/casos/$(casoId)).data.creadoPor == uid()
+            || isAdmin() || isSoporte());
+        allow update, delete: if false;
+      }
     }
 
     // Enlaces de viaje compartido (#117): solo los usa Cloud Functions.
