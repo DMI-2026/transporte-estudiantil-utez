@@ -126,6 +126,19 @@ service cloud.firestore {
       }
     }
 
+    // Fórmula de tarifas (docs/05-datos.md). Solo el admin la edita.
+    match /config/tarifas {
+      allow read: if isSignedIn() && cuentaAprobada();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasAll(['base', 'costoKm', 'porcentajeOperador'])
+        && request.resource.data.keys().hasOnly(['base', 'costoKm', 'porcentajeOperador', 'actualizadoEn'])
+        && request.resource.data.base is number && request.resource.data.base >= 0
+        && request.resource.data.costoKm is number && request.resource.data.costoKm >= 0
+        && request.resource.data.porcentajeOperador is number
+        && request.resource.data.porcentajeOperador >= 0
+        && request.resource.data.porcentajeOperador <= 1;
+    }
+
     match /reservas/{reservaId} {
       allow read: if isSignedIn() && (
         resource.data.estudianteId == uid()
