@@ -6,6 +6,12 @@ abstract final class AppRoutes {
   static const routes = '/rutas';
   static const loading = '/cargando';
   static const terminos = '/terminos';
+
+  // Ayuda y soporte (#122), para estudiante y operador.
+  static const soporte = '/soporte';
+  static const soporteNuevo = '/soporte/nuevo';
+  static const soporteCaso = '/soporte/caso';
+  static String soporteCasoFor(String id) => '$soporteCaso/$id';
   // Rutas por rol (pendientes de implementar features)
   static const operatorDashboard = '/operador';
   static const adminDashboard = '/admin';
