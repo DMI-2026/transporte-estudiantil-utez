@@ -1,7 +1,6 @@
 // Modelos de Pagos alineados a docs/05-datos.md
 export interface PaymentPreferenceRequest {
   reservaId: string;
-  monto: number;
   metodoPago: string;
 }
 

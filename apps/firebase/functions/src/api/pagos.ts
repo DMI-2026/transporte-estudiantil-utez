@@ -1,9 +1,11 @@
 // Endpoints de Pagos - Mercado Pago (schema canónico docs/05-datos.md)
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue, Transaction } from "firebase-admin/firestore";
 import { MercadoPagoService } from "../services/mercadopago";
 import { PaymentPreferenceRequest, PaymentWebhookPayload } from "../models/pagos";
+import { decidirPagoAprobado, limiteParaPagar, montoDeSalida } from "../utils/cobro";
 
 const db = getFirestore();
 const mp = new MercadoPagoService();
@@ -14,7 +16,7 @@ const mp = new MercadoPagoService();
  */
 export const crearPreferenciaPago = onCall<PaymentPreferenceRequest>(
   async (request) => {
-    const { reservaId, monto, metodoPago } = request.data;
+    const { reservaId, metodoPago } = request.data;
     const uid = request.auth?.uid;
 
     if (!uid) {
@@ -29,6 +31,13 @@ export const crearPreferenciaPago = onCall<PaymentPreferenceRequest>(
     if (reserva.estudianteId !== uid) {
       throw new HttpsError("permission-denied", "No autorizado para esta reserva");
     }
+    if (reserva.estado !== "pendientePago") {
+      throw new HttpsError("failed-precondition", "Esta reserva no tiene un pago pendiente");
+    }
+
+    // El monto lo decide el servidor; cualquier monto enviado por la app se ignora.
+    const salidaSnap = await db.collection("salidas").doc(reserva.salidaId).get();
+    const monto = montoDeSalida(salidaSnap.data());
 
     try {
       const preference = await mp.createPreference({
@@ -131,16 +140,28 @@ export const mercadoPagoWebhook = onRequest(
 
       if (payment.status === "approved") {
         if (pago.estado === "aprobado") return;
+        const decision = decidirPagoAprobado(
+          reserva.estado,
+          pago.monto,
+          payment.transaction_amount,
+        );
         tx.update(pagoRef, {
           estado: "aprobado",
           mpPaymentId: paymentId,
           externalId: paymentId,
+          montoPagado: payment.transaction_amount,
           aprobadoEn: FieldValue.serverTimestamp(),
+          // Pagado pero sin asiento (vencida o monto incompleto): el admin reembolsa.
+          requiereReembolso: decision === "montoIncorrecto" || decision === "reservaNoVigente",
         });
-        tx.update(reservaRef, {
-          estado: "reservada",
-          actualizadoEn: FieldValue.serverTimestamp(),
-        });
+        if (decision === "confirmar") {
+          tx.update(reservaRef, {
+            estado: "reservada",
+            actualizadoEn: FieldValue.serverTimestamp(),
+          });
+        } else if (decision !== "yaConfirmada") {
+          logger.warn("Pago aprobado que no confirma la reserva", { reservaId, decision });
+        }
       } else if (payment.status === "rejected" || payment.status === "cancelled") {
         if (pago.estado === "rechazado") return;
         tx.update(pagoRef, { estado: "rechazado", mpPaymentId: paymentId });
@@ -221,3 +242,38 @@ export const reembolsarPago = onCall<{ reservaId: string; motivo: string }>(
     }
   }
 );
+
+/**
+ * Cancela las reservas que siguen sin pagar después del tiempo límite y
+ * regresa su asiento a la salida.
+ */
+export const vencerReservasSinPago = onSchedule("every 5 minutes", async () => {
+  const vencidas = await db
+    .collection("reservas")
+    .where("estado", "==", "pendientePago")
+    .where("creadaEn", "<=", limiteParaPagar(new Date()))
+    .limit(200)
+    .get();
+
+  for (const doc of vencidas.docs) {
+    await db.runTransaction(async (tx: Transaction) => {
+      const actual = await tx.get(doc.ref);
+      const reserva = actual.data();
+      if (!reserva || reserva.estado !== "pendientePago") return;
+      tx.update(doc.ref, {
+        estado: "cancelada",
+        motivoCancelacion: "Pago no recibido a tiempo",
+        actualizadoEn: FieldValue.serverTimestamp(),
+      });
+      if (typeof reserva.salidaId === "string" && reserva.salidaId.length > 0) {
+        tx.update(db.collection("salidas").doc(reserva.salidaId), {
+          asientosDisponibles: FieldValue.increment(1),
+          actualizadoEn: FieldValue.serverTimestamp(),
+        });
+      }
+    });
+  }
+  if (!vencidas.empty) {
+    logger.info("Reservas vencidas por falta de pago", { total: vencidas.size });
+  }
+});
