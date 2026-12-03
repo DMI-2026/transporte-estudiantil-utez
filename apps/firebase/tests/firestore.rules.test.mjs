@@ -255,6 +255,31 @@ test('expediente: el operador sube sus documentos en revisión; no se aprueba a 
   );
 });
 
+test('salidas: el admin solo asigna operadores aprobados', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'usuarios', 'op-pendiente'), {
+      email: 'p@correo.com',
+      rol: 'operador',
+      estadoVerificacion: 'pendiente',
+      creadoEn: new Date(),
+    });
+  });
+  const db = como(env, UIDS.admin);
+  const nueva = {
+    rutaId: 'r1',
+    fechaHoraSalida: new Date(),
+    estado: 'programada',
+    asientosTotales: 20,
+    asientosDisponibles: 20,
+  };
+  await assertSucceeds(setDoc(doc(db, 'salidas', 's-ok'), { ...nueva, operadorId: UIDS.otroOperador }));
+  await assertFails(setDoc(doc(db, 'salidas', 's-pend'), { ...nueva, operadorId: 'op-pendiente' }));
+  await assertFails(setDoc(doc(db, 'salidas', 's-est'), { ...nueva, operadorId: UIDS.estudiante }));
+  await assertFails(updateDoc(doc(db, 'salidas', 's1'), { operadorId: 'op-pendiente' }));
+  // Cambios que no tocan al operador siguen permitidos.
+  await assertSucceeds(updateDoc(doc(db, 'salidas', 's1'), { asientosTotales: 30 }));
+});
+
 // --- tarifas ---------------------------------------------------------------
 
 test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y con valores válidos', async () => {
