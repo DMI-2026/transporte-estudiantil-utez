@@ -322,6 +322,27 @@ test('viajesCompartidos: nadie los lee ni escribe desde la app', async () => {
   await assertFails(setDoc(doc(como(env, UIDS.estudiante), 'viajesCompartidos', 'otro'), { salidaId: 's1' }));
 });
 
+test('reportes de viaje: solo el operador de la salida o un pasajero con reserva reporta en ella', async () => {
+  const base = (uid) => ({
+    reportadoPor: uid,
+    salidaId: 's1',
+    tipo: 'trafico',
+    descripcion: 'Tráfico',
+    estado: 'abierto',
+    creadoEn: new Date(),
+    ubicacion: new GeoPoint(18.85, -99.2),
+  });
+  // est-aprobado tiene reserva en s1 (sembrada); el operador asignado también reporta.
+  await assertSucceeds(setDoc(doc(como(env, UIDS.estudiante), 'reportes', 'r-est'), base(UIDS.estudiante)));
+  await assertSucceeds(setDoc(doc(como(env, UIDS.operador), 'reportes', 'r-op'), base(UIDS.operador)));
+  // Otro operador sin la salida asignada, no.
+  await assertFails(setDoc(doc(como(env, UIDS.otroOperador), 'reportes', 'r-otro'), base(UIDS.otroOperador)));
+  // Sin salida sigue permitido (reporte general).
+  const general = base(UIDS.otroOperador);
+  delete general.salidaId;
+  await assertSucceeds(setDoc(doc(como(env, UIDS.otroOperador), 'reportes', 'r-gral'), general));
+});
+
 // --- tarifas ---------------------------------------------------------------
 
 test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y con valores válidos', async () => {

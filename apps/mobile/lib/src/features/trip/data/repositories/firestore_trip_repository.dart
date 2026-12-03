@@ -113,6 +113,10 @@ class FirestoreTripRepository implements TripRepository {
           ubicacionCombi: combi,
           ubicacionParada: paradaPunto,
           polyline: polyline,
+          avisoRetraso: switch (salidaData['avisoRetraso']) {
+            {'texto': final String texto} => texto,
+            _ => null,
+          },
         ),
         failure: null,
       );

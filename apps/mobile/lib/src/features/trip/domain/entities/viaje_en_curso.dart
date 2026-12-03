@@ -24,6 +24,7 @@ class ViajeEnCurso extends Equatable {
     this.ubicacionCombi,
     this.ubicacionParada,
     this.polyline = const [],
+    this.avisoRetraso,
   });
 
   final Reserva reserva;
@@ -33,6 +34,9 @@ class ViajeEnCurso extends Equatable {
   final PuntoMapa? ubicacionCombi;
   final PuntoMapa? ubicacionParada;
   final List<PuntoMapa> polyline;
+
+  /// "Retraso por tráfico" cuando alguien lo reportó en esta salida (#119).
+  final String? avisoRetraso;
 
   List<Parada> get paradas => reserva.salida.paradas;
   Parada get paradaActual => paradas[indiceParadaActual];
@@ -44,5 +48,6 @@ class ViajeEnCurso extends Equatable {
         minutosParaLlegar,
         ubicacionCombi,
         ubicacionParada,
+        avisoRetraso,
       ];
 }

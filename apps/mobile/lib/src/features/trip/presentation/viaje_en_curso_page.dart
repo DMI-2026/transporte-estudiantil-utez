@@ -5,6 +5,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../../core/widgets/compartir_viaje_button.dart';
 import '../../../core/widgets/panico_button.dart';
+import '../../incidents/presentation/reporte_rapido/reporte_rapido_bar.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_alert.dart';
@@ -69,6 +70,14 @@ class _Contenido extends StatelessWidget {
               title: 'Seguimiento en vivo',
               message: 'Ubicación de la combi y ETA calculado en el servidor.',
             ),
+          if (viaje.avisoRetraso case final String aviso) ...[
+            const SizedBox(height: AppSpacing.sm),
+            AppAlert(
+              tone: AppAlertTone.warning,
+              title: aviso,
+              message: 'Tu autobús puede tardar más de lo previsto.',
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           if (viaje.ubicacionCombi != null || viaje.polyline.isNotEmpty) ...[
             SizedBox(
@@ -111,6 +120,8 @@ class _Contenido extends StatelessWidget {
           CompartirViajeButton(salidaId: s.id),
           const SizedBox(height: AppSpacing.sm),
           PanicoButton(salidaId: s.id),
+          const SizedBox(height: AppSpacing.md),
+          ReporteRapidoBar(salidaId: s.id),
           const SizedBox(height: AppSpacing.md),
           AppCard(
             child: Column(
