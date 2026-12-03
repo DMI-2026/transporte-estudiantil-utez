@@ -64,4 +64,20 @@ void main() {
     expect(find.textContaining('conexión'), findsOneWidget);
     expect(find.textContaining('Instance of'), findsNothing);
   });
+
+  testWidgets('en release no muestra credenciales demo ni avisos técnicos', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LoginPage(
+          repository: FakeAuthRepository(isAvailable: false),
+          ayudasDeDesarrollo: false,
+        ),
+      ),
+    );
+    expect(find.text('Datos de demostración'), findsNothing);
+    expect(find.text('Firebase desactivado'), findsNothing);
+    expect(find.text('Servicio no disponible'), findsOneWidget);
+  });
 }

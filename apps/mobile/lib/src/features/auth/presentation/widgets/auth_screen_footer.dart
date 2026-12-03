@@ -34,12 +34,15 @@ class AuthScreenFooter extends StatelessWidget {
             Text('Transporte estudiantil', style: muted),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
-        _FooterTap(
-          label: 'Datos de demostración',
-          style: link,
-          onTap: onDemoData,
-        ),
+        // Sin callback (builds de release) no se ofrecen datos demo (#125).
+        if (onDemoData != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _FooterTap(
+            label: 'Datos de demostración',
+            style: link,
+            onTap: onDemoData,
+          ),
+        ],
       ],
     );
   }

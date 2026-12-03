@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -18,12 +19,20 @@ import '../widgets/auth_screen_header.dart';
 import 'login_cubit.dart';
 
 class LoginPage extends StatelessWidget {
-  const LoginPage({super.key, this.repository, this.audience = UserRole.estudiante});
+  const LoginPage({
+    super.key,
+    this.repository,
+    this.audience = UserRole.estudiante,
+    this.ayudasDeDesarrollo = !kReleaseMode,
+  });
 
   final AuthRepository? repository;
 
   /// Define textos de ayuda; operadores y administradores usan la misma plantilla.
   final UserRole audience;
+
+  /// Credenciales demo y avisos técnicos; nunca en builds de release (#125, #131).
+  final bool ayudasDeDesarrollo;
 
   @override
   Widget build(BuildContext context) {
@@ -33,13 +42,20 @@ class LoginPage extends StatelessWidget {
       child: _LoginView(
         backendDisponible: repo.isAvailable,
         audience: audience,
+        ayudasDeDesarrollo: ayudasDeDesarrollo,
       ),
     );
   }
 }
 
 class _LoginView extends StatefulWidget {
-  const _LoginView({required this.backendDisponible, required this.audience});
+  const _LoginView({
+    required this.backendDisponible,
+    required this.audience,
+    required this.ayudasDeDesarrollo,
+  });
+
+  final bool ayudasDeDesarrollo;
 
   final bool backendDisponible;
   final UserRole audience;
@@ -101,12 +117,19 @@ class _LoginViewState extends State<_LoginView> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 if (!widget.backendDisponible) ...[
-                  const AppAlert(
-                    tone: AppAlertTone.warning,
-                    title: 'Firebase desactivado',
-                    message:
-                        'Copia env/example.json a env/dev.json con USE_FIREBASE true y añade firebase_options.dart.',
-                  ),
+                  widget.ayudasDeDesarrollo
+                      ? const AppAlert(
+                          tone: AppAlertTone.warning,
+                          title: 'Firebase desactivado',
+                          message:
+                              'Copia env/example.json a env/dev.json con USE_FIREBASE true y añade firebase_options.dart.',
+                        )
+                      : const AppAlert(
+                          tone: AppAlertTone.warning,
+                          title: 'Servicio no disponible',
+                          message:
+                              'No pudimos conectar con el servidor. Intenta más tarde.',
+                        ),
                   const SizedBox(height: AppSpacing.md),
                 ],
                 if (state.status == LoginStatus.failure &&
@@ -171,7 +194,7 @@ class _LoginViewState extends State<_LoginView> {
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 AuthScreenFooter(
-                  onDemoData: _rellenarDemo,
+                  onDemoData: widget.ayudasDeDesarrollo ? _rellenarDemo : null,
                   onPrivacy: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
