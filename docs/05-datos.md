@@ -14,6 +14,7 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 | `pagos` | auto | Checkout Mercado Pago (MVP) |
 | `reportes` | auto | Incidencias |
 | `config` | `tarifas` | Fórmula de tarifas; solo el admin escribe |
+| `alertas` | auto | Desvíos y detenciones; las crea Cloud Functions |
 
 ## Subcolecciones
 
@@ -96,6 +97,8 @@ El admin revisa cada documento en el panel web. `aprobarUsuario` rechaza aprobar
 | `asientosDisponibles` | number |
 | `ubicacionActual` | geopoint | operador durante `enCurso`; se envía si avanzó 30 m o pasaron 30 s |
 | `ubicacionEn` | timestamp | hora de la última ubicación |
+| `vigilancia` | map | estado interno de `onUbicacionSalida` (solo servidor) |
+| `alertaActiva` | map | `{ id, tipo }` de la alerta abierta; se limpia al justificarla |
 | `paradaActual` | number | índice de la parada en curso; el operador solo lo pone en 0 al iniciar; avanzar lo hace `registrarLlegada` si el GPS está a menos de 150 m de la parada (o con motivo manual, guardado en `llegadasManuales`) |
 | `iniciadaEn`, `finalizadaEn` | timestamp | los escribe el operador al iniciar y finalizar |
 | `llegadaParadaEn` | timestamp | llegada a la parada actual; el botón de seguir espera la tolerancia |
@@ -154,6 +157,18 @@ Creación atómica con decremento de `asientosDisponibles` (app o Function).
 | `actualizadoEn` | timestamp | |
 
 Precio = `redondear(base + km × costoKm)`; km = línea recta de la parada a la última parada de la ruta (campo `paradas.ubicacion`). La app lo muestra (`ReglaTarifa`) y Cloud Functions lo cobra (`utils/cobro.ts`). Sin este documento se cobra $20 fijo.
+
+### `alertas`
+
+| Campo | Tipo | Notas |
+|-------|------|--------|
+| `tipo` | string | `desvio` (más de 2 min a más de 300 m del trazo; 600 m si la ruta no tiene `polyline` y se mide contra la línea entre paradas) \| `detenido` (más de 10 min quieto a más de 100 m de toda parada) |
+| `salidaId`, `rutaId`, `operadorId` | string | |
+| `ubicacion` | geopoint | donde se detectó |
+| `estado` | string | `abierta` \| `justificada` (operador) \| `cerrada` (admin) |
+| `motivo`, `atendidaPor`, `atendidaEn` | | al atenderla con `justificarAlerta` |
+
+Las leen el admin y el operador de la salida; nadie las escribe desde la app. Al crearse se avisa por push al admin y a los pasajeros a bordo.
 
 ## Índices compuestos
 

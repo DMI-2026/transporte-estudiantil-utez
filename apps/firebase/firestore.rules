@@ -164,6 +164,12 @@ service cloud.firestore {
       }
     }
 
+    // Alertas de desvío y detención (#116): las crea y cierra Cloud Functions.
+    match /alertas/{alertaId} {
+      allow read: if isAdmin() || (isOperador() && resource.data.operadorId == uid());
+      allow write: if false;
+    }
+
     // Fórmula de tarifas (docs/05-datos.md). Solo el admin la edita.
     match /config/tarifas {
       allow read: if isSignedIn() && cuentaAprobada();
