@@ -39,7 +39,12 @@ class SalidaOperador extends Equatable {
     this.indiceParadaActual = 0,
     this.iniciadaA,
     this.finalizadaA,
+    this.llegadaParadaEn,
+    this.toleranciaMinutos = toleranciaPredeterminada,
   });
+
+  /// Minutos que el autobús espera en cada parada si la ruta no define otros.
+  static const toleranciaPredeterminada = 3;
 
   final String id;
   final String rutaCodigo;
@@ -57,6 +62,19 @@ class SalidaOperador extends Equatable {
   final String? iniciadaA;
   final String? finalizadaA;
 
+  /// Hora en que el autobús llegó a la parada actual.
+  final DateTime? llegadaParadaEn;
+  final int toleranciaMinutos;
+
+  /// Cuánto falta para que termine la tolerancia en la parada actual.
+  Duration esperaRestante(DateTime ahora) {
+    final llegada = llegadaParadaEn;
+    if (llegada == null) return Duration.zero;
+    final fin = llegada.add(Duration(minutes: toleranciaMinutos));
+    final restante = fin.difference(ahora);
+    return restante.isNegative ? Duration.zero : restante;
+  }
+
   String get origen => paradas.first.nombre;
   String get destino => paradas.last.nombre;
   int get disponibles => cupoTotal - reservas;
@@ -72,6 +90,7 @@ class SalidaOperador extends Equatable {
     int? indiceParadaActual,
     String? iniciadaA,
     String? finalizadaA,
+    DateTime? llegadaParadaEn,
   }) => SalidaOperador(
     id: id,
     rutaCodigo: rutaCodigo,
@@ -88,8 +107,16 @@ class SalidaOperador extends Equatable {
     indiceParadaActual: indiceParadaActual ?? this.indiceParadaActual,
     iniciadaA: iniciadaA ?? this.iniciadaA,
     finalizadaA: finalizadaA ?? this.finalizadaA,
+    llegadaParadaEn: llegadaParadaEn ?? this.llegadaParadaEn,
+    toleranciaMinutos: toleranciaMinutos,
   );
 
   @override
-  List<Object?> get props => [id, abordados, estado, indiceParadaActual];
+  List<Object?> get props => [
+    id,
+    abordados,
+    estado,
+    indiceParadaActual,
+    llegadaParadaEn,
+  ];
 }

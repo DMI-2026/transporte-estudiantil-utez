@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -137,16 +139,23 @@ class _Contenido extends StatelessWidget {
         ],
         if (enCurso) ...[
           const SizedBox(height: AppSpacing.md),
-          AppButton(
-            label: siguiente == null
-                ? 'Llegaste a ${salida.destino}'
-                : state.marcando
-                ? 'Registrando…'
-                : 'Marcar llegada a ${siguiente.nombre}',
-            icon: Icons.place_outlined,
-            loading: state.marcando,
-            expand: true,
-            onPressed: siguiente == null ? null : cubit.marcarLlegada,
+          EsperaEnParada(
+            salida: salida,
+            builder: (context, restante) => AppButton(
+              label: siguiente == null
+                  ? 'Llegaste a ${salida.destino}'
+                  : state.marcando
+                  ? 'Registrando…'
+                  : restante > Duration.zero
+                  ? 'Esperando pasajeros · ${_minutos(restante)}'
+                  : 'Marcar llegada a ${siguiente.nombre}',
+              icon: Icons.place_outlined,
+              loading: state.marcando,
+              expand: true,
+              onPressed: siguiente == null || restante > Duration.zero
+                  ? null
+                  : cubit.marcarLlegada,
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           AppButton(
@@ -177,4 +186,40 @@ class _Contenido extends StatelessWidget {
       ],
     );
   }
+}
+
+String _minutos(Duration d) =>
+    '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+/// Reconstruye cada segundo con lo que falta de la tolerancia en la parada.
+class EsperaEnParada extends StatefulWidget {
+  const EsperaEnParada({super.key, required this.salida, required this.builder});
+
+  final SalidaOperador salida;
+  final Widget Function(BuildContext context, Duration restante) builder;
+
+  @override
+  State<EsperaEnParada> createState() => _EsperaEnParadaState();
+}
+
+class _EsperaEnParadaState extends State<EsperaEnParada> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(context, widget.salida.esperaRestante(DateTime.now()));
 }

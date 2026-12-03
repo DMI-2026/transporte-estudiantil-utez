@@ -102,6 +102,7 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
         'estado': 'enCurso',
         'paradaActual': 0,
         'iniciadaEn': FieldValue.serverTimestamp(),
+        'llegadaParadaEn': FieldValue.serverTimestamp(),
       },
     );
     return fetchSalida(id);
@@ -117,7 +118,10 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
       id,
       desde: 'enCurso',
       error: 'Primero inicia el recorrido.',
-      cambios: (_) => {'paradaActual': salida.indiceParadaActual + 1},
+      cambios: (_) => {
+        'paradaActual': salida.indiceParadaActual + 1,
+        'llegadaParadaEn': FieldValue.serverTimestamp(),
+      },
     );
     return fetchSalida(id);
   });
