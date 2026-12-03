@@ -1,5 +1,8 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/services/ubicacion_service.dart';
+import '../../../../core/utils/geo.dart';
+
 enum EstadoSalida { programada, enCurso, finalizada }
 
 extension EstadoSalidaTexto on EstadoSalida {
@@ -12,13 +15,20 @@ extension EstadoSalidaTexto on EstadoSalida {
 
 /// Parada del recorrido con su hora estimada.
 class ParadaRecorrido extends Equatable {
-  const ParadaRecorrido({required this.nombre, required this.hora});
+  const ParadaRecorrido({
+    required this.nombre,
+    required this.hora,
+    this.ubicacion,
+  });
 
   final String nombre;
   final String hora;
 
+  /// null si la parada no tiene coordenadas registradas.
+  final Coordenada? ubicacion;
+
   @override
-  List<Object?> get props => [nombre, hora];
+  List<Object?> get props => [nombre, hora, ubicacion];
 }
 
 /// Salida asignada al operador (colección `salidas`).
@@ -65,6 +75,26 @@ class SalidaOperador extends Equatable {
   /// Hora en que el autobús llegó a la parada actual.
   final DateTime? llegadaParadaEn;
   final int toleranciaMinutos;
+
+  /// Radio alrededor de la parada dentro del cual se puede marcar llegada.
+  static const radioLlegadaMetros = 100.0;
+
+  /// Metros de [posicion] a la siguiente parada; null si no se puede medir.
+  double? distanciaASiguiente(Coordenada? posicion) {
+    final destino = siguienteParada?.ubicacion;
+    if (destino == null || posicion == null) return null;
+    return distanciaMetros(posicion, destino);
+  }
+
+  /// La llegada se habilita dentro del radio. Una parada sin coordenadas no
+  /// bloquea (la valida el servidor o se registra como llegada manual).
+  bool puedeMarcarLlegada(Coordenada? posicion) {
+    final siguiente = siguienteParada;
+    if (siguiente == null) return false;
+    if (siguiente.ubicacion == null) return true;
+    final d = distanciaASiguiente(posicion);
+    return d != null && d <= radioLlegadaMetros;
+  }
 
   /// Cuánto falta para que termine la tolerancia en la parada actual.
   Duration esperaRestante(DateTime ahora) {
