@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transporte_estudiantil/src/features/reservations/data/models/reserva_firestore_mapper.dart';
+import 'package:transporte_estudiantil/src/features/reservations/domain/entities/regla_tarifa.dart';
 import 'package:transporte_estudiantil/src/features/reservations/domain/entities/reserva.dart';
 
 void main() {
@@ -41,6 +42,46 @@ void main() {
       expect(salida.horaSalida, '06:40');
       expect(salida.operador, 'Luis Demo');
       expect(salida.paradas.map((p) => p.nombre), ['Entrada UTEZ', 'Centro']);
+    });
+
+    test('salidaDesde pone precio a cada parada con la regla de tarifas', () {
+      final salida = ReservaFirestoreMapper.salidaDesde(
+        id: 's1',
+        data: {
+          'rutaId': 'r1',
+          'fechaHoraSalida': Timestamp.fromDate(DateTime(2026, 12, 1, 6)),
+          'asientosTotales': 40,
+          'asientosDisponibles': 40,
+        },
+        ruta: {'nombre': 'Centro — UTEZ'},
+        paradas: [
+          (
+            id: 'p1',
+            data: {
+              'nombre': 'Centro',
+              'ubicacion': const GeoPoint(18.9220, -99.2342),
+            },
+          ),
+          (id: 'p2', data: {'nombre': 'Sin ubicación'}),
+          (
+            id: 'p3',
+            data: {
+              'nombre': 'UTEZ',
+              'ubicacion': const GeoPoint(18.8466, -99.2006),
+            },
+          ),
+        ],
+        nombreOperador: null,
+        regla: const ReglaTarifa(
+          base: 10,
+          costoKm: 1.5,
+          porcentajeOperador: 0.7,
+        ),
+      );
+
+      expect(salida!.paradas.map((p) => p.precio), [24, null, 10]);
+      expect(salida.precioDe('Centro'), 24);
+      expect(salida.precioDe('Sin ubicación'), salida.precio);
     });
 
     test('salidaDesde rechaza cupos inconsistentes', () {
