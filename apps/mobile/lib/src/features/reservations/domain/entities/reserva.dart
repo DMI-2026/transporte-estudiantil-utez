@@ -3,7 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'salida.dart';
 
 /// Estados de `reservas/{id}` (docs/pantallas/reservations.md).
-enum EstadoReserva { pendientePago, reservada, abordada, cancelada }
+enum EstadoReserva { pendientePago, reservada, abordada, cancelada, noShow }
 
 enum EstadoPago { pendiente, aprobado, reembolsado }
 
@@ -13,6 +13,7 @@ extension EstadoReservaTexto on EstadoReserva {
     EstadoReserva.reservada => 'Reservada',
     EstadoReserva.abordada => 'Abordada',
     EstadoReserva.cancelada => 'Cancelada',
+    EstadoReserva.noShow => 'No se presentó',
   };
 }
 

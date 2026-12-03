@@ -194,7 +194,10 @@ class DemoOperatorDataSource implements OperatorDataSource {
       throw const GenericFailure('Ya llegaste a la última parada.');
     }
     return _guardar(
-      salida.copyWith(indiceParadaActual: salida.indiceParadaActual + 1),
+      salida.copyWith(
+        indiceParadaActual: salida.indiceParadaActual + 1,
+        llegadaParadaEn: DateTime.now(),
+      ),
     );
   }
 

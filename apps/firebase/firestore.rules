@@ -142,7 +142,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly([
             'estado', 'ubicacionActual', 'paradaActual',
-            'iniciadaEn', 'finalizadaEn', 'actualizadoEn'
+            'iniciadaEn', 'finalizadaEn', 'llegadaParadaEn', 'actualizadoEn'
           ])
         && request.resource.data.estado in ['programada', 'enCurso', 'finalizada', 'cancelada']
       ) || cambioDeAsientoPorReserva(salidaId);

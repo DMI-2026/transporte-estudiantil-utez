@@ -1,6 +1,8 @@
 // Triggers de Firestore para colección salidas (schema canónico)
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
-import { getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import * as logger from "firebase-functions/logger";
+import { reservasNoPresentadas, toleranciaDeRuta } from "../utils/tolerancia";
 import { getMessaging, Message } from "firebase-admin/messaging";
 
 const db = getFirestore();
@@ -129,5 +131,68 @@ export const onSalidaUpdated = onDocumentUpdated("salidas/{salidaId}", async (ev
       };
       await messaging.sendEachForMulticast(message);
     }
+  }
+});
+
+/**
+ * Al llegar a una parada (o finalizar), las reservas de paradas que ya quedaron
+ * atrás sin abordar pasan a `noShow`, y se avisa a quienes suben en la nueva
+ * parada cuánto los espera el autobús (#111).
+ */
+export const onParadaAvanzada = onDocumentUpdated("salidas/{salidaId}", async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  if (!before || !after) return;
+  const finalizo = before.estado !== "finalizada" && after.estado === "finalizada";
+  const avanzo = typeof after.paradaActual === "number" && after.paradaActual !== before.paradaActual;
+  if (!finalizo && !avanzo) return;
+
+  const salidaId = event.params.salidaId;
+  const [rutaSnap, paradasSnap, reservasSnap] = await Promise.all([
+    db.collection("rutas").doc(after.rutaId).get(),
+    db.collection("paradas").where("rutaId", "==", after.rutaId).orderBy("orden").get(),
+    db.collection("reservas").where("salidaId", "==", salidaId).get(),
+  ]);
+  const paradas = paradasSnap.docs.map((d) => d.id);
+  const indice = finalizo ? paradas.length : after.paradaActual;
+  const reservas = reservasSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+  const ausentes = reservasNoPresentadas(paradas, indice, reservas);
+  if (ausentes.length > 0) {
+    const batch = db.batch();
+    for (const id of ausentes) {
+      batch.update(db.collection("reservas").doc(id), {
+        estado: "noShow",
+        actualizadoEn: FieldValue.serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    logger.info("Reservas sin presentarse", { salidaId, total: ausentes.length });
+  }
+
+  if (finalizo) return;
+  const paradaId = paradas[indice];
+  const espera = toleranciaDeRuta(rutaSnap.data());
+  const estudiantes = reservas
+    .filter((r) => (r as { paradaId?: unknown }).paradaId === paradaId && (r as { estado?: unknown }).estado === "reservada")
+    .map((r) => (r as { estudianteId?: unknown }).estudianteId)
+    .filter((uid): uid is string => typeof uid === "string");
+  const tokens: string[] = [];
+  for (const uid of new Set(estudiantes)) {
+    const dispositivos = await db.collection("usuarios").doc(uid).collection("dispositivos").get();
+    for (const d of dispositivos.docs) {
+      const token = d.data().fcmToken ?? d.data().token;
+      if (token) tokens.push(token);
+    }
+  }
+  if (tokens.length > 0) {
+    await messaging.sendEachForMulticast({
+      notification: {
+        title: "Tu autobús llegó",
+        body: `Te espera ${espera} minutos en tu parada.`,
+      },
+      data: { salidaId, tipo: "llegada_parada" },
+      tokens,
+    });
   }
 });

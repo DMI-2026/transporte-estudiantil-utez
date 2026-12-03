@@ -53,6 +53,7 @@ abstract final class SalidaOperadorMapper {
     final rutaId = _texto(data['rutaId']) ?? id;
     final iniciada = fechaDesde(data['iniciadaEn']);
     final finalizada = fechaDesde(data['finalizadaEn']);
+    final tolerancia = ruta?['toleranciaMinutos'];
 
     return SalidaOperador(
       id: id,
@@ -74,6 +75,10 @@ abstract final class SalidaOperadorMapper {
           : 0,
       iniciadaA: iniciada == null ? null : Formatos.hora(iniciada),
       finalizadaA: finalizada == null ? null : Formatos.hora(finalizada),
+      llegadaParadaEn: fechaDesde(data['llegadaParadaEn']),
+      toleranciaMinutos: tolerancia is num && tolerancia > 0
+          ? tolerancia.toInt()
+          : SalidaOperador.toleranciaPredeterminada,
     );
   }
 

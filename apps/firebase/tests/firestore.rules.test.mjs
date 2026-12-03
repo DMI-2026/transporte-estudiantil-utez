@@ -94,6 +94,7 @@ test('salidas: el operador registra parada y horas; no cambia el cupo', async ()
     }),
   );
   await assertFails(updateDoc(salida, { asientosTotales: 99 }));
+  await assertSucceeds(updateDoc(salida, { paradaActual: 2, llegadaParadaEn: new Date() }));
 });
 
 // --- reservas ---------------------------------------------------------------
