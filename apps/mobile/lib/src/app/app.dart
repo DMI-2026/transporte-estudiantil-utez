@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../core/di/injection.dart';
 import '../core/router/app_router.dart';
 import '../core/services/camara_service.dart';
+import '../core/services/compartir_viaje_service.dart';
 import '../features/expediente/data/expediente_gateway.dart';
 import '../core/theme/app_theme.dart';
 import '../features/auth/domain/repositories/auth_repository.dart';
@@ -27,8 +28,18 @@ class TransporteApp extends StatelessWidget {
         value: getIt<RoutesRepository>(),
         child: RepositoryProvider<CamaraService>.value(
           value: getIt<CamaraService>(),
-          child: RepositoryProvider<ExpedienteGateway>.value(
-            value: getIt<ExpedienteGateway>(),
+          child: MultiRepositoryProvider(
+            providers: [
+              RepositoryProvider<ExpedienteGateway>.value(
+                value: getIt<ExpedienteGateway>(),
+              ),
+              RepositoryProvider<CompartirViajeService>.value(
+                value: getIt<CompartirViajeService>(),
+              ),
+              RepositoryProvider<Compartidor>.value(
+                value: getIt<Compartidor>(),
+              ),
+            ],
             child: BlocProvider.value(
               value: getIt<AuthSessionCubit>(),
               child: StudentProviders(
