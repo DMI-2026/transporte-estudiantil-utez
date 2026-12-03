@@ -18,6 +18,7 @@ import '../../../../core/widgets/ui_state.dart';
 import '../../../../core/widgets/ui_state_view.dart';
 import '../../domain/entities/salida_operador.dart';
 import '../../domain/repositories/operator_repository.dart';
+import '../../../incidents/presentation/reporte_rapido/reporte_rapido_bar.dart';
 import '../widgets/operador_widgets.dart';
 import 'recorrido_cubit.dart';
 import 'transmision_ubicacion_cubit.dart';
@@ -216,6 +217,8 @@ class _Contenido extends StatelessWidget {
           CompartirViajeButton(salidaId: salida.id),
           const SizedBox(height: AppSpacing.sm),
           PanicoButton(salidaId: salida.id),
+          const SizedBox(height: AppSpacing.sm),
+          ReporteRapidoBar(salidaId: salida.id),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
             label: 'Mostrar QR de abordaje',
