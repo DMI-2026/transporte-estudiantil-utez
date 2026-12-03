@@ -22,3 +22,4 @@ export * from "./triggers/reservas";
 export * from "./triggers/salidas";
 export * from "./triggers/reportes";
 export * from "./triggers/seguridad";
+export * from "./triggers/reportesViaje";

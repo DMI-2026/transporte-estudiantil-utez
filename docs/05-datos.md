@@ -99,6 +99,7 @@ El admin revisa cada documento en el panel web. `aprobarUsuario` rechaza aprobar
 | `ubicacionActual` | geopoint | operador durante `enCurso`; se envía si avanzó 30 m o pasaron 30 s |
 | `ubicacionEn` | timestamp | hora de la última ubicación |
 | `vigilancia` | map | estado interno de `onUbicacionSalida` (solo servidor) |
+| `avisoRetraso` | map | `{ texto, reporteId, creadoEn }`; lo pone `onReporteDeViaje` con tráfico o calle cerrada |
 | `alertaActiva` | map | `{ id, tipo }` de la alerta abierta; se limpia al justificarla |
 | `paradaActual` | number | índice de la parada en curso; el operador solo lo pone en 0 al iniciar; avanzar lo hace `registrarLlegada` si el GPS está a menos de 150 m de la parada (o con motivo manual, guardado en `llegadasManuales`) |
 | `iniciadaEn`, `finalizadaEn` | timestamp | los escribe el operador al iniciar y finalizar |
@@ -142,10 +143,11 @@ Creación atómica con decremento de `asientosDisponibles` (app o Function).
 |-------|------|
 | `reportadoPor` | string (uid) |
 | `salidaId` | string | opcional |
-| `tipo` | string |
+| `tipo` | string | durante el viaje: `accidente`, `trafico`, `calleCerrada`, `unidadDescompuesta` |
 | `descripcion` | string |
 | `estado` | string | `abierto` \| `enRevision` \| `cerrado` |
 | `fotoUrl` | string | Storage |
+| `ubicacion` | geopoint | opcional; la manda el reporte rápido del viaje |
 | `creadoEn` | timestamp |
 
 ### `config/tarifas`

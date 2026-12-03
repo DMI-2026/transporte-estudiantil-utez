@@ -254,7 +254,12 @@ service cloud.firestore {
         && cuentaAprobada()
         && request.resource.data.reportadoPor == uid()
         && request.resource.data.estado == 'abierto'
-        && request.resource.data.keys().hasAll(['reportadoPor', 'tipo', 'descripcion', 'estado', 'creadoEn']);
+        && request.resource.data.keys().hasAll(['reportadoPor', 'tipo', 'descripcion', 'estado', 'creadoEn'])
+        // Con salida, solo quien participa en ella (#119).
+        && (!('salidaId' in request.resource.data)
+          || (isOperador() && salidaAsignadaAOperador(request.resource.data.salidaId))
+          || (exists(reservaPropia(request.resource.data.salidaId))
+            && get(reservaPropia(request.resource.data.salidaId)).data.estado in ['reservada', 'abordada']));
 
       allow update: if isSignedIn() && (
         isAdmin()
