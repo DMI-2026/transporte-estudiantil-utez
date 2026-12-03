@@ -6,7 +6,8 @@ Pago digital y confirmación del asiento con Mercado Pago Checkout Pro y webhook
 
 - La reserva puede quedar en `pendientePago` hasta que el servidor confirme el pago.
 - Colección `pagos`: el cliente solo crea documentos con `estado = pendiente`. El estado `aprobado` lo escribe únicamente el Admin SDK desde Cloud Functions, nunca la app Flutter.
-- El monto lo calcula `crearPreferenciaPago` con la salida (`precio`, o $20 mientras no existan tarifas); lo que mande la app se ignora.
+- El monto lo calcula `crearPreferenciaPago` con `config/tarifas` y la parada de la reserva ([05-datos.md](../../05-datos.md#configtarifas)); sin fórmula o sin ubicaciones usa el `precio` de la salida o $20. Lo que mande la app se ignora.
+- `gananciasOperador` (operador, últimos 7 días) y `resumenIngresos` (admin, por días) suman los pagos aprobados que confirmaron reserva.
 - Tras un webhook válido, la función actualiza la reserva a `reservada` en una transacción, solo si sigue en `pendientePago` y se pagó el monto completo. Si no, el pago queda `aprobado` con `requiereReembolso: true`.
 - `vencerReservasSinPago` corre cada 5 minutos y cancela las reservas `pendientePago` con más de 10 minutos.
 

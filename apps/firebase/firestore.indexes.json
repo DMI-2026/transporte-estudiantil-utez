@@ -75,6 +75,14 @@
       ]
     },
     {
+      "collectionGroup": "salidas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "operadorId", "order": "ASCENDING" },
+        { "fieldPath": "fechaHoraSalida", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "pagos",
       "queryScope": "COLLECTION",
       "fields": [

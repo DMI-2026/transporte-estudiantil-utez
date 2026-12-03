@@ -5,7 +5,15 @@ import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue, Transaction } from "firebase-admin/firestore";
 import { MercadoPagoService } from "../services/mercadopago";
 import { PaymentPreferenceRequest, PaymentWebhookPayload } from "../models/pagos";
-import { decidirPagoAprobado, limiteParaPagar, montoDeSalida } from "../utils/cobro";
+import {
+  decidirPagoAprobado,
+  limiteParaPagar,
+  montoDeSalida,
+  pagoOperador,
+  precioDeParada,
+  reglaDesde,
+  resumirCobros,
+} from "../utils/cobro";
 
 const db = getFirestore();
 const mp = new MercadoPagoService();
@@ -36,8 +44,8 @@ export const crearPreferenciaPago = onCall<PaymentPreferenceRequest>(
     }
 
     // El monto lo decide el servidor; cualquier monto enviado por la app se ignora.
-    const salidaSnap = await db.collection("salidas").doc(reserva.salidaId).get();
-    const monto = montoDeSalida(salidaSnap.data());
+    const cobro = await calcularCobro(reserva.salidaId, reserva.paradaId);
+    const monto = cobro.monto;
 
     try {
       const preference = await mp.createPreference({
@@ -56,6 +64,7 @@ export const crearPreferenciaPago = onCall<PaymentPreferenceRequest>(
         salidaId: reserva.salidaId,
         estudianteId: uid,
         monto,
+        pagoOperador: cobro.pagoOperador,
         moneda: "MXN",
         metodoPago,
         estado: "pendiente",
@@ -73,6 +82,37 @@ export const crearPreferenciaPago = onCall<PaymentPreferenceRequest>(
     }
   }
 );
+
+/**
+ * Tarifa de una reserva con `config/tarifas` y la distancia de su parada a la
+ * última parada de la ruta. Sin fórmula o sin ubicaciones usa el precio fijo.
+ */
+async function calcularCobro(
+  salidaId: string,
+  paradaId: unknown,
+): Promise<{ monto: number; pagoOperador: number }> {
+  const [salidaSnap, configSnap] = await Promise.all([
+    db.collection("salidas").doc(salidaId).get(),
+    db.collection("config").doc("tarifas").get(),
+  ]);
+  const salida = salidaSnap.data();
+  const regla = reglaDesde(configSnap.data());
+  let monto: number | null = null;
+  if (regla && typeof salida?.rutaId === "string" && typeof paradaId === "string") {
+    const paradas = await db
+      .collection("paradas")
+      .where("rutaId", "==", salida.rutaId)
+      .orderBy("orden")
+      .get();
+    monto = precioDeParada(
+      regla,
+      paradas.docs.map((d) => ({ id: d.id, ubicacion: d.data().ubicacion })),
+      paradaId,
+    );
+  }
+  const final = monto ?? montoDeSalida(salida);
+  return { monto: final, pagoOperador: regla ? pagoOperador(regla, final) : 0 };
+}
 
 /**
  * Webhook público de Mercado Pago.
@@ -276,4 +316,54 @@ export const vencerReservasSinPago = onSchedule("every 5 minutes", async () => {
   if (!vencidas.empty) {
     logger.info("Reservas vencidas por falta de pago", { total: vencidas.size });
   }
+});
+
+function inicioDeSemana(ahora: Date): Date {
+  return new Date(ahora.getTime() - 7 * 24 * 60 * 60 * 1000);
+}
+
+/**
+ * Ganancias del operador en los últimos 7 días, por salida.
+ * Cliente: httpsCallable('gananciasOperador').
+ */
+export const gananciasOperador = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
+  const usuario = await db.collection("usuarios").doc(uid).get();
+  if (usuario.data()?.rol !== "operador") {
+    throw new HttpsError("permission-denied", "Solo operadores");
+  }
+
+  const salidas = await db
+    .collection("salidas")
+    .where("operadorId", "==", uid)
+    .where("fechaHoraSalida", ">=", inicioDeSemana(new Date()))
+    .get();
+
+  const porSalida = [];
+  let total = 0;
+  for (const s of salidas.docs) {
+    const pagos = await db.collection("pagos").where("salidaId", "==", s.id).get();
+    const resumen = resumirCobros(pagos.docs.map((d) => d.data()));
+    total += resumen.paraOperadores;
+    porSalida.push({ salidaId: s.id, pasajeros: resumen.pagos, ganancia: resumen.paraOperadores });
+  }
+  return { total: Math.round(total * 100) / 100, porSalida };
+});
+
+/**
+ * Ingresos del periodo para el administrador: cobrado, pagado a operadores y
+ * comisión. Cliente: httpsCallable('resumenIngresos', { dias }).
+ */
+export const resumenIngresos = onCall<{ dias?: number }>(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
+  const usuario = await db.collection("usuarios").doc(uid).get();
+  if (usuario.data()?.rol !== "administrador") {
+    throw new HttpsError("permission-denied", "Solo administrador");
+  }
+  const dias = Math.min(Math.max(Math.trunc(request.data?.dias ?? 7), 1), 366);
+  const desde = new Date(Date.now() - dias * 24 * 60 * 60 * 1000);
+  const pagos = await db.collection("pagos").where("aprobadoEn", ">=", desde).get();
+  return { dias, ...resumirCobros(pagos.docs.map((d) => d.data())) };
 });
