@@ -2,7 +2,11 @@
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { avisar } from "../utils/avisos";
-import { destinatariosDeMensaje, TIPOS_CASO } from "../utils/soporte";
+import {
+  destinatariosDeMensaje,
+  puedeAvisarUnidadDescompuesta,
+  TIPOS_CASO,
+} from "../utils/soporte";
 
 const db = getFirestore();
 
@@ -19,6 +23,18 @@ export const onCasoCreado = onDocumentCreated("casos/{casoId}", async (event) =>
   await avisar(await personal(), `Nuevo caso: ${tipo}`, String(caso.asunto ?? ""), { tipo: "caso", casoId });
 
   if (caso.tipo === "unidadDescompuesta" && typeof caso.salidaId === "string") {
+    const creadoPor = String(caso.creadoPor ?? "");
+    const salidaSnap = await db.collection("salidas").doc(caso.salidaId).get();
+    const reservaSnap = await db.collection("reservas").doc(`${caso.salidaId}_${creadoPor}`).get();
+    if (
+      !puedeAvisarUnidadDescompuesta({
+        creadoPor,
+        salida: salidaSnap.data() ?? null,
+        estadoReserva: reservaSnap.data()?.estado,
+      })
+    ) {
+      return;
+    }
     await db.collection("salidas").doc(caso.salidaId).update({
       avisoRetraso: { texto: "Unidad descompuesta", casoId, creadoEn: FieldValue.serverTimestamp() },
     });

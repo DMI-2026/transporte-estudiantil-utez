@@ -407,7 +407,34 @@ test('soporte: cada quien ve sus casos; soporte y admin ven y responden todos', 
   await assertSucceeds(updateDoc(ref('soporte-1'), { estado: 'enAtencion' }));
   await assertFails(updateDoc(ref(UIDS.estudiante), { estado: 'cerrado' }));
 
-  // Soporte cancela salidas, pero no verifica cuentas ni ve pagos.
+  // unidadDescompuesta solo con salida propia; no con salidaId ajeno.
+  const casoUnidad = {
+    creadoPor: UIDS.operador,
+    tipo: 'unidadDescompuesta',
+    asunto: 'Se descompuso',
+    estado: 'abierto',
+    salidaId: 's1',
+    creadoEn: new Date(),
+  };
+  await assertSucceeds(setDoc(ref(UIDS.operador, 'c-unidad'), casoUnidad));
+  await assertFails(
+    setDoc(ref(UIDS.otroOperador, 'c-ajena'), { ...casoUnidad, creadoPor: UIDS.otroOperador }),
+  );
+  await assertSucceeds(
+    setDoc(ref(UIDS.estudiante, 'c-pasajero'), {
+      ...casoUnidad,
+      creadoPor: UIDS.estudiante,
+      asunto: 'El camión no arranca',
+    }),
+  );
+
+  // Soporte cancela solo salidas con aviso de unidad descompuesta.
+  await assertFails(updateDoc(doc(como(env, 'soporte-1'), 'salidas', 's1'), { estado: 'cancelada' }));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'salidas', 's1'), {
+      avisoRetraso: { texto: 'Unidad descompuesta', casoId: 'c-unidad' },
+    });
+  });
   await assertSucceeds(updateDoc(doc(como(env, 'soporte-1'), 'salidas', 's1'), { estado: 'cancelada' }));
   await assertFails(updateDoc(doc(como(env, 'soporte-1'), 'salidas', 's1'), { asientosTotales: 5 }));
   await assertFails(updateDoc(doc(como(env, 'soporte-1'), 'usuarios', UIDS.estudiante), { estadoVerificacion: 'aprobada' }));

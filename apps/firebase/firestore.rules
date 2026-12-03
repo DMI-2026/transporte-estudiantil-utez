@@ -143,10 +143,11 @@ service cloud.firestore {
       allow update: if (isAdmin()
         && (request.resource.data.operadorId == resource.data.operadorId
           || operadorAprobado(request.resource.data.operadorId))) || (
-        // Soporte solo cancela una salida (unidad descompuesta sin reemplazo).
+        // Soporte solo cancela salidas ya marcadas con aviso (unidad descompuesta).
         isSoporte()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'actualizadoEn'])
         && request.resource.data.estado == 'cancelada'
+        && 'avisoRetraso' in resource.data
       ) || (
         isOperador()
         && resource.data.operadorId == uid()
@@ -202,7 +203,20 @@ service cloud.firestore {
         && request.resource.data.tipo in ['ayuda', 'reporteUnidad', 'reporteOperador', 'unidadDescompuesta']
         && request.resource.data.asunto is string
         && request.resource.data.asunto.size() > 0
-        && request.resource.data.asunto.size() <= 120;
+        && request.resource.data.asunto.size() <= 120
+        // unidadDescompuesta exige salida propia (operador asignado o reserva activa).
+        && (request.resource.data.tipo != 'unidadDescompuesta'
+          || (
+            request.resource.data.salidaId is string
+            && exists(/databases/$(database)/documents/salidas/$(request.resource.data.salidaId))
+            && (
+              (isOperador()
+                && get(/databases/$(database)/documents/salidas/$(request.resource.data.salidaId)).data.operadorId == uid())
+              || (isEstudiante()
+                && exists(reservaPropia(request.resource.data.salidaId))
+                && get(reservaPropia(request.resource.data.salidaId)).data.estado in ['reservada', 'abordada'])
+            )
+          ));
       allow update: if (isAdmin() || isSoporte())
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['creadoPor', 'tipo']);
       allow delete: if isAdmin();
