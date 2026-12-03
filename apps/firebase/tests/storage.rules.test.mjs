@@ -57,6 +57,35 @@ test('credenciales: solo el dueño lee y sube; solo imágenes', async () => {
   );
 });
 
+test('expedientes: el operador sube imágenes de su expediente; lo leen él y el admin', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'usuarios', UIDS.admin), { rol: 'administrador' });
+    await setDoc(doc(ctx.firestore(), 'usuarios', UIDS.operador), { rol: 'operador' });
+    await setDoc(doc(ctx.firestore(), 'usuarios', UIDS.estudiante), { rol: 'estudiante' });
+  });
+  const ruta = `expedientes/${UIDS.operador}/ine/frente.jpg`;
+  await assertSucceeds(uploadBytes(ref(storageDe(UIDS.operador), ruta), imagen, { contentType: 'image/jpeg' }));
+  await assertSucceeds(getBytes(ref(storageDe(UIDS.operador), ruta)));
+  await assertSucceeds(getBytes(ref(storageDe(UIDS.admin), ruta)));
+  await assertFails(getBytes(ref(storageDe(UIDS.estudiante), ruta)));
+
+  await assertFails(
+    uploadBytes(ref(storageDe(UIDS.operador), `expedientes/${UIDS.operador}/ine/doc.pdf`), imagen, {
+      contentType: 'application/pdf',
+    }),
+  );
+  await assertFails(
+    uploadBytes(ref(storageDe(UIDS.estudiante), `expedientes/${UIDS.operador}/ine/intruso.jpg`), imagen, {
+      contentType: 'image/jpeg',
+    }),
+  );
+  await assertFails(
+    uploadBytes(ref(storageDe(UIDS.estudiante), `expedientes/${UIDS.estudiante}/ine/a.jpg`), imagen, {
+      contentType: 'image/jpeg',
+    }),
+  );
+});
+
 test('documentacion/publico: cualquier autenticado lee; nadie escribe; un anónimo no lee', async () => {
   const archivo = 'documentacion/publico/aviso-privacidad.pdf';
   await assertSucceeds(getBytes(ref(storageDe(UIDS.estudiante), archivo)));

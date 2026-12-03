@@ -8,6 +8,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_alert.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/mensaje_estado.dart';
+import '../../../expediente/data/expediente_gateway.dart';
+import '../../../expediente/presentation/expediente_cubit.dart';
+import '../../../expediente/presentation/expediente_section.dart';
+import '../../domain/entities/user_role.dart';
 import '../session/auth_session_cubit.dart';
 import '../widgets/auth_screen_footer.dart';
 import '../widgets/auth_screen_header.dart';
@@ -19,6 +23,8 @@ class VerificationPage extends StatelessWidget {
     this.rejected,
     this.onSignOut,
     this.camara,
+    this.operadorUid,
+    this.expediente,
   });
 
   /// Solo para tests: fuerza el estado sin depender de [AuthSessionCubit].
@@ -28,10 +34,39 @@ class VerificationPage extends StatelessWidget {
   /// Solo para tests: inyecta un [CamaraService] sin get_it.
   final CamaraService? camara;
 
+  /// Solo para tests: uid de un operador para mostrar su expediente.
+  final String? operadorUid;
+  final ExpedienteGateway? expediente;
+
   @override
   Widget build(BuildContext context) {
     final isRejected =
         rejected ?? context.watch<AuthSessionCubit>().state.isRejected;
+
+    // El operador nuevo sube su expediente en lugar de la credencial.
+    final usuario = operadorUid != null
+        ? null
+        : rejected == null
+        ? context.watch<AuthSessionCubit>().state.user
+        : null;
+    final uidOperador =
+        operadorUid ??
+        (usuario?.role == UserRole.operador ? usuario!.uid : null);
+    if (uidOperador != null && !isRejected) {
+      return BlocProvider(
+        create: (context) => ExpedienteCubit(
+          gateway: expediente ?? context.read<ExpedienteGateway>(),
+          camara: camara ?? context.read<CamaraService>(),
+          uid: uidOperador,
+        )..escuchar(),
+        child: _VerificationBody(
+          isRejected: false,
+          onSignOut: onSignOut,
+          mostrarCredencial: false,
+          esOperador: true,
+        ),
+      );
+    }
 
     if (rejected != null && camara == null) {
       return _VerificationBody(
@@ -60,10 +95,12 @@ class _VerificationBody extends StatelessWidget {
     required this.isRejected,
     required this.mostrarCredencial,
     this.onSignOut,
+    this.esOperador = false,
   });
 
   final bool isRejected;
   final bool mostrarCredencial;
+  final bool esOperador;
   final VoidCallback? onSignOut;
 
   @override
@@ -84,8 +121,14 @@ class _VerificationBody extends StatelessWidget {
               title: isRejected ? 'Cuenta no aprobada' : 'Cuenta en revisión',
               message: isRejected
                   ? 'Tu solicitud fue rechazada. Contacta al administrador del transporte.'
+                  : esOperador
+                  ? 'Sube tus documentos. Podrás recibir salidas cuando un administrador apruebe tu expediente.'
                   : 'Estamos verificando tu credencial. Recibirás acceso cuando un administrador apruebe tu cuenta.',
             ),
+            if (esOperador) ...[
+              const SizedBox(height: AppSpacing.lg),
+              const ExpedienteSection(),
+            ],
             if (!isRejected && mostrarCredencial) ...[
               const SizedBox(height: AppSpacing.lg),
               BlocBuilder<VerificationCubit, VerificationState>(

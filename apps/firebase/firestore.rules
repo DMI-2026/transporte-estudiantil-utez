@@ -91,6 +91,24 @@ service cloud.firestore {
       match /dispositivos/{deviceId} {
         allow read, write: if isSignedIn() && userId == uid();
       }
+
+      // Expediente del operador (#113): él sube cada documento en revisión;
+      // solo el admin lo aprueba o rechaza con motivo.
+      match /expediente/{tipo} {
+        allow read: if isSignedIn() && (userId == uid() || isAdmin());
+        allow create, update: if isAdmin() || (
+          isSignedIn()
+          && userId == uid()
+          && isOperador()
+          && tipo in ['licencia', 'ine', 'selfie', 'psicometrico', 'medico', 'antecedentes', 'domicilio']
+          && (resource == null || resource.data.estado != 'aprobado')
+          && request.resource.data.estado == 'enRevision'
+          && request.resource.data.keys().hasOnly(['archivo', 'estado', 'vence', 'subidoEn'])
+          && request.resource.data.archivo is string
+          && request.resource.data.archivo.matches('expedientes/' + uid() + '/' + tipo + '/.+')
+        );
+        allow delete: if isAdmin();
+      }
     }
 
     match /rutas/{rutaId} {

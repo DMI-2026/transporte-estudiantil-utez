@@ -15,6 +15,7 @@ import '../../features/auth/presentation/session/auth_session_cubit.dart';
 import '../../features/routes_map/data/datasources/firestore_routes_remote_datasource.dart';
 import '../../features/routes_map/data/repositories/routes_repository_impl.dart';
 import '../../features/routes_map/domain/repositories/routes_repository.dart';
+import '../../features/expediente/data/expediente_gateway.dart';
 import '../../features/incidents/data/datasources/demo_incidents_datasource.dart';
 import '../../features/operator/data/datasources/demo_operator_datasource.dart';
 import '../../features/operator/data/datasources/firestore_operator_datasource.dart';
@@ -189,6 +190,13 @@ void _configureOperador() {
 
 Future<void> _configureAuth() async {
   getIt.registerLazySingleton<CamaraService>(ImagePickerCamaraService.new);
+  getIt.registerLazySingleton<ExpedienteGateway>(() {
+    if (!FirebaseBootstrap.isReady) return DemoExpedienteGateway();
+    return FirebaseExpedienteGateway(
+      firestore: getIt<FirebaseFirestore>(),
+      storage: FirebaseStorage.instance,
+    );
+  });
   getIt.registerLazySingleton<AuthRepository>(() {
     if (!FirebaseBootstrap.isReady) {
       return UnavailableAuthRepository();

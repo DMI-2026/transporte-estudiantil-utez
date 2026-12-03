@@ -20,6 +20,7 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 | Ruta | Uso |
 |------|-----|
 | `usuarios/{uid}/dispositivos/{deviceId}` | Tokens FCM |
+| `usuarios/{uid}/expediente/{tipo}` | Documentos del operador nuevo; ver abajo |
 | `salidas/{salidaId}/privado/qr` | Documento con secreto QR (operador/admin; escritura Functions) |
 
 ## Campos por colección
@@ -43,6 +44,20 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 | `fotoCredencialUrl` | string | opcional |
 
 El cliente no puede cambiar `rol`, `estadoVerificacion`, `email` ni `creadoEn` de su propio documento (solo el administrador). Un valor desconocido en `rol` o `estadoVerificacion` hace que la app trate el perfil como inválido.
+
+### `usuarios/{uid}/expediente/{tipo}`
+
+`tipo`: `licencia`, `ine`, `selfie`, `psicometrico` (obligatorios) y `medico`, `antecedentes`, `domicilio` (opcionales).
+
+| Campo | Tipo | Notas |
+|-------|------|--------|
+| `archivo` | string | ruta en Storage `expedientes/{uid}/{tipo}/…` (solo imágenes, < 5 MB) |
+| `estado` | string | `enRevision` \| `aprobado` \| `rechazado`; el operador solo escribe `enRevision` |
+| `motivo` | string | lo escribe el admin al rechazar |
+| `vence` | timestamp | licencia |
+| `subidoEn` | timestamp | |
+
+Un documento `aprobado` ya no lo cambia el operador. Lo leen él y el administrador.
 
 ### `rutas`
 
