@@ -91,7 +91,6 @@ void _configureEstudiante() {
     return FirestoreReservationsDataSource(
       firestore: getIt<FirebaseFirestore>(),
       currentUid: () => FirebaseAuth.instance.currentUser?.uid,
-      cobroActivo: true,
     );
   });
   getIt.registerLazySingleton<PagosGateway>(() {
