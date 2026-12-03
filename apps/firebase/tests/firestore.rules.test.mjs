@@ -313,6 +313,15 @@ test('alertas: las lee el admin y el operador de la salida; nadie las escribe de
   await assertFails(updateDoc(doc(como(env, UIDS.operador), 'salidas', 's1'), { alertaActiva: null }));
 });
 
+test('viajesCompartidos: nadie los lee ni escribe desde la app', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'viajesCompartidos', 'tok'), { salidaId: 's1', creadoPor: UIDS.operador, activo: true });
+  });
+  await assertFails(getDoc(doc(como(env, UIDS.operador), 'viajesCompartidos', 'tok')));
+  await assertFails(getDoc(doc(como(env, UIDS.admin), 'viajesCompartidos', 'tok')));
+  await assertFails(setDoc(doc(como(env, UIDS.estudiante), 'viajesCompartidos', 'otro'), { salidaId: 's1' }));
+});
+
 // --- tarifas ---------------------------------------------------------------
 
 test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y con valores válidos', async () => {
