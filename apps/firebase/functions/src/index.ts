@@ -8,6 +8,7 @@ export * from "./api/qr";
 export * from "./api/abordaje";
 export * from "./api/llegada";
 export * from "./api/alertas";
+export * from "./api/compartir";
 export * from "./api/pase";
 export * from "./api/eta";
 export * from "./api/notificaciones";

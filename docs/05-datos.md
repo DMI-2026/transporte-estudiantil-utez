@@ -15,6 +15,7 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 | `reportes` | auto | Incidencias |
 | `config` | `tarifas` | Fórmula de tarifas; solo el admin escribe |
 | `alertas` | auto | Desvíos y detenciones; las crea Cloud Functions |
+| `viajesCompartidos` | token aleatorio | Enlace público de un viaje en curso: `{ salidaId, creadoPor, activo, creadoEn }`; solo Cloud Functions |
 
 ## Subcolecciones
 
@@ -169,6 +170,10 @@ Precio = `redondear(base + km × costoKm)`; km = línea recta de la parada a la 
 | `motivo`, `atendidaPor`, `atendidaEn` | | al atenderla con `justificarAlerta` |
 
 Las leen el admin y el operador de la salida; nadie las escribe desde la app. Al crearse se avisa por push al admin y a los pasajeros a bordo.
+
+### Viaje compartido
+
+`compartirViaje` (operador de la salida o estudiante con reserva `reservada`/`abordada`, salida `enCurso`) crea el token y devuelve el enlace a `verViaje?t=…`. Esa página pública muestra mapa (OpenStreetMap), ruta, unidad, nombre de pila del operador y siguiente parada, y se actualiza cada 15 s. No muestra datos de otros pasajeros. Deja de mostrar la ubicación al finalizar la salida o con `dejarDeCompartir`.
 
 ## Índices compuestos
 

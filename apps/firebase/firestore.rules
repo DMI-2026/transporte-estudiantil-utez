@@ -164,6 +164,11 @@ service cloud.firestore {
       }
     }
 
+    // Enlaces de viaje compartido (#117): solo los usa Cloud Functions.
+    match /viajesCompartidos/{token} {
+      allow read, write: if false;
+    }
+
     // Alertas de desvío y detención (#116): las crea y cierra Cloud Functions.
     match /alertas/{alertaId} {
       allow read: if isAdmin() || (isOperador() && resource.data.operadorId == uid());
