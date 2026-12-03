@@ -184,6 +184,11 @@ class DemoOperatorDataSource implements OperatorDataSource {
   }
 
   @override
+  Future<void> justificarAlerta(String alertaId, String motivo) async {
+    await _red();
+  }
+
+  @override
   Future<SalidaOperador> marcarLlegada(
     String id, {
     String? motivoManual,

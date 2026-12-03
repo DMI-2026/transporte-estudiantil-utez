@@ -1,0 +1,37 @@
+// El operador justifica una alerta de su salida; el admin la puede cerrar (#116).
+import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
+
+const db = getFirestore();
+
+export const justificarAlerta = onCall<{ alertaId?: string; motivo?: string }>(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
+  const alertaId = request.data?.alertaId;
+  const motivo = typeof request.data?.motivo === "string" ? request.data.motivo.trim() : "";
+  if (typeof alertaId !== "string" || !alertaId) throw new HttpsError("invalid-argument", "Falta la alerta");
+  if (motivo.length < 5) throw new HttpsError("invalid-argument", "Escribe el motivo.");
+
+  const rol = (await db.collection("usuarios").doc(uid).get()).data()?.rol;
+  const alertaRef = db.collection("alertas").doc(alertaId);
+  await db.runTransaction(async (tx) => {
+    const alerta = (await tx.get(alertaRef)).data();
+    if (!alerta) throw new HttpsError("not-found", "Alerta no encontrada");
+    if (alerta.operadorId !== uid && rol !== "administrador") {
+      throw new HttpsError("permission-denied", "No es tu alerta");
+    }
+    if (alerta.estado !== "abierta") throw new HttpsError("failed-precondition", "La alerta ya se atendió.");
+    tx.update(alertaRef, {
+      estado: rol === "administrador" ? "cerrada" : "justificada",
+      motivo: motivo.slice(0, 200),
+      atendidaPor: uid,
+      atendidaEn: FieldValue.serverTimestamp(),
+    });
+    const salidaRef = db.collection("salidas").doc(alerta.salidaId);
+    const salida = (await tx.get(salidaRef)).data();
+    if (salida?.alertaActiva?.id === alertaId) {
+      tx.update(salidaRef, { alertaActiva: null, vigilancia: FieldValue.delete() });
+    }
+  });
+  return { ok: true };
+});

@@ -129,6 +129,32 @@ class _Contenido extends StatelessWidget {
               tone: AppStatusTone.success,
             ),
           ),
+        if (enCurso) RecargaPeriodica(onTick: cubit.recargar),
+        if (salida.alerta case final AlertaSalida alerta) ...[
+          const SizedBox(height: AppSpacing.md),
+          AppAlert(
+            tone: AppAlertTone.danger,
+            title: alerta.titulo,
+            message:
+                'El administrador ya fue avisado. Si hay una razón (calle cerrada, tráfico), explícala.',
+          ),
+          TextButton(
+            onPressed: () async {
+              final motivo = await showDialog<String>(
+                context: context,
+                builder: (context) => const _MotivoLlegadaDialog(
+                  titulo: 'Explicar la alerta',
+                  ejemplo: 'Ej. calle cerrada por obras',
+                  accion: 'Enviar',
+                ),
+              );
+              if (motivo != null && motivo.trim().isNotEmpty) {
+                await cubit.justificarAlerta(motivo.trim());
+              }
+            },
+            child: const Text('Explicar al administrador'),
+          ),
+        ],
         if (state.error != null) ...[
           const SizedBox(height: AppSpacing.md),
           AppAlert(
@@ -263,7 +289,15 @@ Future<void> _llegadaManual(BuildContext context, RecorridoCubit cubit) async {
 }
 
 class _MotivoLlegadaDialog extends StatefulWidget {
-  const _MotivoLlegadaDialog();
+  const _MotivoLlegadaDialog({
+    this.titulo = 'Llegada sin GPS',
+    this.ejemplo = 'Ej. el GPS no da señal en esta zona',
+    this.accion = 'Registrar llegada',
+  });
+
+  final String titulo;
+  final String ejemplo;
+  final String accion;
 
   @override
   State<_MotivoLlegadaDialog> createState() => _MotivoLlegadaDialogState();
@@ -281,14 +315,14 @@ class _MotivoLlegadaDialogState extends State<_MotivoLlegadaDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Llegada sin GPS'),
+      title: Text(widget.titulo),
       content: TextField(
         controller: _motivo,
         autofocus: true,
         maxLength: 120,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           labelText: 'Motivo',
-          hintText: 'Ej. el GPS no da señal en esta zona',
+          hintText: widget.ejemplo,
         ),
       ),
       actions: [
@@ -298,9 +332,38 @@ class _MotivoLlegadaDialogState extends State<_MotivoLlegadaDialog> {
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, _motivo.text),
-          child: const Text('Registrar llegada'),
+          child: Text(widget.accion),
         ),
       ],
     );
   }
+}
+
+/// Llama [onTick] cada 30 s mientras está en pantalla.
+class RecargaPeriodica extends StatefulWidget {
+  const RecargaPeriodica({super.key, required this.onTick});
+
+  final VoidCallback onTick;
+
+  @override
+  State<RecargaPeriodica> createState() => _RecargaPeriodicaState();
+}
+
+class _RecargaPeriodicaState extends State<RecargaPeriodica> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) => widget.onTick());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

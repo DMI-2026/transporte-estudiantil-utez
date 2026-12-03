@@ -291,6 +291,28 @@ test('salidas: el admin solo asigna operadores aprobados', async () => {
   await assertSucceeds(updateDoc(doc(db, 'salidas', 's1'), { asientosTotales: 30 }));
 });
 
+// --- alertas de seguridad ----------------------------------------------------
+
+test('alertas: las lee el admin y el operador de la salida; nadie las escribe desde la app', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'alertas', 'a1'), {
+      tipo: 'desvio',
+      salidaId: 's1',
+      operadorId: UIDS.operador,
+      estado: 'abierta',
+      creadaEn: new Date(),
+    });
+  });
+  await assertSucceeds(getDoc(doc(como(env, UIDS.admin), 'alertas', 'a1')));
+  await assertSucceeds(getDoc(doc(como(env, UIDS.operador), 'alertas', 'a1')));
+  await assertFails(getDoc(doc(como(env, UIDS.otroOperador), 'alertas', 'a1')));
+  await assertFails(getDoc(doc(como(env, UIDS.estudiante), 'alertas', 'a1')));
+  await assertFails(updateDoc(doc(como(env, UIDS.operador), 'alertas', 'a1'), { estado: 'cerrada' }));
+  await assertFails(setDoc(doc(como(env, UIDS.admin), 'alertas', 'a2'), { tipo: 'desvio' }));
+  // El estado de vigilancia de la salida solo lo escribe el servidor.
+  await assertFails(updateDoc(doc(como(env, UIDS.operador), 'salidas', 's1'), { alertaActiva: null }));
+});
+
 // --- tarifas ---------------------------------------------------------------
 
 test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y con valores válidos', async () => {

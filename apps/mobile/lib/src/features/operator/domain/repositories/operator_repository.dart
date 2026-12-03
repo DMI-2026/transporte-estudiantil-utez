@@ -20,6 +20,9 @@ abstract interface class OperatorRepository {
 
   Future<OperatorResult<SalidaOperador>> iniciarRecorrido(String id);
 
+  /// El operador explica una alerta de desvío o detención (#116).
+  Future<OperatorResult<bool>> justificarAlerta(String alertaId, String motivo);
+
   /// Registra la llegada a la siguiente parada. El servidor valida que el
   /// GPS esté en la parada; con [motivoManual] se registra sin GPS.
   Future<OperatorResult<SalidaOperador>> marcarLlegada(

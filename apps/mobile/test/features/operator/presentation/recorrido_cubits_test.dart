@@ -24,6 +24,32 @@ void main() {
     expect(s.paradaActual.nombre, 'Las Palmas');
   });
 
+  test('justificar la alerta manda el motivo y recarga la salida', () async {
+    final conAlerta = SalidaOperador(
+      id: enCurso.id,
+      rutaCodigo: enCurso.rutaCodigo,
+      rutaNombre: enCurso.rutaNombre,
+      fecha: enCurso.fecha,
+      horaSalida: enCurso.horaSalida,
+      horaLlegada: enCurso.horaLlegada,
+      unidad: enCurso.unidad,
+      cupoTotal: enCurso.cupoTotal,
+      reservas: enCurso.reservas,
+      abordados: enCurso.abordados,
+      paradas: enCurso.paradas,
+      estado: EstadoSalida.enCurso,
+      alerta: const AlertaSalida(id: 'a1', tipo: 'desvio'),
+    );
+    final repo = FakeOperatorRepository(salidas: [conAlerta]);
+    final cubit = RecorridoCubit(repo, 'SAL-001');
+    await cubit.load();
+
+    await cubit.justificarAlerta('Calle cerrada');
+
+    expect(repo.alertasJustificadas, [('a1', 'Calle cerrada')]);
+    expect(cubit.state.salida, isA<UiData<SalidaOperador>>());
+  });
+
   test('la llegada manual manda su motivo', () async {
     final repo = FakeOperatorRepository(salidas: [enCurso]);
     final cubit = RecorridoCubit(repo, 'SAL-001');

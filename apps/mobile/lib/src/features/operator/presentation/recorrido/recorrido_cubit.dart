@@ -42,6 +42,28 @@ class RecorridoCubit extends Cubit<RecorridoState> {
     emit(RecorridoState(salida: UiData(result.value!)));
   }
 
+  /// Vuelve a leer la salida sin mostrar la carga (p. ej. para ver alertas).
+  Future<void> recargar() async {
+    final actual = state.salida;
+    if (actual is! UiData<SalidaOperador> || state.marcando) return;
+    final result = await _repository.fetchSalida(salidaId);
+    if (isClosed || result.value == null || state.marcando) return;
+    emit(RecorridoState(salida: UiData(result.value!), error: state.error));
+  }
+
+  Future<void> justificarAlerta(String motivo) async {
+    final actual = state.salida;
+    if (actual is! UiData<SalidaOperador>) return;
+    final alerta = actual.value.alerta;
+    if (alerta == null) return;
+    final result = await _repository.justificarAlerta(alerta.id, motivo);
+    if (result.failure != null) {
+      emit(RecorridoState(salida: actual, error: result.failure!.userMessage));
+      return;
+    }
+    await recargar();
+  }
+
   Future<void> marcarLlegada({String? motivoManual}) async {
     final actual = state.salida;
     if (actual is! UiData<SalidaOperador> || state.marcando) return;

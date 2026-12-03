@@ -67,6 +67,7 @@ abstract final class SalidaOperadorMapper {
     final iniciada = fechaDesde(data['iniciadaEn']);
     final finalizada = fechaDesde(data['finalizadaEn']);
     final tolerancia = ruta?['toleranciaMinutos'];
+    final alerta = data['alertaActiva'];
 
     return SalidaOperador(
       id: id,
@@ -92,6 +93,13 @@ abstract final class SalidaOperadorMapper {
       toleranciaMinutos: tolerancia is num && tolerancia > 0
           ? tolerancia.toInt()
           : SalidaOperador.toleranciaPredeterminada,
+      alerta: switch (alerta) {
+        {'id': final String id, 'tipo': final String tipo} => AlertaSalida(
+          id: id,
+          tipo: tipo,
+        ),
+        _ => null,
+      },
     );
   }
 

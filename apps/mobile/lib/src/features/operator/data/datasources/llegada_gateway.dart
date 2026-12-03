@@ -6,6 +6,9 @@ import '../../../../core/errors/app_failure.dart';
 /// la última ubicación recibida con la parada (#115).
 abstract interface class LlegadaGateway {
   Future<void> registrar(String salidaId, {String? motivoManual});
+
+  /// Explica una alerta de desvío o detención (`justificarAlerta`).
+  Future<void> justificarAlerta(String alertaId, String motivo);
 }
 
 class CallableLlegadaGateway implements LlegadaGateway {
@@ -14,14 +17,34 @@ class CallableLlegadaGateway implements LlegadaGateway {
   final FirebaseFunctions functions;
 
   @override
+  Future<void> justificarAlerta(String alertaId, String motivo) async {
+    try {
+      await functions
+          .httpsCallable('justificarAlerta')
+          .call<Object?>({'alertaId': alertaId, 'motivo': motivo})
+          .timeout(const Duration(seconds: 10));
+    } on FirebaseFunctionsException catch (e) {
+      throw switch (e.code) {
+        'invalid-argument' => GenericFailure(e.message ?? 'Escribe el motivo.'),
+        'failed-precondition' => const GenericFailure(
+          'Esta alerta ya se atendió.',
+        ),
+        'unavailable' || 'deadline-exceeded' => const NetworkFailure(),
+        _ => const GenericFailure('No se pudo enviar el motivo.'),
+      };
+    } on AppFailure {
+      rethrow;
+    } catch (_) {
+      throw const NetworkFailure();
+    }
+  }
+
+  @override
   Future<void> registrar(String salidaId, {String? motivoManual}) async {
     try {
       await functions
           .httpsCallable('registrarLlegada')
-          .call<Object?>({
-            'salidaId': salidaId,
-            'motivoManual': ?motivoManual,
-          })
+          .call<Object?>({'salidaId': salidaId, 'motivoManual': ?motivoManual})
           .timeout(const Duration(seconds: 10));
     } on FirebaseFunctionsException catch (e) {
       throw switch (e.code) {
