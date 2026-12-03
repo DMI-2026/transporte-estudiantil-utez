@@ -71,6 +71,7 @@ El admin revisa cada documento en el panel web. `aprobarUsuario` rechaza aprobar
 | `descripcion` | string |
 | `activa` | bool |
 | `polyline` | string | encoded polyline (Routes API) |
+| `toleranciaMinutos` | number | espera en cada parada; 3 si falta |
 | `creadoEn`, `actualizadoEn` | timestamp |
 
 ### `paradas`
@@ -96,6 +97,7 @@ El admin revisa cada documento en el panel web. `aprobarUsuario` rechaza aprobar
 | `ubicacionActual` | geopoint | operador durante `enCurso` |
 | `paradaActual` | number | índice de la parada en curso; lo escribe el operador |
 | `iniciadaEn`, `finalizadaEn` | timestamp | los escribe el operador al iniciar y finalizar |
+| `llegadaParadaEn` | timestamp | llegada a la parada actual; el botón de seguir espera la tolerancia |
 | `actualizadoEn` | timestamp |
 
 ### `reservas`
@@ -105,7 +107,7 @@ El admin revisa cada documento en el panel web. `aprobarUsuario` rechaza aprobar
 | `salidaId` | string |
 | `estudianteId` | string (uid) |
 | `paradaId` | string |
-| `estado` | string | `pendientePago` \| `reservada` \| `cancelada` \| `abordada`; solo el webhook de pago pasa a `reservada` |
+| `estado` | string | `pendientePago` \| `reservada` \| `cancelada` \| `abordada` \| `noShow`; solo el webhook de pago pasa a `reservada`; `noShow` lo pone `onParadaAvanzada` al dejar atrás la parada sin abordar (no se reembolsa) |
 | `motivoCancelacion` | string | opcional; "Pago no recibido a tiempo" si vence |
 | `creadaEn` | timestamp |
 | `actualizadoEn` | timestamp |
