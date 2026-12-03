@@ -3,7 +3,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../../../../core/errors/app_failure.dart';
 import 'pagos_gateway.dart';
 
-/// Llama `crearPreferenciaPago`. Nunca marca el pago como aprobado.
+/// Llama `crearPreferenciaPago`. Nunca marca el pago como aprobado y no
+/// manda el monto: la Function lo calcula con la salida.
 class CallablePagosGateway implements PagosGateway {
   CallablePagosGateway(this.functions);
 
@@ -18,7 +19,6 @@ class CallablePagosGateway implements PagosGateway {
     try {
       final result = await functions.httpsCallable('crearPreferenciaPago').call({
         'reservaId': reservaId,
-        'monto': monto,
         'metodoPago': metodoPago,
       });
       final data = Map<String, dynamic>.from(result.data as Map);
