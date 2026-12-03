@@ -5,6 +5,7 @@ import '../core/di/injection.dart';
 import '../core/router/app_router.dart';
 import '../core/services/camara_service.dart';
 import '../core/services/compartir_viaje_service.dart';
+import '../core/services/panico_service.dart';
 import '../features/expediente/data/expediente_gateway.dart';
 import '../core/theme/app_theme.dart';
 import '../features/auth/domain/repositories/auth_repository.dart';
@@ -38,6 +39,9 @@ class TransporteApp extends StatelessWidget {
               ),
               RepositoryProvider<Compartidor>.value(
                 value: getIt<Compartidor>(),
+              ),
+              RepositoryProvider<PanicoService>.value(
+                value: getIt<PanicoService>(),
               ),
             ],
             child: BlocProvider.value(

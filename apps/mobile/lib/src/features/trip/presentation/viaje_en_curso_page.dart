@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../../core/widgets/compartir_viaje_button.dart';
+import '../../../core/widgets/panico_button.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_alert.dart';
@@ -108,6 +109,8 @@ class _Contenido extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           CompartirViajeButton(salidaId: s.id),
+          const SizedBox(height: AppSpacing.sm),
+          PanicoButton(salidaId: s.id),
           const SizedBox(height: AppSpacing.md),
           AppCard(
             child: Column(
