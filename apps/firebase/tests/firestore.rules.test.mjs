@@ -95,7 +95,11 @@ test('salidas: el operador registra parada y horas; no cambia el cupo', async ()
   );
   await assertFails(updateDoc(salida, { asientosTotales: 99 }));
   await assertSucceeds(updateDoc(salida, { llegadaParadaEn: new Date() }));
-  await assertSucceeds(updateDoc(salida, { ubicacionActual: new GeoPoint(18.85, -99.2), ubicacionEn: new Date() }));
+  await assertSucceeds(
+    updateDoc(salida, { ubicacionActual: new GeoPoint(18.85, -99.2), ubicacionEn: new Date(), velocidadKmh: 42 }),
+  );
+  // Lo que calcula el servidor no lo toca el operador (#120).
+  await assertFails(updateDoc(salida, { verificacionBienestar: null }));
   // Avanzar de parada solo lo hace registrarLlegada, que valida el GPS (#115).
   await assertFails(updateDoc(salida, { paradaActual: 2 }));
   await assertFails(setDoc(doc(como(env, UIDS.operador), 'salidas', 's1', 'llegadasManuales', 'x'), { motivo: 'yo' }));
@@ -336,6 +340,15 @@ test('reportes de viaje: solo el operador de la salida o un pasajero con reserva
   const general = base(UIDS.otroOperador);
   delete general.salidaId;
   await assertSucceeds(setDoc(doc(como(env, UIDS.otroOperador), 'reportes', 'r-gral'), general));
+});
+
+test('eventosConduccion: solo los lee el admin', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'eventosConduccion', 'e1'), { tipo: 'exceso', operadorId: UIDS.operador });
+  });
+  await assertSucceeds(getDoc(doc(como(env, UIDS.admin), 'eventosConduccion', 'e1')));
+  await assertFails(getDoc(doc(como(env, UIDS.operador), 'eventosConduccion', 'e1')));
+  await assertFails(setDoc(doc(como(env, UIDS.operador), 'eventosConduccion', 'e2'), { tipo: 'exceso' }));
 });
 
 // --- tarifas ---------------------------------------------------------------

@@ -35,3 +35,16 @@ export const justificarAlerta = onCall<{ alertaId?: string; motivo?: string }>(a
   });
   return { ok: true };
 });
+
+/** El operador responde "Estoy bien" tras una parada brusca (#120). */
+export const confirmarBienestar = onCall<{ salidaId?: string }>(async (request) => {
+  const uid = request.auth?.uid;
+  const salidaId = request.data?.salidaId;
+  if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
+  if (typeof salidaId !== "string" || !salidaId) throw new HttpsError("invalid-argument", "Falta la salida");
+  const ref = db.collection("salidas").doc(salidaId);
+  const salida = (await ref.get()).data();
+  if (!salida || salida.operadorId !== uid) throw new HttpsError("permission-denied", "No es tu salida");
+  await ref.update({ verificacionBienestar: null });
+  return { ok: true };
+});

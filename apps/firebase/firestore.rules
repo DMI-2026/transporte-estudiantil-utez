@@ -143,7 +143,7 @@ service cloud.firestore {
           .hasOnly([
             'estado', 'ubicacionActual', 'paradaActual',
             'iniciadaEn', 'finalizadaEn', 'llegadaParadaEn', 'ubicacionEn',
-            'actualizadoEn'
+            'velocidadKmh', 'actualizadoEn'
           ])
         // La parada solo se reinicia al iniciar; avanzar lo valida registrarLlegada.
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['paradaActual'])
@@ -162,6 +162,12 @@ service cloud.firestore {
         allow read: if isAdmin() || (isOperador() && salidaAsignadaAOperador(salidaId));
         allow write: if false;
       }
+    }
+
+    // Excesos de velocidad registrados por Cloud Functions (#120).
+    match /eventosConduccion/{eventoId} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     // Enlaces de viaje compartido (#117): solo los usa Cloud Functions.

@@ -14,7 +14,8 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 | `pagos` | auto | Checkout Mercado Pago (MVP) |
 | `reportes` | auto | Incidencias |
 | `config` | `tarifas` | Fórmula de tarifas; solo el admin escribe |
-| `alertas` | auto | Desvíos y detenciones; las crea Cloud Functions |
+| `alertas` | auto | Pánico, desvíos, detenciones y posibles accidentes; las crea Cloud Functions |
+| `eventosConduccion` | auto | Excesos de velocidad (más de 80 km/h, o `config/seguridad.limiteVelocidadKmh`, por 30 s); solo los lee el admin |
 | `viajesCompartidos` | token aleatorio | Enlace público de un viaje en curso: `{ salidaId, creadoPor, activo, creadoEn }`; solo Cloud Functions |
 
 ## Subcolecciones
@@ -98,6 +99,9 @@ El admin revisa cada documento en el panel web. `aprobarUsuario` rechaza aprobar
 | `asientosDisponibles` | number |
 | `ubicacionActual` | geopoint | operador durante `enCurso`; se envía si avanzó 30 m o pasaron 30 s |
 | `ubicacionEn` | timestamp | hora de la última ubicación |
+| `velocidadKmh` | number | velocidad del GPS con cada ubicación |
+| `conduccion` | map | estado interno de exceso de velocidad (solo servidor) |
+| `verificacionBienestar` | map | `{ desde }` tras una parada brusca; el operador responde con `confirmarBienestar` |
 | `vigilancia` | map | estado interno de `onUbicacionSalida` (solo servidor) |
 | `avisoRetraso` | map | `{ texto, reporteId, creadoEn }`; lo pone `onReporteDeViaje` con tráfico o calle cerrada |
 | `alertaActiva` | map | `{ id, tipo }` de la alerta abierta; se limpia al justificarla |
@@ -165,7 +169,7 @@ Precio = `redondear(base + km × costoKm)`; km = línea recta de la parada a la 
 
 | Campo | Tipo | Notas |
 |-------|------|--------|
-| `tipo` | string | `panico` (botón de pánico, prioridad máxima; guarda quién lo activó, su teléfono y contacto de emergencia) \| `desvio` (más de 2 min a más de 300 m del trazo; 600 m si la ruta no tiene `polyline` y se mide contra la línea entre paradas) \| `detenido` (más de 10 min quieto a más de 100 m de toda parada) |
+| `tipo` | string | `posibleAccidente` (iba a 40 km/h o más, quedó detenido fuera de parada y no respondió "¿Todo bien?" en 60 s) \| `panico` (botón de pánico, prioridad máxima; guarda quién lo activó, su teléfono y contacto de emergencia) \| `desvio` (más de 2 min a más de 300 m del trazo; 600 m si la ruta no tiene `polyline` y se mide contra la línea entre paradas) \| `detenido` (más de 10 min quieto a más de 100 m de toda parada) |
 | `salidaId`, `rutaId`, `operadorId` | string | |
 | `ubicacion` | geopoint | donde se detectó |
 | `estado` | string | `abierta` \| `justificada` (operador) \| `cerrada` (admin) |
