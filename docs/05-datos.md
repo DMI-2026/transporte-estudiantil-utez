@@ -16,6 +16,7 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 | `config` | `tarifas` | Fórmula de tarifas; solo el admin escribe |
 | `alertas` | auto | Pánico, desvíos, detenciones y posibles accidentes; las crea Cloud Functions |
 | `eventosConduccion` | auto | Excesos de velocidad (más de 80 km/h, o `config/seguridad.limiteVelocidadKmh`, por 30 s); solo los lee el admin |
+| `unidades` | auto | Autobuses con documentos y mantenimientos; ver abajo |
 | `casos` | auto | Soporte: `{ creadoPor, tipo, asunto, estado, salidaId?, ultimoMensaje, creadoEn, actualizadoEn }` con subcolección `mensajes` `{ autor, texto, creadoEn }` |
 | `kpis` | `AAAA-MM-DD` | KPIs del día (salidas, puntualidad, ocupación, no presentados, ingresos, incidentes); los calcula `calcularKpis` cada noche o `recalcularKpis`; solo los lee el admin |
 | `viajesCompartidos` | token aleatorio | Enlace público de un viaje en curso: `{ salidaId, creadoPor, activo, creadoEn }`; solo Cloud Functions |
@@ -99,6 +100,7 @@ El admin revisa cada documento en el panel web. `aprobarUsuario` rechaza aprobar
 | `estado` | string | `programada` \| `enCurso` \| `finalizada` \| `cancelada` |
 | `asientosTotales` | number |
 | `asientosDisponibles` | number |
+| `unidadId`, `unidad` | string | unidad asignada y su nombre ("07 · ABC-123"); solo una unidad `asignable` |
 | `ubicacionActual` | geopoint | operador durante `enCurso`; se envía si avanzó 30 m o pasaron 30 s |
 | `ubicacionEn` | timestamp | hora de la última ubicación |
 | `velocidadKmh` | number | velocidad del GPS con cada ubicación |
@@ -182,6 +184,18 @@ Las leen el admin y el operador de la salida; nadie las escribe desde la app. Al
 ### Viaje compartido
 
 `compartirViaje` (operador de la salida o estudiante con reserva `reservada`/`abordada`, salida `enCurso`) crea el token y devuelve el enlace a `verViaje?t=…`. Esa página pública muestra mapa (OpenStreetMap), ruta, unidad, nombre de pila del operador y siguiente parada, y se actualiza cada 15 s. No muestra datos de otros pasajeros. Deja de mostrar la ubicación al finalizar la salida o con `dejarDeCompartir`.
+
+### `unidades`
+
+| Campo | Tipo | Notas |
+|-------|------|--------|
+| `numeroEconomico`, `placas`, `marca`, `modelo` | string | |
+| `anio`, `capacidad` | number | la capacidad propone el cupo de la salida |
+| `estado` | string | `activa` \| `enTaller` \| `baja` |
+| `asignable` | bool | activa y sin documentos vencidos; lo calcula Cloud Functions |
+| `vencimientos` | map | `{ vencidos, porVencer, faltantes }` (listas de tipos); lo calcula Cloud Functions |
+
+Subcolecciones: `documentos/{tipo}` (`tarjetaCirculacion`, `refrendo`, `seguro`, `verificacion`, `permiso`) con `{ archivo, vence }`, y `mantenimientos` con `{ fecha, taller, tipo, kilometraje, costo, evidencias[] }`. Archivos en Storage `unidades/{id}/…` (imagen o PDF, < 10 MB). Solo el admin escribe; soporte lee documentos y mantenimientos. `revisarUnidades` avisa cada mañana lo vencido o por vencer en 30 días.
 
 ### Soporte
 
