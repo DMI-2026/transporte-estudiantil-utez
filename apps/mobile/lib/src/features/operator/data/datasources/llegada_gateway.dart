@@ -9,12 +9,27 @@ abstract interface class LlegadaGateway {
 
   /// Explica una alerta de desvío o detención (`justificarAlerta`).
   Future<void> justificarAlerta(String alertaId, String motivo);
+
+  /// Responde "Estoy bien" tras una parada brusca (`confirmarBienestar`).
+  Future<void> confirmarBienestar(String salidaId);
 }
 
 class CallableLlegadaGateway implements LlegadaGateway {
   CallableLlegadaGateway(this.functions);
 
   final FirebaseFunctions functions;
+
+  @override
+  Future<void> confirmarBienestar(String salidaId) async {
+    try {
+      await functions
+          .httpsCallable('confirmarBienestar')
+          .call<Object?>({'salidaId': salidaId})
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {
+      throw const NetworkFailure();
+    }
+  }
 
   @override
   Future<void> justificarAlerta(String alertaId, String motivo) async {

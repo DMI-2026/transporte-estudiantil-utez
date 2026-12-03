@@ -62,6 +62,18 @@ void main() {
     expect(salida().alerta, isNull);
   });
 
+  test('lee si el servidor pide confirmar que todo está bien', () {
+    expect(salida().verificarBienestar, isFalse);
+    expect(
+      salida(
+        cambios: const {
+          'verificacionBienestar': {'desde': null},
+        },
+      ).verificarBienestar,
+      isTrue,
+    );
+  });
+
   test('sin hora de llegada no hay espera', () {
     final s = salida(cambios: const {'llegadaParadaEn': null});
     expect(s.esperaRestante(llegada), Duration.zero);

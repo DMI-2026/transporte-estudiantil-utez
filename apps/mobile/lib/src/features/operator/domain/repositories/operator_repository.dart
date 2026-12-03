@@ -20,6 +20,9 @@ abstract interface class OperatorRepository {
 
   Future<OperatorResult<SalidaOperador>> iniciarRecorrido(String id);
 
+  /// "Estoy bien" tras una parada brusca (#120).
+  Future<OperatorResult<bool>> confirmarBienestar(String salidaId);
+
   /// El operador explica una alerta de desvío o detención (#116).
   Future<OperatorResult<bool>> justificarAlerta(String alertaId, String motivo);
 

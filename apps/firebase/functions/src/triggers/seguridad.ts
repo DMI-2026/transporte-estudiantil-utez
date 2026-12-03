@@ -2,7 +2,8 @@
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { FieldValue, GeoPoint, getFirestore, Timestamp } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
-import { decodificarPolyline, Punto, vigilar } from "../utils/desvio";
+import { decodificarPolyline, distanciaMetros, Punto, RADIO_PARADA_METROS, vigilar } from "../utils/desvio";
+import { evaluarConduccion, LIMITE_VELOCIDAD_KMH } from "../utils/conduccion";
 import { avisar, uidsAdministradores } from "../utils/avisos";
 
 const db = getFirestore();
@@ -10,6 +11,10 @@ const db = getFirestore();
 const TEXTOS = {
   desvio: { titulo: "Desvío de ruta", cuerpo: "El autobús se salió de su ruta." },
   detenido: { titulo: "Autobús detenido", cuerpo: "El autobús lleva más de 10 minutos detenido fuera de una parada." },
+  posibleAccidente: {
+    titulo: "Posible accidente",
+    cuerpo: "El autobús se detuvo de golpe y el operador no respondió.",
+  },
 };
 
 const aPunto = (g: GeoPoint): Punto => ({ lat: g.latitude, lng: g.longitude });
@@ -60,9 +65,59 @@ export const onUbicacionSalida = onDocumentUpdated("salidas/{salidaId}", async (
     },
   };
 
+  // Velocidad y posible accidente (#120).
+  const c = after.conduccion ?? {};
+  const config = (await db.collection("config").doc("seguridad").get()).data();
+  const limite = typeof config?.limiteVelocidadKmh === "number" ? config.limiteVelocidadKmh : LIMITE_VELOCIDAD_KMH;
+  const velocidad = typeof after.velocidadKmh === "number" ? after.velocidadKmh : null;
+  const conduccion = evaluarConduccion({
+    velocidad,
+    ahora: Date.now(),
+    enParada: paradas.some((s) => distanciaMetros(s, aPunto(posicion)) <= RADIO_PARADA_METROS),
+    limite,
+    previo: {
+      excesoDesde: ms(c.excesoDesde),
+      excesoAvisado: c.excesoAvisado === true,
+      ultimaVelocidad: typeof c.ultimaVelocidad === "number" ? c.ultimaVelocidad : null,
+      verificacionDesde: after.verificacionBienestar ? ms(after.verificacionBienestar.desde) : null,
+    },
+  });
+  cambios.conduccion = {
+    excesoDesde: ts(conduccion.estado.excesoDesde),
+    excesoAvisado: conduccion.estado.excesoAvisado,
+    ultimaVelocidad: conduccion.estado.ultimaVelocidad,
+  };
+  if (conduccion.exceso) {
+    await db.collection("eventosConduccion").add({
+      tipo: "exceso",
+      velocidadKmh: velocidad,
+      limiteKmh: limite,
+      salidaId,
+      operadorId: after.operadorId,
+      ubicacion: posicion,
+      creadoEn: FieldValue.serverTimestamp(),
+    });
+    await avisar([after.operadorId], "Reduce la velocidad", `Vas a más de ${limite} km/h.`, {
+      tipo: "exceso_velocidad",
+      salidaId,
+    });
+  }
+  if (conduccion.pedirVerificacion) {
+    cambios.verificacionBienestar = { desde: ts(conduccion.estado.verificacionDesde) };
+    await avisar([after.operadorId], "¿Todo bien?", "Detectamos una parada brusca. Confirma en la app.", {
+      tipo: "verificar_bienestar",
+      salidaId,
+    });
+  }
+
   // Una alerta abierta no se repite.
-  const tipo = resultado.alerta;
-  if (tipo && !after.alertaActiva) {
+  let tipo: keyof typeof TEXTOS | null = resultado.alerta;
+  if (conduccion.posibleAccidente) {
+    tipo = "posibleAccidente";
+    cambios.verificacionBienestar = null;
+  }
+  // Un posible accidente se alerta aunque haya otra alerta abierta.
+  if (tipo && (!after.alertaActiva || tipo === "posibleAccidente")) {
     const alerta = await db.collection("alertas").add({
       tipo,
       salidaId,

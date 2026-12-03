@@ -50,6 +50,16 @@ void main() {
     expect(cubit.state.salida, isA<UiData<SalidaOperador>>());
   });
 
+  test('confirmar que todo está bien avisa al servidor', () async {
+    final repo = FakeOperatorRepository(salidas: [enCurso]);
+    final cubit = RecorridoCubit(repo, 'SAL-001');
+    await cubit.load();
+
+    await cubit.confirmarBienestar();
+
+    expect(repo.bienestarConfirmado, ['SAL-001']);
+  });
+
   test('la llegada manual manda su motivo', () async {
     final repo = FakeOperatorRepository(salidas: [enCurso]);
     final cubit = RecorridoCubit(repo, 'SAL-001');
