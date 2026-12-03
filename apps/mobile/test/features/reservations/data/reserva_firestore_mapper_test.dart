@@ -15,6 +15,11 @@ void main() {
         ReservaFirestoreMapper.estadoReservaDesde('reservada'),
         EstadoReserva.reservada,
       );
+      expect(
+        ReservaFirestoreMapper.estadoReservaDesde('noShow'),
+        EstadoReserva.noShow,
+      );
+      expect(EstadoReserva.noShow.texto, 'No se presentó');
       expect(ReservaFirestoreMapper.estadoReservaDesde('otro'), isNull);
     });
 

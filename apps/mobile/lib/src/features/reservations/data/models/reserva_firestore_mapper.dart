@@ -14,6 +14,7 @@ abstract final class ReservaFirestoreMapper {
         'reservada' => EstadoReserva.reservada,
         'abordada' => EstadoReserva.abordada,
         'cancelada' => EstadoReserva.cancelada,
+        'noShow' => EstadoReserva.noShow,
         _ => null,
       };
 
@@ -29,6 +30,7 @@ abstract final class ReservaFirestoreMapper {
         EstadoReserva.reservada => 'reservada',
         EstadoReserva.abordada => 'abordada',
         EstadoReserva.cancelada => 'cancelada',
+        EstadoReserva.noShow => 'noShow',
       };
 
   static DateTime? fechaDesde(Object? raw) {

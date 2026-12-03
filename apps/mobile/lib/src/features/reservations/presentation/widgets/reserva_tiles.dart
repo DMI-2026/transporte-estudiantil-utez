@@ -13,6 +13,7 @@ AppStatusTone toneDeReserva(EstadoReserva estado) => switch (estado) {
   EstadoReserva.pendientePago => AppStatusTone.warning,
   EstadoReserva.abordada => AppStatusTone.neutral,
   EstadoReserva.cancelada => AppStatusTone.danger,
+  EstadoReserva.noShow => AppStatusTone.danger,
 };
 
 /// "UTEZ / Tarjeta / Reserva" sobre el `AppTripCard` del equipo.
