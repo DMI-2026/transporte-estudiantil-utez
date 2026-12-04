@@ -2,7 +2,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { getMessaging, Message } from "firebase-admin/messaging";
+import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
 
 const db = getFirestore();
 const messaging = getMessaging();
@@ -41,7 +41,7 @@ export const enviarNotificacion = onCall<SendNotificationRequest>(
       return { sent: 0, message: "Usuario sin dispositivos registrados" };
     }
 
-    const message: Message = {
+    const message: MulticastMessage = {
       notification: { title, body },
       data: data || {},
       tokens,
@@ -120,7 +120,7 @@ export const notificarPasajerosSalida = onCall<{ salidaId: string; title: string
         .filter(Boolean);
       if (tokens.length === 0) continue;
 
-      const message: Message = {
+      const message: MulticastMessage = {
         notification: { title, body },
         data: { salidaId, tipo: "salida" },
         tokens,

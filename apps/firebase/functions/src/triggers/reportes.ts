@@ -2,7 +2,7 @@
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import * as logger from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
-import { getMessaging, Message } from "firebase-admin/messaging";
+import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
 
 const db = getFirestore();
 const messaging = getMessaging();
@@ -51,7 +51,7 @@ export const onReporteCreated = onDocumentCreated("reportes/{reporteId}", async 
       .filter(Boolean);
     if (tokens.length === 0) continue;
 
-    const message: Message = {
+    const message: MulticastMessage = {
       notification: { title, body },
       data: {
         reporteId,
@@ -91,7 +91,7 @@ export const onReporteUpdated = onDocumentUpdated("reportes/{reporteId}", async 
     .filter(Boolean);
   if (tokens.length === 0) return;
 
-  const message: Message = {
+  const message: MulticastMessage = {
     notification: {
       title: "Tu reporte fue atendido",
       body: "El equipo revisó tu reporte",
