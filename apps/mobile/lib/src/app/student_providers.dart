@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/di/injection.dart';
+import '../core/services/recordatorio_salida_scheduler.dart';
 import '../features/boarding/data/pase_gateway.dart';
 import '../features/incidents/domain/repositories/incidents_repository.dart';
 import '../features/profile/domain/repositories/profile_repository.dart';
@@ -37,6 +38,9 @@ class StudentProviders extends StatelessWidget {
         ),
         RepositoryProvider<ProfileRepository>.value(
           value: getIt<ProfileRepository>(),
+        ),
+        RepositoryProvider<RecordatorioSalidaScheduler>.value(
+          value: getIt<RecordatorioSalidaScheduler>(),
         ),
       ],
       child: child,
