@@ -343,14 +343,8 @@ service cloud.firestore {
         resource.data.estudianteId == uid() || isAdmin()
       );
 
-      allow create: if isSignedIn()
-        && isEstudiante()
-        && cuentaAprobada()
-        && request.resource.data.estudianteId == uid()
-        && request.resource.data.estado == 'pendiente'
-        && request.resource.data.keys().hasAll(['reservaId', 'salidaId', 'estudianteId', 'estado', 'creadoEn']);
-
-      allow update, delete: if false;
+      // Solo crearPreferenciaPago (Admin SDK) escribe pagos, con el monto del servidor (#133).
+      allow create, update, delete: if false;
     }
 
     match /reportes/{reporteId} {

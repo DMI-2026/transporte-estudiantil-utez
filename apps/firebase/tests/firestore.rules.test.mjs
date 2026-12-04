@@ -505,7 +505,7 @@ test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y
 
 // --- pagos ------------------------------------------------------------------
 
-test('pagos: el cliente solo crea en pendiente y nunca actualiza', async () => {
+test('pagos: los crea solo Cloud Functions; el cliente no crea ni actualiza (#133)', async () => {
   const base = {
     reservaId: `s1_${UIDS.estudiante}`,
     salidaId: 's1',
@@ -514,7 +514,9 @@ test('pagos: el cliente solo crea en pendiente y nunca actualiza', async () => {
     creadoEn: new Date(),
   };
   const db = como(env, UIDS.estudiante);
-  await assertSucceeds(setDoc(doc(db, 'pagos', 'nuevo-pendiente'), { ...base, estado: 'pendiente' }));
+  await assertFails(setDoc(doc(db, 'pagos', 'nuevo-pendiente'), { ...base, estado: 'pendiente' }));
+  await assertFails(setDoc(doc(db, 'pagos', `s1_${UIDS.estudiante}`), { ...base, estado: 'pendiente', monto: 0.01 }));
+  await assertSucceeds(getDoc(doc(db, 'pagos', 'pago1')));
   await assertFails(setDoc(doc(db, 'pagos', 'nuevo-aprobado'), { ...base, estado: 'aprobado' }));
   await assertFails(updateDoc(doc(db, 'pagos', 'pago1'), { estado: 'aprobado' }));
   await assertFails(updateDoc(doc(como(env, UIDS.admin), 'pagos', 'pago1'), { estado: 'aprobado' }));
