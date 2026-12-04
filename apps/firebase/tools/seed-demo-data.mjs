@@ -23,7 +23,21 @@ const FIREBASE_CLIENT_ID = process.env.FIREBASE_TOOLS_CLIENT_ID ?? null;
 const FIREBASE_CLIENT_SECRET = process.env.FIREBASE_TOOLS_CLIENT_SECRET ?? null;
 
 const projectId = process.env.FIREBASE_PROJECT_ID ?? 'utebus-4435b';
-const demoPassword = 'Pass123!';
+// Se puede cambiar sin tocar el código (#125): SEED_DEMO_PASSWORD=...
+const demoPassword = process.env.SEED_DEMO_PASSWORD ?? 'Pass123!';
+
+/**
+ * El seed crea cuentas demo, incluida una de administrador (#125). Fuera del
+ * emulador exige confirmar el proyecto para no escribir en el real por error.
+ */
+function confirmarDestino() {
+  if (process.env.FIRESTORE_EMULATOR_HOST) return;
+  if (process.env.SEED_CONFIRMAR_PROYECTO === projectId) return;
+  throw new Error(
+    `El seed escribiría en el proyecto real "${projectId}" (crea cuentas demo, incluida una de administrador). ` +
+      `Para confirmarlo define SEED_CONFIRMAR_PROYECTO=${projectId}; para probar usa el emulador (FIRESTORE_EMULATOR_HOST).`,
+  );
+}
 let adminAppReady = false;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const backendRoot = path.resolve(__dirname, '..');
@@ -197,6 +211,7 @@ async function ensureDemoAuthUsers() {
 }
 
 async function seed() {
+  confirmarDestino();
   const db = await createDb();
   const now = Timestamp.now();
   const tomorrow = Timestamp.fromDate(
