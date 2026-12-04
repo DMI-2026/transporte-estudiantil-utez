@@ -17,7 +17,13 @@ import {
 import { exigirAdministrador, exigirOperadorAprobado } from "../utils/permisos";
 
 const db = getFirestore();
-const mp = new MercadoPagoService();
+let servicioMp: MercadoPagoService | null = null;
+
+/** Se crea al primer uso para que, sin el token, las demás funciones carguen. */
+function mp(): MercadoPagoService {
+  servicioMp ??= new MercadoPagoService();
+  return servicioMp;
+}
 
 /**
  * Crea preferencia de pago en Mercado Pago.
@@ -49,7 +55,7 @@ export const crearPreferenciaPago = onCall<PaymentPreferenceRequest>(
     const monto = cobro.monto;
 
     try {
-      const preference = await mp.createPreference({
+      const preference = await mp().createPreference({
         externalReference: reservaId,
         amount: monto,
         paymentMethodId: metodoPago,
@@ -154,7 +160,7 @@ export const mercadoPagoWebhook = onRequest(
     }
 
     const paymentId = dataId;
-    const payment = await mp.getPayment(paymentId);
+    const payment = await mp().getPayment(paymentId);
     const reservaId = payment.external_reference;
 
     if (!reservaId) {
@@ -251,7 +257,7 @@ export const reembolsarPago = onCall<{ reservaId: string; motivo: string }>(
     }
 
     try {
-      await mp.createRefund(pago.mpPaymentId!);
+      await mp().createRefund(pago.mpPaymentId!);
 
       await db.runTransaction(async (tx) => {
         const pagoRef = db.collection("pagos").doc(reservaId);

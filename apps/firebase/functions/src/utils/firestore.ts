@@ -1,5 +1,5 @@
 // Utilidades de Firestore - Helpers para transacciones, queries, etc.
-import { getFirestore, Transaction, WriteBatch, DocumentReference, Query, DocumentSnapshot } from "firebase-admin/firestore";
+import { getFirestore, Transaction, WriteBatch, DocumentReference, Query, DocumentSnapshot, CollectionReference } from "firebase-admin/firestore";
 
 const db = getFirestore();
 
@@ -35,7 +35,7 @@ export class BatchWriter {
   private readonly maxBatchSize = 500;
 
   set(docRef: DocumentReference, data: any, options?: { merge?: boolean }) {
-    this.batch.set(docRef, data, options);
+    this.batch.set(docRef, data, options ?? {});
     this.count++;
     if (this.count >= this.maxBatchSize) {
       this.flush();
@@ -96,6 +96,7 @@ export interface PaginationResult<T> {
 }
 
 export async function paginateQuery<T>(
+  coleccion: CollectionReference,
   query: Query,
   limit: number,
   cursor?: string
@@ -103,7 +104,7 @@ export async function paginateQuery<T>(
   let q = query.limit(limit + 1);
 
   if (cursor) {
-    const cursorDoc = await db.collection(query.firestore.collection(query.path).id).doc(cursor).get();
+    const cursorDoc = await coleccion.doc(cursor).get();
     if (cursorDoc.exists) {
       q = q.startAfter(cursorDoc);
     }

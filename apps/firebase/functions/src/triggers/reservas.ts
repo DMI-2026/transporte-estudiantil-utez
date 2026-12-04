@@ -2,7 +2,7 @@
 import { onDocumentCreated, onDocumentUpdated, onDocumentDeleted } from "firebase-functions/v2/firestore";
 import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { getMessaging, Message } from "firebase-admin/messaging";
+import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
 
 const db = getFirestore();
 const messaging = getMessaging();
@@ -30,7 +30,7 @@ export const onReservaCreated = onDocumentCreated("reservas/{reservaId}", async 
     .filter(Boolean);
 
   if (tokens.length > 0) {
-    const message: Message = {
+    const message: MulticastMessage = {
       notification: {
         title: "Reserva creada",
         body: `Tu reserva para la ruta ${rutaNombre} está ${
@@ -90,7 +90,7 @@ export const onReservaUpdated = onDocumentUpdated("reservas/{reservaId}", async 
     .filter(Boolean);
 
   if (tokens.length > 0) {
-    const message: Message = {
+    const message: MulticastMessage = {
       notification: { title, body },
       data: { reservaId: event.params.reservaId, salidaId, tipo: "reserva_estado" },
       tokens,
