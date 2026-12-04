@@ -125,3 +125,27 @@ export function resumirCobros(
   const centavos = (n: number) => Math.round(n * 100) / 100;
   return { pagos: r.pagos, cobrado: centavos(r.cobrado), paraOperadores: centavos(r.paraOperadores), comision: centavos(r.comision) };
 }
+
+/** #132: solo se crea (o rehace) la preferencia de un pago que no existe o sigue pendiente. */
+export function puedeCrearPreferencia(estadoPago: unknown): boolean {
+  return estadoPago === undefined || estadoPago === null || estadoPago === "pendiente";
+}
+
+/** #132: el webhook solo cambia pagos pendientes; nunca revive uno reembolsado. */
+export function webhookPuedeCambiar(estadoPago: unknown): boolean {
+  return estadoPago === "pendiente";
+}
+
+/** #137: al reembolsar, solo una reserva confirmada sin usar regresa su asiento. */
+export function reembolsoLiberaAsiento(estadoReserva: unknown): boolean {
+  return estadoReserva === "reservada";
+}
+
+/** #138: errores de red o de Mercado Pago que conviene reintentar (responder 500). */
+export function esErrorTransitorio(error: unknown): boolean {
+  const e = error as { status?: unknown; code?: unknown; name?: unknown; message?: unknown } | null;
+  if (!e) return false;
+  if (typeof e.status === "number") return e.status >= 500 || e.status === 429;
+  const texto = `${String(e.code ?? "")} ${String(e.name ?? "")} ${String(e.message ?? "")}`;
+  return /ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|AbortError|timeout|UNAVAILABLE|DEADLINE_EXCEEDED/i.test(texto);
+}

@@ -14,7 +14,8 @@ export class MercadoPagoService {
       throw new Error("MERCADOPAGO_ACCESS_TOKEN no configurado en Functions config");
     }
 
-    const client = new MercadoPagoConfig({ accessToken });
+    // Sin respuesta en 5 s se corta, para no colgar la función (#138).
+    const client = new MercadoPagoConfig({ accessToken, options: { timeout: 5000 } });
     this.preference = new Preference(client);
     this.payment = new Payment(client);
     this.refund = new PaymentRefund(client);
@@ -62,10 +63,11 @@ export class MercadoPagoService {
     return (await this.payment.get({ id: paymentId })) as unknown as MercadoPagoPayment;
   }
 
-  async createRefund(paymentId: string, amount?: number): Promise<unknown> {
+  async createRefund(paymentId: string, amount?: number, idempotencyKey?: string): Promise<unknown> {
     return this.refund.create({
       payment_id: paymentId,
       ...(amount === undefined ? {} : { body: { amount } }),
+      ...(idempotencyKey ? { requestOptions: { idempotencyKey } } : {}),
     });
   }
 

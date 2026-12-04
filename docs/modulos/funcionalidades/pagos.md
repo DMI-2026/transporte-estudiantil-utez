@@ -10,6 +10,9 @@ Pago digital y confirmación del asiento con Mercado Pago Checkout Pro y webhook
 - `gananciasOperador` (operador, últimos 7 días) y `resumenIngresos` (admin, por días) suman los pagos aprobados que confirmaron reserva.
 - Tras un webhook válido, la función actualiza la reserva a `reservada` en una transacción, solo si sigue en `pendientePago` y se pagó el monto completo. Si no, el pago queda `aprobado` con `requiereReembolso: true`.
 - `vencerReservasSinPago` corre cada 5 minutos y cancela las reservas `pendientePago` con más de 10 minutos.
+- Solo Cloud Functions crea documentos en `pagos` (las reglas lo prohíben a la app). Un pago que ya no está `pendiente` no se vuelve a crear ni lo cambia el webhook; uno `reembolsado` nunca se re-aprueba.
+- `reembolsarPago` (solo admin) es idempotente: marca el pago `reembolsando`, pide el reembolso con la clave `reembolso-{reservaId}` y luego lo deja `reembolsado`; regresa el asiento solo si la reserva seguía `reservada`. Si Mercado Pago falla, el pago vuelve a `aprobado`.
+- El webhook responde 500 solo ante errores transitorios (red, timeout de 5 s, 5xx), para que Mercado Pago reintente.
 
 ## Secretos
 
