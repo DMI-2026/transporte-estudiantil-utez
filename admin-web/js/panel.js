@@ -1,4 +1,5 @@
 import { FB } from "./firebase.js";
+import { urlSegura } from "./seguro.js";
 import { ESTADOS_MAPA, estadoEnMapa, sumarKpis } from "./monitoreo.js";
 
 const estado = {
@@ -265,7 +266,7 @@ function bloqueCredencial(item) {
   if (c.uid !== item.uid || c.estado === "cargando" || !c.estado) return `<p class="nota">Cargando credencial…</p>`;
   if (c.estado === "error") return `<p class="error">No se pudo cargar la credencial. Revisa tu conexión y los permisos.</p>`;
   if (!c.urls.length) return `<p class="nota">El solicitante no ha subido su credencial.</p>`;
-  return c.urls.map((url) => `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="credencial" src="${esc(url)}" alt="Credencial de ${esc(item.nombre)}"></a>`).join("");
+  return c.urls.map(urlSegura).filter(Boolean).map((url) => `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="credencial" src="${esc(url)}" alt="Credencial de ${esc(item.nombre)}"></a>`).join("");
 }
 
 const DOCUMENTOS = [
@@ -294,7 +295,7 @@ function bloqueExpediente(item) {
     if (!d) return `<div class="doc-expediente"><p>${titulo} · <span class="nota">Sin subir</span></p></div>`;
     const vence = d.vence ? ` · Vence ${esc(d.vence.toLocaleDateString("es-MX"))}` : "";
     const motivo = d.estado === "rechazado" && d.motivo ? `<p class="nota">Motivo · ${esc(d.motivo)}</p>` : "";
-    const imagen = d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener"><img class="credencial" src="${esc(d.url)}" alt="${esc(nombre)} de ${esc(item.nombre)}"></a>` : `<p class="nota">No se pudo abrir la imagen.</p>`;
+    const imagen = urlSegura(d.url) ? `<a href="${esc(urlSegura(d.url))}" target="_blank" rel="noopener"><img class="credencial" src="${esc(urlSegura(d.url))}" alt="${esc(nombre)} de ${esc(item.nombre)}"></a>` : `<p class="nota">No se pudo abrir la imagen.</p>`;
     const acciones = d.estado === "enRevision"
       ? `<div class="grupo-campo"><label for="motivo-${tipo}">Motivo si se rechaza</label><input id="motivo-${tipo}" placeholder="Ej. foto ilegible"></div>
          <button class="boton" data-accion="doc-aprobar" data-tipo="${tipo}" ${estado.procesando ? "disabled" : ""}>Aprobar documento</button>
@@ -633,7 +634,7 @@ function paginaDetalleIncidencia(id) {
           <p>${esc(item.descripcion)}</p>
           <p class="nota">Ruta · ${esc(item.ruta)} &nbsp; Salida · ${esc(item.salida)}</p>
           <p class="nota">Fecha · ${esc(item.fechaLarga)}</p>
-          ${item.fotoUrl ? `<p><a href="${esc(item.fotoUrl)}" target="_blank" rel="noopener">Ver evidencia</a></p>` : "<p class='nota'>Sin archivos adjuntos.</p>"}
+          ${urlSegura(item.fotoUrl) ? `<p><a href="${esc(urlSegura(item.fotoUrl))}" target="_blank" rel="noopener">Ver evidencia</a></p>` : "<p class='nota'>Sin archivos adjuntos.</p>"}
         </section>
       </div>
       <aside class="lateral">
@@ -790,7 +791,7 @@ function paginaUnidades() {
       ${!d ? "<p class='nota'>Cargando…</p>" : `<table><tbody>${Object.entries(DOCS_UNIDAD).map(([tipo, et]) => {
         const doc = d.documentos.find((x) => x.tipo === tipo);
         const vencido = doc?.vence && doc.vence < new Date();
-        return `<tr><td>${et}</td><td>${doc ? `${doc.url ? `<a href="${esc(doc.url)}" target="_blank" rel="noopener">Ver</a> · ` : ""}<span class="${vencido ? "error" : ""}">Vence ${esc(fecha(doc.vence))}</span>` : "<span class='nota'>Sin subir</span>"}</td></tr>`;
+        return `<tr><td>${et}</td><td>${doc ? `${urlSegura(doc.url) ? `<a href="${esc(urlSegura(doc.url))}" target="_blank" rel="noopener">Ver</a> · ` : ""}<span class="${vencido ? "error" : ""}">Vence ${esc(fecha(doc.vence))}</span>` : "<span class='nota'>Sin subir</span>"}</td></tr>`;
       }).join("")}</tbody></table>
       <form id="form-doc-unidad" class="grupo-campo" style="margin-top:8px">
         <label for="doc-tipo">Subir documento</label><select id="doc-tipo">${Object.entries(DOCS_UNIDAD).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
@@ -799,7 +800,7 @@ function paginaUnidades() {
         <button class="boton" type="submit" style="margin-top:8px" ${estado.procesando ? "disabled" : ""}>Subir</button>
       </form>
       <h3>Mantenimientos</h3>
-      <ul>${d.mantenimientos.map((m) => `<li>${esc(fecha(m.fecha))} · ${esc(m.tipo)} · ${esc(m.taller)}${m.kilometraje ? ` · ${esc(m.kilometraje)} km` : ""}${m.costo ? ` · ${dinero(m.costo)}` : ""}${m.evidencias.filter(Boolean).map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">Evidencia ${i + 1}</a>`).join("")}</li>`).join("") || "<li>Sin mantenimientos.</li>"}</ul>
+      <ul>${d.mantenimientos.map((m) => `<li>${esc(fecha(m.fecha))} · ${esc(m.tipo)} · ${esc(m.taller)}${m.kilometraje ? ` · ${esc(m.kilometraje)} km` : ""}${m.costo ? ` · ${dinero(m.costo)}` : ""}${m.evidencias.map(urlSegura).filter(Boolean).map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">Evidencia ${i + 1}</a>`).join("")}</li>`).join("") || "<li>Sin mantenimientos.</li>"}</ul>
       <form id="form-mant" class="grupo-campo">
         <label for="mant-fecha">Fecha</label><input id="mant-fecha" type="date" required>
         <label for="mant-taller" style="margin-top:8px">Taller</label><input id="mant-taller" required>
@@ -866,7 +867,7 @@ function paginaSoporte() {
         <label for="sop-correo" style="margin-top:8px">Correo</label><input id="sop-correo" type="email" required>
         <button class="boton" type="submit" style="margin-top:8px" ${estado.procesando ? "disabled" : ""}>Crear cuenta de soporte</button>
       </form>
-      ${so.enlace ? `<p class="nota">Cuenta creada. Envía este enlace a la persona para que ponga su contraseña:</p><p><a href="${esc(so.enlace)}" target="_blank" rel="noopener">Enlace para la contraseña</a></p>` : ""}
+      ${urlSegura(so.enlace) ? `<p class="nota">Cuenta creada. Envía este enlace a la persona para que ponga su contraseña:</p><p><a href="${esc(urlSegura(so.enlace))}" target="_blank" rel="noopener">Enlace para la contraseña</a></p>` : ""}
       <p class="nota">Soporte responde casos y puede cancelar salidas; no verifica cuentas ni ve ingresos.</p>
     </section>`;
   const cuerpo = `
@@ -1310,6 +1311,10 @@ function manejar(accion, datos) {
       pintar();
       return;
     }
+    const pregunta = aprobar
+      ? `¿Aprobar la cuenta de ${item.nombre} (${item.rol})? Podrá usar el servicio.`
+      : `¿Rechazar la cuenta de ${item.nombre} (${item.rol}) por "${motivo}"?`;
+    if (!window.confirm(pregunta)) return;
     estado.procesando = true;
     pintar();
     FB.decidir(item.uid, aprobar, motivo)
