@@ -90,8 +90,10 @@ service cloud.firestore {
         || unidadAsignable(request.resource.data.unidadId);
     }
 
+    // Operador asignado y con cuenta aprobada: uno suspendido pierde el acceso (#126).
     function salidaAsignadaAOperador(salidaId) {
-      return exists(/databases/$(database)/documents/salidas/$(salidaId))
+      return cuentaAprobada()
+        && exists(/databases/$(database)/documents/salidas/$(salidaId))
         && get(/databases/$(database)/documents/salidas/$(salidaId)).data.operadorId == uid();
     }
 
@@ -165,6 +167,7 @@ service cloud.firestore {
         && 'avisoRetraso' in resource.data
       ) || (
         isOperador()
+        && cuentaAprobada()
         && resource.data.operadorId == uid()
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly([
@@ -279,7 +282,8 @@ service cloud.firestore {
 
     // Alertas de desvío y detención (#116): las crea y cierra Cloud Functions.
     match /alertas/{alertaId} {
-      allow read: if isAdmin() || (isOperador() && resource.data.operadorId == uid());
+      allow read: if isAdmin()
+        || (isOperador() && cuentaAprobada() && resource.data.operadorId == uid());
       allow write: if false;
     }
 

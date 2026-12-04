@@ -14,6 +14,7 @@ import {
   reglaDesde,
   resumirCobros,
 } from "../utils/cobro";
+import { exigirAdministrador, exigirOperadorAprobado } from "../utils/permisos";
 
 const db = getFirestore();
 let servicioMp: MercadoPagoService | null = null;
@@ -238,11 +239,8 @@ export const reembolsarPago = onCall<{ reservaId: string; motivo: string }>(
 
     if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
 
-    const userDoc = await db.collection("usuarios").doc(uid).get();
-    const role = userDoc.data()?.rol;
-    if (role !== "administrador" && role !== "operador") {
-      throw new HttpsError("permission-denied", "Solo administrador/operador");
-    }
+    // Solo el administrador reembolsa (#126).
+    await exigirAdministrador(uid);
 
     const pagoSnap = await db.collection("pagos").doc(reservaId).get();
     if (!pagoSnap.exists) throw new HttpsError("not-found", "Pago no encontrado");
@@ -335,10 +333,7 @@ function inicioDeSemana(ahora: Date): Date {
 export const gananciasOperador = onCall(async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
-  const usuario = await db.collection("usuarios").doc(uid).get();
-  if (usuario.data()?.rol !== "operador") {
-    throw new HttpsError("permission-denied", "Solo operadores");
-  }
+  await exigirOperadorAprobado(uid);
 
   const salidas = await db
     .collection("salidas")

@@ -1,6 +1,7 @@
 // Lista de abordaje: datos mínimos de los pasajeros para el operador.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, DocumentReference } from "firebase-admin/firestore";
+import { exigirOperadorAprobado } from "../utils/permisos";
 
 const db = getFirestore();
 
@@ -19,6 +20,7 @@ export const listarPasajerosSalida = onCall<{ salidaId: string }>(
 
     const salida = (await db.collection("salidas").doc(salidaId).get()).data();
     if (!salida) throw new HttpsError("not-found", "Salida no encontrada");
+    if (salida.operadorId === uid) await exigirOperadorAprobado(uid);
     if (salida.operadorId !== uid) {
       throw new HttpsError("permission-denied", "No autorizado");
     }

@@ -470,6 +470,17 @@ test('unidades: solo el admin las edita; una unidad no asignable no se pone en u
   await assertFails(updateDoc(doc(admin, 'salidas', 's1'), { unidadId: 'u-taller' }));
 });
 
+test('un operador suspendido pierde el acceso a sus salidas (#126)', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'usuarios', UIDS.operador), { estadoVerificacion: 'pendiente' });
+  });
+  const db = como(env, UIDS.operador);
+  await assertFails(updateDoc(doc(db, 'salidas', 's1'), { estado: 'enCurso' }));
+  await assertFails(updateDoc(doc(db, 'reservas', `s1_${UIDS.estudiante}`), { estado: 'abordada', actualizadoEn: new Date() }));
+  await assertFails(getDoc(doc(db, 'salidas', 's1', 'privado', 'qr')));
+  await assertFails(getDoc(doc(db, 'reservas', `s1_${UIDS.estudiante}`)));
+});
+
 // --- tarifas ---------------------------------------------------------------
 
 test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y con valores válidos', async () => {
