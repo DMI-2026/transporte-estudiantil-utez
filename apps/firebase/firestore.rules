@@ -347,6 +347,13 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // La evidencia solo puede ser una URL de Firebase Storage (#135).
+    function fotoUrlValida() {
+      return !('fotoUrl' in request.resource.data)
+        || (request.resource.data.fotoUrl is string
+          && request.resource.data.fotoUrl.matches('https://firebasestorage[.]googleapis[.]com/.*'));
+    }
+
     match /reportes/{reporteId} {
       allow read: if isSignedIn() && (
         resource.data.reportadoPor == uid()
@@ -360,6 +367,7 @@ service cloud.firestore {
         && cuentaAprobada()
         && request.resource.data.reportadoPor == uid()
         && request.resource.data.estado == 'abierto'
+        && fotoUrlValida()
         && request.resource.data.keys().hasAll(['reportadoPor', 'tipo', 'descripcion', 'estado', 'creadoEn'])
         // Con salida, solo quien participa en ella (#119).
         && (!('salidaId' in request.resource.data)
@@ -371,6 +379,7 @@ service cloud.firestore {
         isAdmin()
         || (resource.data.reportadoPor == uid()
           && request.resource.data.reportadoPor == uid()
+          && fotoUrlValida()
           && request.resource.data.estado in ['abierto', 'cerrado'])
       );
 

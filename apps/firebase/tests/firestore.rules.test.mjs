@@ -481,6 +481,26 @@ test('un operador suspendido pierde el acceso a sus salidas (#126)', async () =>
   await assertFails(getDoc(doc(db, 'reservas', `s1_${UIDS.estudiante}`)));
 });
 
+test('reportes: fotoUrl solo acepta Firebase Storage (#135)', async () => {
+  const base = {
+    reportadoPor: UIDS.otroOperador,
+    tipo: 'otro',
+    descripcion: 'x',
+    estado: 'abierto',
+    creadoEn: new Date(),
+  };
+  const db = como(env, UIDS.otroOperador);
+  await assertSucceeds(
+    setDoc(doc(db, 'reportes', 'f-ok'), {
+      ...base,
+      fotoUrl: 'https://firebasestorage.googleapis.com/v0/b/utebus/o/reportes%2Fa.jpg?alt=media',
+    }),
+  );
+  await assertFails(setDoc(doc(db, 'reportes', 'f-js'), { ...base, fotoUrl: 'javascript:alert(1)' }));
+  await assertFails(setDoc(doc(db, 'reportes', 'f-otro'), { ...base, fotoUrl: 'https://malo.example/x.jpg' }));
+  await assertFails(updateDoc(doc(db, 'reportes', 'f-ok'), { fotoUrl: 'javascript:alert(1)' }));
+});
+
 // --- tarifas ---------------------------------------------------------------
 
 test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y con valores válidos', async () => {
