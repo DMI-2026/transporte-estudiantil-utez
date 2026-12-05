@@ -1,5 +1,5 @@
 import { FB } from "./firebase.js";
-import { urlSegura } from "./seguro.js";
+import { mensajeError, urlSegura } from "./seguro.js";
 import { ESTADOS_MAPA, estadoEnMapa, sumarKpis } from "./monitoreo.js";
 
 const estado = {
@@ -728,18 +728,16 @@ function paginaPerfil() {
             <div class="grupo-campo"><label>Nombre completo *</label><input id="per-nombre" value="${esc(p.nombre)}"></div>
             <div class="grupo-campo"><label>Rol</label><input value="${esc(p.rol)}" readonly></div>
           </div>
-          <div class="grupo-campo"><label>Correo de contacto *</label><input id="per-correo" type="email" value="${esc(p.correo)}"></div>
-          <div class="grupo-campo"><label>Teléfono *</label><input id="per-tel" value="${esc(p.telefono)}"></div>
-          <p class="nota">Número ficticio para esta demostración.</p>
-          <div class="grupo-campo"><label>Dirección *</label><input id="per-dir" value="${esc(p.direccion)}"></div>
+          <div class="grupo-campo"><label>Correo de acceso</label><input type="email" value="${esc(p.correo)}" readonly></div>
+          <div class="grupo-campo"><label>Teléfono *</label><input id="per-tel" inputmode="tel" value="${esc(p.telefono)}"></div>
           <button class="boton" data-accion="guardar-perfil">Guardar datos</button>
         </section>
         <section class="tarjeta" style="margin-top:12px">
           <h2>Cambiar contraseña</h2>
-          <div class="grupo-campo"><label>Contraseña actual</label><input id="per-actual" type="password" value="demo1234"></div>
+          <div class="grupo-campo"><label>Contraseña actual</label><input id="per-actual" type="password" autocomplete="current-password"></div>
           <div class="fila-form">
-            <div class="grupo-campo"><label>Nueva contraseña *</label><input id="per-nueva" type="password"></div>
-            <div class="grupo-campo"><label>Confirmar contraseña *</label><input id="per-confirma" type="password"></div>
+            <div class="grupo-campo"><label>Nueva contraseña *</label><input id="per-nueva" type="password" autocomplete="new-password"></div>
+            <div class="grupo-campo"><label>Confirmar contraseña *</label><input id="per-confirma" type="password" autocomplete="new-password"></div>
           </div>
           <p class="error" id="error-clave" hidden></p>
           <button class="boton-linea" data-accion="cambiar-clave">Actualizar contraseña</button>
@@ -1323,7 +1321,7 @@ function manejar(accion, datos) {
         estado.aviso = aprobar ? `${item.nombre} aprobada.` : `${item.nombre} rechazada.`;
         location.hash = "#/verificaciones";
       })
-      .catch((error) => { estado.aviso = error.message; })
+      .catch((error) => { estado.aviso = mensajeError(error); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1450,7 +1448,7 @@ function manejar(accion, datos) {
     pintar();
     FB.crearCuentaSoporte(correo, nombre)
       .then((r) => { estado.soporte.enlace = r.enlace; estado.aviso = "Cuenta de soporte creada."; })
-      .catch((error) => { estado.aviso = error.message; })
+      .catch((error) => { estado.aviso = mensajeError(error); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1550,7 +1548,7 @@ function manejar(accion, datos) {
         estado.aviso = "Ruta guardada.";
         location.hash = "#/rutas";
       })
-      .catch((error) => { b.error = error.message || "No se pudo guardar la ruta."; })
+      .catch((error) => { b.error = mensajeError(error, "No se pudo guardar la ruta."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1582,7 +1580,7 @@ function manejar(accion, datos) {
         estado.aviso = b.id ? "Salida actualizada." : "Salida publicada.";
         location.hash = "#/salidas";
       })
-      .catch((error) => { estado.aviso = error.message || "No se pudo guardar la salida."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo guardar la salida."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1593,7 +1591,7 @@ function manejar(accion, datos) {
     FB.cancelarSalida(datos.id)
       .then(() => cargarCatalogo())
       .then(() => { estado.aviso = "Salida cancelada."; })
-      .catch((error) => { estado.aviso = error.message || "No se pudo cancelar la salida."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo cancelar la salida."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1606,7 +1604,7 @@ function manejar(accion, datos) {
     FB.actualizarReporte(item.id, nuevo)
       .then(() => cargarIncidencias())
       .then(() => { estado.aviso = "Estado del reporte actualizado."; })
-      .catch((error) => { estado.aviso = error.message || "No se pudo actualizar el reporte."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo actualizar el reporte."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1618,7 +1616,7 @@ function manejar(accion, datos) {
     FB.actualizarReporte(item.id, "Cerrado")
       .then(() => cargarIncidencias())
       .then(() => { estado.aviso = `${item.id} cerrado.`; })
-      .catch((error) => { estado.aviso = error.message || "No se pudo cerrar el reporte."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo cerrar el reporte."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1629,33 +1627,38 @@ function manejar(accion, datos) {
   }
   if (accion === "guardar-perfil") {
     const nombre = document.getElementById("per-nombre").value.trim();
-    const correo = document.getElementById("per-correo").value.trim();
     const tel = document.getElementById("per-tel").value.trim();
-    const dir = document.getElementById("per-dir").value.trim();
-    if (!nombre || !correo.includes("@") || tel.replace(/\D/g, "").length < 10 || !dir) {
-      estado.aviso = "Revisa nombre, correo, teléfono de 10 dígitos y dirección.";
+    if (nombre.length < 3 || tel.replace(/\D/g, "").length < 10) {
+      estado.aviso = "Revisa el nombre y que el teléfono tenga 10 dígitos.";
       pintar();
       return;
     }
-    estado.perfil.nombre = nombre;
-    estado.perfil.corto = nombre.split(" ").slice(0, 2).join(" ");
-    estado.perfil.correo = correo;
-    estado.perfil.telefono = tel;
-    estado.perfil.direccion = dir;
-    estado.aviso = "Datos de contacto guardados.";
-    pintar();
+    FB.guardarPerfil(nombre, tel)
+      .then(() => {
+        const palabras = nombre.split(/\s+/).filter(Boolean);
+        estado.perfil.nombre = nombre;
+        estado.perfil.corto = palabras.slice(0, 2).join(" ");
+        estado.perfil.iniciales = palabras.slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+        estado.perfil.telefono = tel;
+        estado.aviso = "Datos guardados.";
+      })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudieron guardar tus datos."); })
+      .finally(pintar);
     return;
   }
   if (accion === "cambiar-clave") {
+    const actual = document.getElementById("per-actual").value;
     const nueva = document.getElementById("per-nueva").value;
     const confirma = document.getElementById("per-confirma").value;
-    if (nueva.length < 8 || nueva !== confirma) {
-      estado.aviso = "La contraseña nueva debe tener 8 caracteres y coincidir.";
+    if (!actual || nueva.length < 8 || nueva !== confirma) {
+      estado.aviso = "Escribe tu contraseña actual; la nueva debe tener 8 caracteres y coincidir.";
       pintar();
       return;
     }
-    estado.aviso = "Contraseña actualizada en esta demostración.";
-    pintar();
+    FB.cambiarClave(actual, nueva)
+      .then(() => { estado.aviso = "Contraseña actualizada."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo cambiar la contraseña."); })
+      .finally(pintar);
   }
 }
 
