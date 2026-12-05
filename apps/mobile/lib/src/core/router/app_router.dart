@@ -51,7 +51,6 @@ class AppRouter {
   final GoRouter router;
 }
 
-
 /// Extension con redirección por estado de auth + rol.
 /// Mantenida en core/router para que los tests existentes sigan funcionando.
 extension AuthSessionRedirect on AuthSessionState {
@@ -72,7 +71,8 @@ extension AuthSessionRedirect on AuthSessionState {
         authRedirect = location == AppRoutes.loading ? null : AppRoutes.loading;
         break;
       case AuthSessionStatus.unauthenticated:
-        authRedirect = (location == AppRoutes.login ||
+        authRedirect =
+            (location == AppRoutes.login ||
                 location == AppRoutes.register ||
                 location == AppRoutes.terminos)
             ? null
@@ -80,12 +80,15 @@ extension AuthSessionRedirect on AuthSessionState {
         break;
       case AuthSessionStatus.pendingVerification:
       case AuthSessionStatus.rejected:
-        authRedirect = location == AppRoutes.verification ? null : AppRoutes.verification;
+        authRedirect = location == AppRoutes.verification
+            ? null
+            : AppRoutes.verification;
         break;
       case AuthSessionStatus.authenticated:
         if (user?.debeAceptarTerminos == true) {
-          authRedirect =
-              location == AppRoutes.terminos ? null : AppRoutes.terminos;
+          authRedirect = location == AppRoutes.terminos
+              ? null
+              : AppRoutes.terminos;
           break;
         }
         authRedirect = authPaths.contains(location) ? AppRoutes.home : null;
@@ -97,10 +100,23 @@ extension AuthSessionRedirect on AuthSessionState {
     if (status == AuthSessionStatus.authenticated) {
       final user = this.user;
       // Solo el operador puede abrir /operador y sus subrutas.
-      final esRutaOperador = location == AppRoutes.operatorDashboard ||
+      final esRutaOperador =
+          location == AppRoutes.operatorDashboard ||
           location.startsWith('${AppRoutes.operatorDashboard}/');
       if (esRutaOperador && user?.role != UserRole.operador) {
         return AppRoutes.home;
+      }
+      // /admin es solo del administrador, y el administrador no usa las
+      // pantallas de estudiante (perfil, reservas…): todo lo suyo está en
+      // /admin y en el panel web.
+      final esAdmin = user?.role == UserRole.administrador;
+      if (location == AppRoutes.adminDashboard && !esAdmin) {
+        return AppRoutes.home;
+      }
+      if (esAdmin &&
+          location != AppRoutes.adminDashboard &&
+          location != AppRoutes.terminos) {
+        return AppRoutes.adminDashboard;
       }
       if (user != null) {
         // Operador va a su dashboard en lugar de /inicio
