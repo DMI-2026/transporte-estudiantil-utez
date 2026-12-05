@@ -4,6 +4,7 @@ import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 import { reservasNoPresentadas, toleranciaDeRuta } from "../utils/tolerancia";
 import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
+import { tokensDe } from "../utils/avisos";
 
 const db = getFirestore();
 const messaging = getMessaging();
@@ -95,14 +96,9 @@ export const onSalidaUpdated = onDocumentUpdated("salidas/{salidaId}", async (ev
     ];
 
     for (const userId of userIds) {
-      const tokensSnap = await db
-        .collection("usuarios")
-        .doc(userId)
-        .collection("dispositivos")
-        .get();
-      const tokens = tokensSnap.docs
-        .map((doc) => doc.data().fcmToken ?? doc.data().token)
-        .filter(Boolean);
+      const tokens = await tokensDe([userId], {
+        preferencia: "recordatoriosSalida",
+      });
       if (tokens.length === 0) continue;
 
       const message: MulticastMessage = {
@@ -177,14 +173,9 @@ export const onParadaAvanzada = onDocumentUpdated("salidas/{salidaId}", async (e
     .filter((r) => (r as { paradaId?: unknown }).paradaId === paradaId && (r as { estado?: unknown }).estado === "reservada")
     .map((r) => (r as { estudianteId?: unknown }).estudianteId)
     .filter((uid): uid is string => typeof uid === "string");
-  const tokens: string[] = [];
-  for (const uid of new Set(estudiantes)) {
-    const dispositivos = await db.collection("usuarios").doc(uid).collection("dispositivos").get();
-    for (const d of dispositivos.docs) {
-      const token = d.data().fcmToken ?? d.data().token;
-      if (token) tokens.push(token);
-    }
-  }
+  const tokens = await tokensDe(estudiantes, {
+    preferencia: "recordatoriosSalida",
+  });
   if (tokens.length > 0) {
     await messaging.sendEachForMulticast({
       notification: {

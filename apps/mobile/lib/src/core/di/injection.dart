@@ -54,6 +54,7 @@ import '../router/app_router.dart';
 import '../services/camara_service.dart';
 import '../services/compartir_viaje_service.dart';
 import '../services/panico_service.dart';
+import '../services/fcm_token_service.dart';
 import '../services/geolocator_ubicacion_service.dart';
 import '../services/image_picker_camara_service.dart';
 import '../services/ubicacion_service.dart';
@@ -236,8 +237,17 @@ Future<void> _configureAuth() async {
       cuenta: CallableCuentaGateway(FirebaseFunctions.instance),
     );
   });
+  getIt.registerLazySingleton<FcmTokenService>(() {
+    if (!FirebaseBootstrap.isReady) {
+      return const DemoFcmTokenService();
+    }
+    return FirebaseFcmTokenService(getIt<FirebaseFirestore>());
+  });
 
-  final session = AuthSessionCubit(getIt<AuthRepository>())..start();
+  final session = AuthSessionCubit(
+    getIt<AuthRepository>(),
+    fcmTokens: getIt<FcmTokenService>(),
+  )..start();
   getIt.registerSingleton<AuthSessionCubit>(session);
 }
 

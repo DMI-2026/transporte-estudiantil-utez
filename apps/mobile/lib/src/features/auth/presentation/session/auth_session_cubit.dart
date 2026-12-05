@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/services/fcm_token_service.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/entities/verification_status.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -14,10 +15,13 @@ part 'auth_session_state.dart';
 /// Escucha [AuthRepository.watchSessionUser] y traduce el perfil a un
 /// [AuthSessionStatus] que el router usa para redirigir.
 class AuthSessionCubit extends Cubit<AuthSessionState> {
-  AuthSessionCubit(this._repository) : super(const AuthSessionState.loading());
+  AuthSessionCubit(this._repository, {this.fcmTokens})
+      : super(const AuthSessionState.loading());
 
   final AuthRepository _repository;
+  final FcmTokenService? fcmTokens;
   StreamSubscription<AppUser?>? _subscription;
+  String? _uidConTokenRegistrado;
 
   bool get backendAvailable => _repository.isAvailable;
 
@@ -28,9 +32,11 @@ class AuthSessionCubit extends Cubit<AuthSessionState> {
 
   void _onUser(AppUser? profile) {
     if (profile == null) {
+      _uidConTokenRegistrado = null;
       emit(const AuthSessionState.unauthenticated());
       return;
     }
+    _registrarFcmSiCorresponde(profile.uid);
     final status = switch (profile.verificationStatus) {
       VerificationStatus.aprobada => AuthSessionStatus.authenticated,
       VerificationStatus.pendiente => AuthSessionStatus.pendingVerification,
@@ -39,7 +45,26 @@ class AuthSessionCubit extends Cubit<AuthSessionState> {
     emit(AuthSessionState(status: status, user: profile));
   }
 
-  Future<void> signOut() => _repository.signOut();
+  Future<void> signOut() async {
+    await _eliminarFcmSiCorresponde();
+    await _repository.signOut();
+  }
+
+  void _registrarFcmSiCorresponde(String uid) {
+    final fcm = fcmTokens;
+    if (fcm == null || uid.isEmpty) return;
+    if (_uidConTokenRegistrado == uid) return;
+    _uidConTokenRegistrado = uid;
+    unawaited(fcm.register(uid));
+  }
+
+  Future<void> _eliminarFcmSiCorresponde() async {
+    final fcm = fcmTokens;
+    final uid = _uidConTokenRegistrado ?? state.user?.uid;
+    if (fcm == null || uid == null || uid.isEmpty) return;
+    _uidConTokenRegistrado = null;
+    await fcm.deleteForUser(uid);
+  }
 
   /// Sube la credencial y actualiza el estado de sesión con el perfil nuevo.
   Future<AuthResult<AppUser>> uploadCredential({
@@ -63,6 +88,7 @@ class AuthSessionCubit extends Cubit<AuthSessionState> {
 
   /// Baja ARCO: borra cuenta en servidor y deja la sesión en no autenticada.
   Future<AuthResult<bool>> deleteAccount() async {
+    await _eliminarFcmSiCorresponde();
     final result = await _repository.deleteAccount();
     if (result.failure == null) {
       emit(const AuthSessionState.unauthenticated());

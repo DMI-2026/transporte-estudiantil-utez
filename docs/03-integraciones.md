@@ -40,7 +40,7 @@ Compatibilidad verificada: Flutter SDK `>=3.13.3`; las dependencias de `apps/mob
 | flutter_bloc | ^9.1.1 | Hecho, Cubits |
 | equatable | ^2.0.7 | Hecho, estados de Bloc |
 | firebase_storage | ^14.1.0 | Hecho (evidencia de reportes) |
-| firebase_messaging | — | Pendiente |
+| firebase_messaging | ^17.1.0 | Hecho, token en `usuarios/{uid}/dispositivos` |
 | google_maps_flutter | ^2.19.0 | Hecho (infra; UI en trip) |
 | geolocator, permission_handler | publicados | Hecho (infra de ubicación) |
 | image_picker | ^1.2.4 | Hecho (evidencia); mobile_scanner pendiente |
@@ -82,7 +82,7 @@ Un servicio por capacidad, con interfaz para poder sustituirlo por un fake en pr
 | UbicacionService | Hecho | Posición en recorrido del operador; parada cercana pendiente de mapa | geolocator |
 | NotificacionesService | Pendiente | Avisos locales | flutter_local_notifications |
 | QR | Hecho (operador) | Mostrar y escanear código de abordaje | mobile_scanner + qr_flutter |
-| Push | Pendiente | Mensajes de Firebase Cloud Messaging | firebase_messaging |
+| FcmTokenService | Hecho | Registro y baja de token FCM al iniciar/cerrar sesión | firebase_messaging |
 
 ## Verificación tras cambiar servicios
 
