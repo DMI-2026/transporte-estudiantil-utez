@@ -22,6 +22,12 @@ Protección del trabajo: no revertir cambios ajenos al issue, no borrar archivos
 - Id de reserva: `{salidaId}_{uid}`.
 - No renombrar features ni carpetas sin un issue explícito.
 
+## Idioma
+
+- **Español:** todo lo que ve el usuario, el dominio (entidades, campos de Firestore, estados como `pendientePago`), los nombres de clases y métodos del negocio, los comentarios y los mensajes de commit.
+- **Inglés:** solo lo que impone el framework o una convención externa (`build`, `copyWith`, `props`, `dispose`, `main`) y los nombres heredados que ya están en inglés (`AuthRepository`, `BusRoute`). No se renombran solo por idioma.
+- Lenguaje neutro en la UI: "Te damos la bienvenida", "Reportó", en lugar de formas con género.
+
 ## Responsabilidades por capa
 
 | Capa | Permite | Prohíbe |

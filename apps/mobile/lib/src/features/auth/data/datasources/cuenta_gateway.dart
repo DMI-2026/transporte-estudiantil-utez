@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/logging/app_logger.dart';
 
 /// Baja de cuenta vía Cloud Functions (Admin SDK).
 abstract interface class CuentaGateway {
@@ -29,7 +30,8 @@ class CallableCuentaGateway implements CuentaGateway {
       );
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('cuenta_gateway.dart: $e\n$st');
       throw const GenericFailure(
         'No se pudo eliminar la cuenta. Revisa tu conexión e inténtalo de nuevo.',
       );
