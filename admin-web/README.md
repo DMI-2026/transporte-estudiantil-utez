@@ -35,3 +35,16 @@ Abre `http://127.0.0.1:4173`.
 | `#/usuarios` | Usuarios |
 | `#/usuarios/202601234` | Detalle de usuario |
 | `#/perfil` | Perfil de la administradora |
+
+## Publicado
+
+El panel se publica en **https://utebus-4435b.web.app** con Firebase Hosting (configurado en `apps/firebase/firebase.json`). Desde `apps/firebase`:
+
+```
+firebase deploy --only hosting --project utebus-4435b
+```
+
+Antes debe existir `admin-web/js/firebase-config.js` (no se versiona; se copia de `firebase-config.example.js` con la configuración web del proyecto). Sin él, el panel publicado no puede iniciar sesión.
+
+Desde la app, la cuenta de administrador ve un resumen de lo pendiente y el botón **Abrir panel web**.
+

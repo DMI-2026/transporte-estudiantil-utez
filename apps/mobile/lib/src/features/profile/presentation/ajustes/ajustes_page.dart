@@ -118,8 +118,8 @@ class _Contenido extends StatelessWidget {
               _Permiso(
                 icon: Icons.location_off_outlined,
                 nombre: 'Ubicación',
-                cuando: 'No se usa en esta versión.',
-                siNo: 'El viaje en curso muestra datos ilustrativos.',
+                cuando: 'Solo al tocar "Parada más cercana"; no se guarda.',
+                siNo: 'Eliges tu parada de una lista.',
               ),
             ],
           ),

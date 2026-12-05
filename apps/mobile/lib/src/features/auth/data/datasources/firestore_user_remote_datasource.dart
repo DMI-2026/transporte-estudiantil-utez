@@ -6,6 +6,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import '../../../../core/errors/app_failure.dart';
 import 'firestore_failures.dart';
 import 'user_remote_datasource.dart';
+import '../../../../core/logging/app_logger.dart';
 
 class FirestoreUserRemoteDataSource implements UserRemoteDataSource {
   FirestoreUserRemoteDataSource(this.firestore, {required this.storage});
@@ -23,7 +24,8 @@ class FirestoreUserRemoteDataSource implements UserRemoteDataSource {
       return snap.data();
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_user_remote_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
@@ -34,7 +36,8 @@ class FirestoreUserRemoteDataSource implements UserRemoteDataSource {
       await _users.doc(uid).set(data);
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_user_remote_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
@@ -45,7 +48,8 @@ class FirestoreUserRemoteDataSource implements UserRemoteDataSource {
       await _users.doc(uid).set(fields, SetOptions(merge: true));
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_user_remote_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
@@ -64,16 +68,14 @@ class FirestoreUserRemoteDataSource implements UserRemoteDataSource {
       }
       final nombre = 'credencial_${DateTime.now().millisecondsSinceEpoch}.jpg';
       final ref = storage.ref('credenciales/$uid/$nombre');
-      await ref.putFile(
-        file,
-        SettableMetadata(contentType: 'image/jpeg'),
-      );
+      await ref.putFile(file, SettableMetadata(contentType: 'image/jpeg'));
       return await ref.getDownloadURL();
     } on AppFailure {
       rethrow;
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_user_remote_datasource.dart: $e\n$st');
       throw const GenericFailure(
         'No se pudo subir la credencial. Revisa tu conexión e inténtalo de nuevo.',
       );

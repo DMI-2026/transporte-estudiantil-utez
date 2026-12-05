@@ -2,7 +2,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue, GeoPoint } from "firebase-admin/firestore";
-import { exigirOperadorAprobado } from "../utils/permisos";
+import { esOperadorAprobado, exigirOperadorAprobado } from "../utils/permisos";
 
 const db = getFirestore();
 
@@ -26,8 +26,9 @@ export const crearSalida = onCall<{
   const { rutaId, fechaHoraSalida, asientosTotales, operadorId } = request.data;
 
   const operadorSnap = await db.collection("usuarios").doc(operadorId).get();
-  if (!operadorSnap.exists || operadorSnap.data()?.rol !== "operador") {
-    throw new HttpsError("invalid-argument", "Operador inválido");
+  // Solo un operador verificado por administración (expediente aprobado) recibe salidas.
+  if (!esOperadorAprobado(operadorSnap.data())) {
+    throw new HttpsError("failed-precondition", "El operador no está verificado. Aprueba su expediente antes de asignarle salidas.");
   }
 
   const rutaSnap = await db.collection("rutas").doc(rutaId).get();

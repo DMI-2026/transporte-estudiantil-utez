@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/logging/app_logger.dart';
 
 /// Payload del pase QR (secreto solo vía Cloud Functions).
 abstract interface class PaseGateway {
@@ -38,7 +39,8 @@ class CallablePaseGateway implements PaseGateway {
       throw GenericFailure(e.message ?? 'No se pudo obtener el pase.');
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('pase_gateway.dart: $e\n$st');
       throw const GenericFailure('No se pudo obtener el pase.');
     }
   }

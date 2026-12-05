@@ -97,6 +97,11 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/salidas/$(salidaId)).data.operadorId == uid();
     }
 
+    function camposPropiosSiempre() {
+      return ['telefono', 'contactoEmergencia', 'preferenciasNotificacion',
+        'terminosVersion', 'terminosAceptadosEn', 'actualizadoEn'];
+    }
+
     match /usuarios/{userId} {
       allow read: if isSignedIn() && (userId == uid() || isAdmin());
 
@@ -106,9 +111,14 @@ service cloud.firestore {
         && request.resource.data.rol in ['estudiante', 'operador']
         && request.resource.data.estadoVerificacion == 'pendiente';
 
+      // El usuario solo cambia sus datos de contacto y preferencias. Nombre,
+      // matrícula, carrera y credencial solo mientras no está aprobado (#134).
       allow update: if isSignedIn() && (
         (userId == uid()
-          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rol', 'estadoVerificacion', 'email', 'creadoEn']))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            resource.data.estadoVerificacion == 'aprobada'
+              ? camposPropiosSiempre()
+              : camposPropiosSiempre().concat(['nombreCompleto', 'matricula', 'carrera', 'fotoCredencialUrl'])))
         || isAdmin()
       );
 
@@ -195,6 +205,12 @@ service cloud.firestore {
         allow read: if isAdmin() || (isOperador() && salidaAsignadaAOperador(salidaId));
         allow write: if false;
       }
+    }
+
+    // Bitácora de auditoría (#24): solo Cloud Functions escribe; nadie borra.
+    match /auditoria/{eventoId} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     // KPIs diarios (#121): los calcula Cloud Functions.

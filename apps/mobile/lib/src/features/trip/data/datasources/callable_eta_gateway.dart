@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/utils/reintento_backoff.dart';
 import 'eta_gateway.dart';
+import '../../../../core/logging/app_logger.dart';
 
 /// Llama `obtenerEtaViaje` en Cloud Functions con backoff ante fallos de red.
 class CallableEtaGateway implements EtaGateway {
@@ -53,7 +54,8 @@ class CallableEtaGateway implements EtaGateway {
       };
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('callable_eta_gateway.dart: $e\n$st');
       throw const GenericFailure('No se pudo obtener el ETA.');
     }
   }
