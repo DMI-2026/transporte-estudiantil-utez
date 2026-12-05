@@ -15,7 +15,7 @@ void main() {
     await montar(tester, repo);
 
     expect(find.text('Iniciar sesión'), findsOneWidget);
-    expect(find.text('Bienvenida de nuevo'), findsOneWidget);
+    expect(find.text('Te damos la bienvenida'), findsOneWidget);
 
     await tester.enterText(
       find.byKey(const Key('campo-correo')),

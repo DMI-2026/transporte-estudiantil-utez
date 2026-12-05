@@ -2,6 +2,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/logging/app_logger.dart';
 
 /// Lo que gana el operador en los últimos 7 días (tarifa × su porcentaje).
 class GananciasSemana extends Equatable {
@@ -55,7 +56,8 @@ class CallableGananciasGateway implements GananciasGateway {
       };
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('ganancias_gateway.dart: $e\n$st');
       throw const GenericFailure('No se pudieron leer tus ganancias.');
     }
   }
