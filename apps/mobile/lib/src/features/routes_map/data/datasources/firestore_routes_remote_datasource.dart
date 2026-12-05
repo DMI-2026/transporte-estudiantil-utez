@@ -1,66 +1,102 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/services/ubicacion_service.dart';
 import '../../../auth/data/datasources/firestore_failures.dart';
+import '../../../trip/data/polyline_decoder.dart';
 import '../../domain/entities/bus_route.dart';
 import 'routes_remote_datasource.dart';
 
 class FirestoreRoutesRemoteDataSource implements RoutesRemoteDataSource {
-  FirestoreRoutesRemoteDataSource(this.firestore);
+  FirestoreRoutesRemoteDataSource(this.firestore, {DateTime Function()? ahora})
+    : ahora = ahora ?? DateTime.now;
 
   final FirebaseFirestore firestore;
+  final DateTime Function() ahora;
 
-  static const demoNombre = 'Ruta de prueba';
-  static const demoDescripcion = 'Creada desde la app para comprobar permisos';
-
-  CollectionReference<Map<String, dynamic>> get _rutas =>
-      firestore.collection('rutas');
+  /// Cuántas próximas salidas se muestran por ruta.
+  static const salidasPorRuta = 6;
 
   @override
   Future<List<BusRoute>> fetchRoutes() async {
     try {
-      final snap = await _rutas.get();
-      return [for (final doc in snap.docs) ?_routeFrom(doc)];
+      final snap = await firestore
+          .collection('rutas')
+          .where('activa', isEqualTo: true)
+          .get();
+      final rutas = await Future.wait([
+        for (final doc in snap.docs) _ruta(doc),
+      ]);
+      return [for (final r in rutas) ?r]
+        ..sort((a, b) => a.nombre.compareTo(b.nombre));
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
+    } on AppFailure {
+      rethrow;
     } catch (_) {
       throw const FirestoreFailure();
     }
   }
 
-  @override
-  Future<BusRoute> createDemoRoute() async {
-    try {
-      final ref = _rutas.doc();
-      await ref.set({
-        'nombre': demoNombre,
-        'descripcion': demoDescripcion,
-        'activa': true,
-        'creadoEn': FieldValue.serverTimestamp(),
-        'actualizadoEn': FieldValue.serverTimestamp(),
-      });
-      return BusRoute(
-        id: ref.id,
-        nombre: demoNombre,
-        descripcion: demoDescripcion,
-      );
-    } on FirebaseException catch (e) {
-      throw firestoreFailureDesde(e.code);
-    } catch (_) {
-      throw const FirestoreFailure();
-    }
-  }
+  Future<BusRoute?> _ruta(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) async {
+    final data = doc.data();
+    final nombre = data['nombre'];
+    if (nombre is! String || nombre.trim().isEmpty) return null;
 
-  BusRoute? _routeFrom(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
-    final nombre = doc.data()['nombre'];
-    if (nombre is! String || nombre.trim().isEmpty) {
-      return null;
-    }
-    final descripcion = doc.data()['descripcion'];
+    final paradasSnap = await firestore
+        .collection('paradas')
+        .where('rutaId', isEqualTo: doc.id)
+        .orderBy('orden')
+        .get();
+    final salidasSnap = await firestore
+        .collection('salidas')
+        .where('rutaId', isEqualTo: doc.id)
+        .where(
+          'fechaHoraSalida',
+          isGreaterThanOrEqualTo: Timestamp.fromDate(ahora()),
+        )
+        .orderBy('fechaHoraSalida')
+        .limit(salidasPorRuta * 2)
+        .get();
+
+    final polyline = data['polyline'];
+    final descripcion = data['descripcion'];
     return BusRoute(
       id: doc.id,
-      nombre: nombre,
-      descripcion: descripcion is String ? descripcion : null,
+      nombre: nombre.trim(),
+      descripcion: descripcion is String && descripcion.trim().isNotEmpty
+          ? descripcion.trim()
+          : null,
+      paradas: [
+        for (final p in paradasSnap.docs)
+          if (p.data()['activa'] != false && p.data()['nombre'] is String)
+            ParadaRuta(
+              id: p.id,
+              nombre: (p.data()['nombre'] as String).trim(),
+              orden: (p.data()['orden'] as num?)?.toInt() ?? 0,
+              ubicacion: switch (p.data()['ubicacion']) {
+                final GeoPoint g => Coordenada(
+                  latitud: g.latitude,
+                  longitud: g.longitude,
+                ),
+                _ => null,
+              },
+            ),
+      ],
+      trazo: polyline is String && polyline.isNotEmpty
+          ? [
+              for (final p in PolylineDecoder.decode(polyline))
+                Coordenada(latitud: p.latitud, longitud: p.longitud),
+            ]
+          : const [],
+      salidas: [
+        for (final s in salidasSnap.docs)
+          if (s.data()['estado'] == 'programada' &&
+              s.data()['fechaHoraSalida'] is Timestamp)
+            (s.data()['fechaHoraSalida'] as Timestamp).toDate(),
+      ].take(salidasPorRuta).toList(),
     );
   }
 }
