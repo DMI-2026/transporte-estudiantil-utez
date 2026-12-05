@@ -88,7 +88,7 @@ class _Formulario extends StatelessWidget {
               AppInfoRow(
                 label: 'Reembolso',
                 value:
-                    '${Formatos.dinero(reserva.pago.monto)} · Política ilustrativa de esta demostración',
+                    '${Formatos.dinero(reserva.pago.monto)} · El reembolso lo gestiona administración',
               ),
             ],
           ),

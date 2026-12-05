@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 import '../../domain/entities/app_user.dart';
 import '../../domain/entities/user_role.dart';
 import '../../domain/failures/auth_failure.dart';
@@ -152,6 +153,26 @@ class AuthRepositoryImpl implements AuthRepository {
       return (value: true, failure: null);
     } on AppFailure catch (e) {
       return (value: null, failure: e);
+    } catch (_) {
+      return (value: null, failure: const AuthNetworkFailure());
+    }
+  }
+
+  @override
+  Future<AuthResult<bool>> enviarRestablecimiento(String email) async {
+    try {
+      await authGateway.enviarRestablecimiento(email);
+      return (value: true, failure: null);
+    } on FirebaseAuthException catch (e) {
+      // No revelar si la cuenta existe.
+      if (e.code == 'user-not-found') return (value: true, failure: null);
+      if (e.code == 'invalid-email') {
+        return (
+          value: null,
+          failure: const AuthInvalidInputFailure('El correo no es válido.'),
+        );
+      }
+      return (value: null, failure: const AuthNetworkFailure());
     } catch (_) {
       return (value: null, failure: const AuthNetworkFailure());
     }

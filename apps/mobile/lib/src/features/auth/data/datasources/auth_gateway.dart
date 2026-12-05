@@ -9,5 +9,8 @@ abstract interface class AuthGateway {
 
   Future<String> signUp({required String email, required String password});
 
+  /// Envía el correo para cambiar la contraseña (#161).
+  Future<void> enviarRestablecimiento(String email);
+
   Future<void> signOut();
 }

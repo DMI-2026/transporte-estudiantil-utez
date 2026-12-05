@@ -55,5 +55,9 @@ class FirebaseAuthGateway implements AuthGateway {
   }
 
   @override
+  Future<void> enviarRestablecimiento(String email) =>
+      auth.sendPasswordResetEmail(email: email.trim());
+
+  @override
   Future<void> signOut() => auth.signOut();
 }

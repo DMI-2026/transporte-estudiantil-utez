@@ -230,7 +230,7 @@ class _Contenido extends StatelessWidget {
                   'Usamos tus datos de contacto, licencia y documentos para '
                       'verificar tu cuenta y asignarte salidas.',
                   'Los estudiantes solo ven tu nombre corto y la unidad.',
-                  'Contenido de demostración; no es un aviso institucional aprobado.',
+                  'El aviso completo está en Términos y condiciones.',
                 ]),
               ),
               const Divider(height: 1),
