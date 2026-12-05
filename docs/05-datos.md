@@ -18,6 +18,7 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 | `eventosConduccion` | auto | Excesos de velocidad (más de 80 km/h, o `config/seguridad.limiteVelocidadKmh`, por 30 s); solo los lee el admin |
 | `unidades` | auto | Autobuses con documentos y mantenimientos; ver abajo |
 | `casos` | auto | Soporte: `{ creadoPor, tipo, asunto, estado, salidaId?, ultimoMensaje, creadoEn, actualizadoEn }` con subcolección `mensajes` `{ autor, texto, creadoEn }` |
+| `auditoria` | auto | Bitácora: `{ usuarioId, accion, entidad, entidadId, datosPrevios, datosNuevos, timestamp }`; la escriben triggers de Cloud Functions al cambiar roles, verificaciones, rutas, paradas, salidas (reasignar, cancelar), tarifas o unidades. Solo la lee el admin; nadie la edita ni la borra |
 | `kpis` | `AAAA-MM-DD` | KPIs del día (salidas, puntualidad, ocupación, no presentados, ingresos, incidentes); los calcula `calcularKpis` cada noche o `recalcularKpis`; solo los lee el admin |
 | `viajesCompartidos` | token aleatorio | Enlace público de un viaje en curso: `{ salidaId, creadoPor, activo, creadoEn }`; solo Cloud Functions |
 

@@ -528,6 +528,17 @@ test('reportes: fotoUrl solo acepta Firebase Storage (#135)', async () => {
   await assertFails(updateDoc(doc(db, 'reportes', 'f-ok'), { fotoUrl: 'javascript:alert(1)' }));
 });
 
+test('auditoria: solo la lee el admin; nadie la escribe ni la borra (#24)', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'auditoria', 'a1'), { accion: 'cambiar_rol', usuarioId: UIDS.admin });
+  });
+  await assertSucceeds(getDoc(doc(como(env, UIDS.admin), 'auditoria', 'a1')));
+  await assertFails(getDoc(doc(como(env, UIDS.operador), 'auditoria', 'a1')));
+  await assertFails(setDoc(doc(como(env, UIDS.admin), 'auditoria', 'a2'), { accion: 'falsa' }));
+  await assertFails(updateDoc(doc(como(env, UIDS.admin), 'auditoria', 'a1'), { accion: 'otra' }));
+  await assertFails(deleteDoc(doc(como(env, UIDS.admin), 'auditoria', 'a1')));
+});
+
 // --- tarifas ---------------------------------------------------------------
 
 test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y con valores válidos', async () => {

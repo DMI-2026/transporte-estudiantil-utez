@@ -207,6 +207,12 @@ service cloud.firestore {
       }
     }
 
+    // Bitácora de auditoría (#24): solo Cloud Functions escribe; nadie borra.
+    match /auditoria/{eventoId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // KPIs diarios (#121): los calcula Cloud Functions.
     match /kpis/{dia} {
       allow read: if isAdmin();
