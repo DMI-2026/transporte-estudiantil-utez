@@ -99,6 +99,10 @@ final initPoint = result.data['initPoint'] as String;
 - Modelos Firestore: `../../../docs/05-datos.md`
 - Reglas seguridad: `../../../docs/arquitectura-y-datos/reglas-seguridad.md`
 - Servicios/integraciones: `../../../docs/03-integraciones.md`
+## Pruebas (#140)
+
+`npm test` corre las pruebas unitarias (jest + ts-jest) de `src/**/*.test.ts`: cobro y pagos, permisos, expediente, llegada, desvío, velocidad, KPIs, unidades, avisos y la firma del webhook de Mercado Pago. Las reglas de Firestore y Storage se prueban aparte en `apps/firebase/tests`.
+
 ## Despliegue (#95)
 
 Requisitos: proyecto `utebus-4435b` en plan **Blaze** (Cloud Functions no corre en el plan gratuito) con una alerta de presupuesto, y `firebase login` con una cuenta del proyecto.
