@@ -1,12 +1,14 @@
 // Pase de abordaje para el estudiante (secreto solo en Functions).
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
+import { paseFirmado } from "../utils/firmaPase";
 
 const db = getFirestore();
 
 /**
  * Devuelve el payload QR del pase sin exponer la colección privado al cliente.
- * Payload: `{reservaId}|{salidaId}|{qrSecret}` para `validarQrAbordaje`.
+ * Payload: `{reservaId}|{salidaId}|{firma}` para `validarQrAbordaje`. La firma
+ * es un HMAC por reserva; la clave nunca sale del servidor (#144).
  */
 export const obtenerPaseAbordaje = onCall<{ reservaId: string }>(
   async (request) => {
@@ -47,13 +49,13 @@ export const obtenerPaseAbordaje = onCall<{ reservaId: string }>(
         "El operador aún no generó el QR de la salida",
       );
     }
-    const qrSecret = qrSnap.data()?.qrSecret;
-    if (typeof qrSecret !== "string" || !qrSecret) {
+    const claveFirma = qrSnap.data()?.claveFirma;
+    if (typeof claveFirma !== "string" || !claveFirma) {
       throw new HttpsError("failed-precondition", "QR incompleto");
     }
 
     return {
-      payload: `${reservaId}|${salidaId}|${qrSecret}`,
+      payload: paseFirmado(claveFirma, reservaId, salidaId),
       salidaId,
       reservaId,
     };

@@ -13,6 +13,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
+import { randomBytes } from 'node:crypto';
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp, GeoPoint } from 'firebase-admin/firestore';
@@ -313,6 +314,8 @@ async function seed() {
     .doc('qr')
     .set({
       qrSecret: 'demo-qr-secret-no-usar-en-produccion',
+      // Clave de firma de los pases (#144): aleatoria aun en demo.
+      claveFirma: randomBytes(32).toString('base64url'),
       qrExpiraEn: Timestamp.fromDate(
         new Date(Date.now() + 48 * 60 * 60 * 1000),
       ),
