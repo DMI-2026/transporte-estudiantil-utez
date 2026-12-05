@@ -177,6 +177,10 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthResult<bool>> enviarRestablecimiento(String email) async =>
+      (value: true, failure: null);
+
+  @override
   Future<void> signOut() async {
     signOutCalls++;
     session = null;
@@ -229,6 +233,9 @@ class FakeAuthGateway implements AuthGateway {
     uid = 'uid-nuevo-$signUpCalls';
     return uid!;
   }
+
+  @override
+  Future<void> enviarRestablecimiento(String email) async {}
 
   @override
   Future<void> signOut() async {

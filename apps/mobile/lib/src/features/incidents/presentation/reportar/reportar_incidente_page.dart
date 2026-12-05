@@ -173,7 +173,7 @@ class _Formulario extends StatelessWidget {
                             Text('Adjuntar evidencia (opcional)',
                                 style: theme.textTheme.titleSmall),
                             Text(
-                              'JPG o PNG · máximo 5 MB · Demostración',
+                              'JPG o PNG · máximo 5 MB',
                               style: theme.textTheme.bodySmall
                                   ?.copyWith(color: AppColors.muted),
                             ),

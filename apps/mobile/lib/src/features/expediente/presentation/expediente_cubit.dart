@@ -75,7 +75,11 @@ class ExpedienteCubit extends Cubit<ExpedienteState> {
     );
     if (captura.resultado == ResultadoCamara.cancelado) return;
     if (captura.foto == null) {
-      _error('No se pudo acceder a la cámara o galería. Revisa los permisos.');
+      _error(
+        captura.resultado == ResultadoCamara.permisoDenegado
+            ? 'No hay permiso para usar la cámara o la galería. Actívalo en los ajustes del teléfono.'
+            : 'No se pudo abrir la cámara. Inténtalo de nuevo.',
+      );
       return;
     }
     emit(ExpedienteState(expediente: state.expediente, subiendo: tipo));

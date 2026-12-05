@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/di/injection.dart';
+import '../core/firebase/firebase_bootstrap.dart';
 import '../core/router/app_router.dart';
 import '../core/services/camara_service.dart';
 import '../core/services/compartir_viaje_service.dart';
@@ -60,6 +61,14 @@ class TransporteApp extends StatelessWidget {
                     title: 'Transporte Estudiantil UTEZ',
                     theme: AppTheme.light(),
                     routerConfig: router,
+                    // Sin Firebase todo son datos ficticios: se marca (#148).
+                    builder: (context, child) => FirebaseBootstrap.isReady
+                        ? child!
+                        : Banner(
+                            message: 'DEMO',
+                            location: BannerLocation.topEnd,
+                            child: child!,
+                          ),
                   ),
                 ),
               ),

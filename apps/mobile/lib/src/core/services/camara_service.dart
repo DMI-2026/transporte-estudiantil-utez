@@ -6,6 +6,9 @@ enum ResultadoCamara {
   ok,
   cancelado,
   permisoDenegado,
+
+  /// Otro fallo (cámara ocupada, sin espacio…): no es de permisos (#167).
+  error,
 }
 
 class FotoCapturada {
