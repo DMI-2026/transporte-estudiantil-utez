@@ -51,6 +51,7 @@ function perfilDe(uid, datos) {
     corto: palabras.slice(0, 2).join(" "),
     iniciales: palabras.slice(0, 2).map((p) => p[0]).join("").toUpperCase(),
     correo: datos.email,
+    telefono: datos.telefono || "",
     identificador: uid.slice(0, 8),
     rol: datos.rol === "soporte" ? "Soporte" : "Administrador",
     esSoporte: datos.rol === "soporte",
@@ -115,6 +116,28 @@ export const FB = {
     } catch (error) {
       throw new Error(mensajeAuth(error));
     }
+  },
+
+  /** Cambia la contraseña confirmando la actual (#160). */
+  async cambiarClave(actual, nueva) {
+    const s = await iniciar();
+    const user = s.a.currentUser;
+    if (!user?.email) throw Object.assign(new Error(), { code: "unauthenticated" });
+    const credencial = s.auth.EmailAuthProvider.credential(user.email, actual);
+    await s.auth.reauthenticateWithCredential(user, credencial);
+    await s.auth.updatePassword(user, nueva);
+  },
+
+  /** Guarda nombre y teléfono del administrador en su perfil (#160). */
+  async guardarPerfil(nombre, telefono) {
+    const s = await iniciar();
+    const uid = s.a.currentUser?.uid;
+    if (!uid) throw Object.assign(new Error(), { code: "unauthenticated" });
+    await s.fs.updateDoc(s.fs.doc(s.db, "usuarios", uid), {
+      nombreCompleto: nombre,
+      telefono,
+      actualizadoEn: s.fs.serverTimestamp(),
+    });
   },
 
   async cerrarSesion() {
