@@ -195,7 +195,10 @@ class _LoginViewState extends State<_LoginView> {
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 AuthScreenFooter(
-                  onDemoData: widget.ayudasDeDesarrollo ? _rellenarDemo : null,
+                  onDemoData:
+                      widget.ayudasDeDesarrollo && AuthDemoCredentials.disponibles
+                          ? _rellenarDemo
+                          : null,
                   onPrivacy: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(

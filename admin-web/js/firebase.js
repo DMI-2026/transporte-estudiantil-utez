@@ -330,6 +330,21 @@ export const FB = {
     });
   },
 
+  /** Bitácora de auditoría de los últimos `dias` (#24), lo más reciente primero. */
+  async listarAuditoria(dias) {
+    const s = await iniciar();
+    const { fs, db } = s;
+    const desde = fs.Timestamp.fromDate(new Date(Date.now() - dias * 24 * 60 * 60 * 1000));
+    const q = fs.query(
+      fs.collection(db, "auditoria"),
+      fs.where("timestamp", ">=", desde),
+      fs.orderBy("timestamp", "desc"),
+      fs.limit(500),
+    );
+    const snap = await fs.getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data(), fecha: d.data().timestamp?.toDate?.() ?? null }));
+  },
+
   /** Unidades (#124). */
   async listarUnidades() {
     const s = await iniciar();
