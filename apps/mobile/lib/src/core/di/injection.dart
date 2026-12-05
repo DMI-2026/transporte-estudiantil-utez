@@ -5,6 +5,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../features/boarding/data/pase_gateway.dart';
+import '../../features/boarding/data/pase_respaldo.dart';
 import '../../features/auth/data/datasources/cuenta_gateway.dart';
 import '../../features/auth/data/datasources/firebase_auth_gateway.dart';
 import '../../features/auth/data/datasources/firestore_user_remote_datasource.dart';
@@ -110,7 +111,8 @@ void _configureEstudiante() {
     if (!FirebaseBootstrap.isReady) {
       return const DemoPaseGateway();
     }
-    return CallablePaseGateway(FirebaseFunctions.instance);
+    // Guarda el último pase para mostrarlo sin conexión (#142).
+    return PaseConRespaldo(CallablePaseGateway(FirebaseFunctions.instance));
   });
   getIt.registerLazySingleton<ReservationsRepository>(
     () => ReservationsRepositoryImpl(getIt<ReservationsDataSource>()),
