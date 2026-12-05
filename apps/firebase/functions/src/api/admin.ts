@@ -18,6 +18,7 @@ export const aprobarUsuario = onCall<{ uid: string }>(
     const adminUid = request.auth?.uid;
 
     if (!adminUid) throw new HttpsError("unauthenticated", "No autenticado");
+    if (typeof uid !== "string" || !uid) throw new HttpsError("invalid-argument", "Falta el usuario");
 
     // Verificar que el caller es admin
     const adminDoc = await db.collection("usuarios").doc(adminUid).get();
@@ -64,7 +65,8 @@ export const aprobarUsuario = onCall<{ uid: string }>(
  */
 export const rechazarUsuario = onCall<{ uid: string; motivo: string }>(
   async (request) => {
-    const { uid, motivo } = request.data;
+    const { uid } = request.data;
+    const motivo = typeof request.data?.motivo === "string" ? request.data.motivo.trim() : "";
     const adminUid = request.auth?.uid;
 
     if (!adminUid) throw new HttpsError("unauthenticated", "No autenticado");
@@ -72,6 +74,17 @@ export const rechazarUsuario = onCall<{ uid: string; motivo: string }>(
     const adminDoc = await db.collection("usuarios").doc(adminUid).get();
     if (adminDoc.data()?.rol !== "administrador") {
       throw new HttpsError("permission-denied", "Solo administradores");
+    }
+
+    // Validar entrada (#146): usuario existente y motivo razonable.
+    if (typeof uid !== "string" || !uid) throw new HttpsError("invalid-argument", "Falta el usuario");
+    if (motivo.length < 3 || motivo.length > 200) {
+      throw new HttpsError("invalid-argument", "El motivo debe tener entre 3 y 200 caracteres");
+    }
+    const usuario = await db.collection("usuarios").doc(uid).get();
+    if (!usuario.exists) throw new HttpsError("not-found", "Usuario no encontrado");
+    if (usuario.data()?.rol === "administrador") {
+      throw new HttpsError("failed-precondition", "No se rechaza a un administrador");
     }
 
     await db.collection("usuarios").doc(uid).update({
@@ -102,7 +115,10 @@ export const listarPendientesVerificacion = onCall<{ limite?: number; cursor?: s
       throw new HttpsError("permission-denied", "Solo administradores");
     }
 
-    const { limite = 20, cursor } = request.data;
+    // Tope de lectura (#146): entre 1 y 100.
+    const limiteBruto = Number(request.data?.limite ?? 20);
+    const limite = Number.isFinite(limiteBruto) ? Math.min(Math.max(Math.trunc(limiteBruto), 1), 100) : 20;
+    const cursor = typeof request.data?.cursor === "string" ? request.data.cursor : undefined;
     let query: Query = db
       .collection("usuarios")
       .where("estadoVerificacion", "==", "pendiente")
