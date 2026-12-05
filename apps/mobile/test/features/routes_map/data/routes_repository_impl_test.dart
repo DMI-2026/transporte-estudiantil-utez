@@ -14,7 +14,7 @@ void main() {
       ),
     );
 
-    final result = await repo.createDemoRoute();
+    final result = await repo.fetchRoutes();
 
     expect(result.value, isNull);
     expect(
@@ -39,14 +39,6 @@ class _FakeSource implements RoutesRemoteDataSource {
 
   final List<BusRoute> routes;
   final AppFailure? error;
-
-  @override
-  Future<BusRoute> createDemoRoute() async {
-    if (error != null) {
-      throw error!;
-    }
-    return const BusRoute(id: 'nueva', nombre: 'Ruta de prueba');
-  }
 
   @override
   Future<List<BusRoute>> fetchRoutes() async {
