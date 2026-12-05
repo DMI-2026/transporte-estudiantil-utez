@@ -8,6 +8,7 @@ import '../../../auth/data/datasources/firestore_failures.dart';
 import '../../domain/entities/reporte.dart';
 import '../models/reporte_firestore_mapper.dart';
 import 'incidents_datasource.dart';
+import '../../../../core/logging/app_logger.dart';
 
 /// Reportes del estudiante en Firestore; evidencia opcional en Storage.
 ///
@@ -57,7 +58,8 @@ class FirestoreIncidentsDataSource implements IncidentsDataSource {
       rethrow;
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_incidents_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
@@ -67,8 +69,9 @@ class FirestoreIncidentsDataSource implements IncidentsDataSource {
     try {
       final uid = _requireUid();
       final doc = _reportes.doc();
-      final salidaId =
-          ReporteFirestoreMapper.salidaIdDesdeReferencia(reporte.referencia);
+      final salidaId = ReporteFirestoreMapper.salidaIdDesdeReferencia(
+        reporte.referencia,
+      );
 
       String? fotoUrl;
       final evidenciaLocal = reporte.evidencia;
@@ -105,7 +108,8 @@ class FirestoreIncidentsDataSource implements IncidentsDataSource {
       rethrow;
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_incidents_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }

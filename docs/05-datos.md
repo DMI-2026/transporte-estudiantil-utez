@@ -18,6 +18,7 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 | `eventosConduccion` | auto | Excesos de velocidad (más de 80 km/h, o `config/seguridad.limiteVelocidadKmh`, por 30 s); solo los lee el admin |
 | `unidades` | auto | Autobuses con documentos y mantenimientos; ver abajo |
 | `casos` | auto | Soporte: `{ creadoPor, tipo, asunto, estado, salidaId?, ultimoMensaje, creadoEn, actualizadoEn }` con subcolección `mensajes` `{ autor, texto, creadoEn }` |
+| `auditoria` | auto | Bitácora: `{ usuarioId, accion, entidad, entidadId, datosPrevios, datosNuevos, timestamp }`; la escriben triggers de Cloud Functions al cambiar roles, verificaciones, rutas, paradas, salidas (reasignar, cancelar), tarifas o unidades. Solo la lee el admin; nadie la edita ni la borra |
 | `kpis` | `AAAA-MM-DD` | KPIs del día (salidas, puntualidad, ocupación, no presentados, ingresos, incidentes); los calcula `calcularKpis` cada noche o `recalcularKpis`; solo los lee el admin |
 | `viajesCompartidos` | token aleatorio | Enlace público de un viaje en curso: `{ salidaId, creadoPor, activo, creadoEn }`; solo Cloud Functions |
 
@@ -51,7 +52,7 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 | `terminosVersion` | string | versión de términos aceptada al registrarse; si cambia, la app pide aceptar de nuevo |
 | `terminosAceptadosEn` | timestamp | |
 
-El cliente no puede cambiar `rol`, `estadoVerificacion`, `email` ni `creadoEn` de su propio documento (solo el administrador). Un valor desconocido en `rol` o `estadoVerificacion` hace que la app trate el perfil como inválido.
+El usuario solo cambia `telefono`, `contactoEmergencia`, `preferenciasNotificacion`, `terminosVersion`, `terminosAceptadosEn` y `actualizadoEn`. Mientras su cuenta no está aprobada también puede corregir `nombreCompleto`, `matricula`, `carrera` y `fotoCredencialUrl`; ya aprobado, esos datos solo los cambia el administrador (#134). Todo lo demás solo el administrador. Un valor desconocido en `rol` o `estadoVerificacion` hace que la app trate el perfil como inválido.
 
 ### `usuarios/{uid}/expediente/{tipo}`
 

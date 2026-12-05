@@ -1,5 +1,5 @@
 // Utilidades de Firestore - Helpers para transacciones, queries, etc.
-import { getFirestore, Transaction, WriteBatch, DocumentReference, Query, DocumentSnapshot, CollectionReference } from "firebase-admin/firestore";
+import { getFirestore, Transaction, DocumentReference, Query, DocumentSnapshot, CollectionReference } from "firebase-admin/firestore";
 
 const db = getFirestore();
 

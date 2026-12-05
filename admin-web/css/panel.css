@@ -421,3 +421,7 @@ select.campo,
 }
 
 .credencial { display: block; max-width: 100%; border-radius: 8px; margin-top: 8px; }
+
+/* Foco visible con teclado (#170). */
+:focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
+.buscar:focus-within { outline: 3px solid #1a73e8; outline-offset: 2px; }

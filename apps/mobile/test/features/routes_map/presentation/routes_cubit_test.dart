@@ -1,61 +1,63 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transporte_estudiantil/src/core/errors/app_failure.dart';
+import 'package:transporte_estudiantil/src/core/services/ubicacion_service.dart';
 import 'package:transporte_estudiantil/src/core/widgets/ui_state.dart';
 import 'package:transporte_estudiantil/src/features/routes_map/domain/entities/bus_route.dart';
 import 'package:transporte_estudiantil/src/features/routes_map/presentation/routes_cubit.dart';
 
 import '../../../fakes/fake_routes_repository.dart';
+import '../../../fakes/fake_ubicacion_service.dart';
 
 void main() {
-  const ruta = BusRoute(id: 'r1', nombre: 'UTEZ — Centro');
+  final rutas = [FixturesRutas.ruta, FixturesRutas.otra];
 
-  group('RoutesCubit', () {
-    test('carga las rutas', () async {
-      final cubit = RoutesCubit(FakeRoutesRepository(routes: const [ruta]));
+  test('carga las rutas y elige la primera', () async {
+    final cubit = RoutesCubit(FakeRoutesRepository(routes: rutas));
+    await cubit.load();
 
-      await cubit.load();
+    expect((cubit.state.routes as UiData<List<BusRoute>>).value, rutas);
+    expect(cubit.state.rutaSeleccionada?.id, 'r1');
+    cubit.seleccionar('r2');
+    expect(cubit.state.rutaSeleccionada?.id, 'r2');
+  });
 
-      expect(cubit.state.routes, isA<UiData<List<BusRoute>>>());
-      final data = cubit.state.routes as UiData<List<BusRoute>>;
-      expect(data.value, [ruta]);
-    });
-
-    test(
-      'un permiso denegado al crear deja el mensaje y conserva la lista',
-      () async {
-        final cubit = RoutesCubit(
-          FakeRoutesRepository(
-            routes: const [ruta],
-            createFailure: const FirestoreFailure(
-              'No tienes permiso para leer o guardar estos datos.',
-            ),
-          ),
-        );
-        await cubit.load();
-
-        await cubit.createDemoRoute();
-
-        expect(
-          cubit.state.actionMessage,
-          'No tienes permiso para leer o guardar estos datos.',
-        );
-        expect(cubit.state.actionIsError, isTrue);
-        final data = cubit.state.routes as UiData<List<BusRoute>>;
-        expect(data.value, [ruta]);
-      },
+  test('un fallo al cargar se muestra con reintento', () async {
+    final cubit = RoutesCubit(
+      FakeRoutesRepository(fetchFailure: const NetworkFailure()),
     );
+    await cubit.load();
+    expect(cubit.state.routes, isA<UiError<List<BusRoute>>>());
+  });
 
-    test('crear recarga la lista', () async {
-      final repo = FakeRoutesRepository(routes: const [ruta]);
-      final cubit = RoutesCubit(repo);
-      await cubit.load();
+  test('con permiso encuentra la parada más cercana y elige su ruta', () async {
+    final gps = FakeUbicacionService()
+      ..posicion = const Coordenada(latitud: 18.8531, longitud: -99.2261);
+    final cubit = RoutesCubit(
+      FakeRoutesRepository(routes: rutas),
+      ubicacion: gps,
+    );
+    await cubit.load();
 
-      await cubit.createDemoRoute();
+    await cubit.buscarParadaCercana();
 
-      expect(cubit.state.actionMessage, 'Ruta de prueba guardada.');
-      expect(repo.createCalls, 1);
-      final data = cubit.state.routes as UiData<List<BusRoute>>;
-      expect(data.value, hasLength(2));
-    });
+    expect(cubit.state.cercana?.parada.nombre, 'Temixco');
+    expect(cubit.state.rutaSeleccionada?.id, 'r2');
+    expect(cubit.state.mostrarLista, isFalse);
+  });
+
+  test('sin permiso ofrece elegir la parada de la lista', () async {
+    final gps = FakeUbicacionService(permiso: PermisoUbicacion.denegado);
+    final cubit = RoutesCubit(
+      FakeRoutesRepository(routes: rutas),
+      ubicacion: gps,
+    );
+    await cubit.load();
+
+    await cubit.buscarParadaCercana();
+
+    expect(cubit.state.cercana, isNull);
+    expect(cubit.state.mostrarLista, isTrue);
+    expect(cubit.state.mensajeCercana, contains('permiso'));
+    expect(gps.lecturas, 0);
   });
 }

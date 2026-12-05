@@ -6,6 +6,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../domain/entities/documento_expediente.dart';
+import '../../../core/logging/app_logger.dart';
 
 /// Documentos del expediente del operador en `usuarios/{uid}/expediente` y
 /// sus fotos en Storage `expedientes/{uid}/{tipo}/`.
@@ -114,7 +115,8 @@ class FirebaseExpedienteGateway implements ExpedienteGateway {
         'unavailable' || 'retry-limit-exceeded' => const NetworkFailure(),
         _ => const GenericFailure('No se pudo subir el documento.'),
       };
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('expediente_gateway.dart: $e\n$st');
       throw const GenericFailure('No se pudo subir el documento.');
     }
   }
