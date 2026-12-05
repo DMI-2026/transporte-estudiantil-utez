@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../core/errors/app_failure.dart';
 import '../../../auth/data/datasources/firestore_failures.dart';
 import '../../domain/entities/bus_route.dart';
+import '../models/bus_route_mapper.dart';
 import 'routes_remote_datasource.dart';
 
 class FirestoreRoutesRemoteDataSource implements RoutesRemoteDataSource {
@@ -16,14 +17,26 @@ class FirestoreRoutesRemoteDataSource implements RoutesRemoteDataSource {
   CollectionReference<Map<String, dynamic>> get _rutas =>
       firestore.collection('rutas');
 
+  CollectionReference<Map<String, dynamic>> get _paradas =>
+      firestore.collection('paradas');
+
+  CollectionReference<Map<String, dynamic>> get _salidas =>
+      firestore.collection('salidas');
+
   @override
   Future<List<BusRoute>> fetchRoutes() async {
     try {
       final snap = await _rutas.get();
-      return [for (final doc in snap.docs) ?_routeFrom(doc)];
+      final routes = <BusRoute>[];
+      for (final doc in snap.docs) {
+        final route = await _routeFrom(doc);
+        if (route != null) routes.add(route);
+      }
+      return routes;
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e) {
+      if (e is AppFailure) rethrow;
       throw const FirestoreFailure();
     }
   }
@@ -51,16 +64,24 @@ class FirestoreRoutesRemoteDataSource implements RoutesRemoteDataSource {
     }
   }
 
-  BusRoute? _routeFrom(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
-    final nombre = doc.data()['nombre'];
-    if (nombre is! String || nombre.trim().isEmpty) {
+  Future<BusRoute?> _routeFrom(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) async {
+    try {
+      final paradasSnap = await _paradas
+          .where('rutaId', isEqualTo: doc.id)
+          .orderBy('orden')
+          .get();
+      final salidasSnap =
+          await _salidas.where('rutaId', isEqualTo: doc.id).get();
+      return BusRouteMapper.desde(
+        id: doc.id,
+        data: doc.data(),
+        paradasDocs: [for (final p in paradasSnap.docs) p.data()],
+        salidasDocs: [for (final s in salidasSnap.docs) s.data()],
+      );
+    } on StateError {
       return null;
     }
-    final descripcion = doc.data()['descripcion'];
-    return BusRoute(
-      id: doc.id,
-      nombre: nombre,
-      descripcion: descripcion is String ? descripcion : null,
-    );
   }
 }

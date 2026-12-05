@@ -12,7 +12,9 @@ import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/data/repositories/unavailable_auth_repository.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/presentation/session/auth_session_cubit.dart';
+import '../../features/routes_map/data/datasources/demo_routes_remote_datasource.dart';
 import '../../features/routes_map/data/datasources/firestore_routes_remote_datasource.dart';
+import '../../features/routes_map/data/datasources/routes_remote_datasource.dart';
 import '../../features/routes_map/data/repositories/routes_repository_impl.dart';
 import '../../features/routes_map/domain/repositories/routes_repository.dart';
 import '../../features/expediente/data/expediente_gateway.dart';
@@ -81,10 +83,14 @@ void _configureCore() {
 }
 
 void _configureRoutes() {
+  getIt.registerLazySingleton<RoutesRemoteDataSource>(() {
+    if (!FirebaseBootstrap.isReady) {
+      return DemoRoutesRemoteDataSource();
+    }
+    return FirestoreRoutesRemoteDataSource(getIt<FirebaseFirestore>());
+  });
   getIt.registerLazySingleton<RoutesRepository>(
-    () => RoutesRepositoryImpl(
-      FirestoreRoutesRemoteDataSource(getIt<FirebaseFirestore>()),
-    ),
+    () => RoutesRepositoryImpl(getIt<RoutesRemoteDataSource>()),
   );
 }
 
