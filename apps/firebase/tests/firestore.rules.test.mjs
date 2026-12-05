@@ -28,7 +28,7 @@ test('usuarios: cada quien lee su perfil; el admin lee cualquiera; un anónimo n
   await assertFails(getDoc(doc(anonimo(env), 'usuarios', UIDS.estudiante)));
 });
 
-test('usuarios: el cliente no cambia rol, estadoVerificacion ni email; sí su nombre', async () => {
+test('usuarios: el cliente no cambia rol, estadoVerificacion ni email', async () => {
   const yo = doc(como(env, UIDS.estudiante), 'usuarios', UIDS.estudiante);
   await assertFails(updateDoc(yo, { rol: 'administrador' }));
   await assertFails(updateDoc(yo, { estadoVerificacion: 'rechazada' }));
@@ -36,7 +36,34 @@ test('usuarios: el cliente no cambia rol, estadoVerificacion ni email; sí su no
   const pendiente = doc(como(env, UIDS.estudiantePendiente), 'usuarios', UIDS.estudiantePendiente);
   await assertFails(updateDoc(pendiente, { estadoVerificacion: 'aprobada' }));
   await assertFails(updateDoc(yo, { email: 'otro@utez.edu.mx' }));
-  await assertSucceeds(updateDoc(yo, { nombreCompleto: 'Nuevo nombre' }));
+});
+
+test('usuarios: aprobado no cambia su identidad sin reverificar; pendiente sí corrige sus datos (#134)', async () => {
+  const yo = doc(como(env, UIDS.estudiante), 'usuarios', UIDS.estudiante);
+  await assertFails(updateDoc(yo, { nombreCompleto: 'Otra persona' }));
+  await assertFails(updateDoc(yo, { matricula: '20230000' }));
+  await assertFails(updateDoc(yo, { fotoCredencialUrl: 'https://firebasestorage.googleapis.com/otra.jpg' }));
+  await assertFails(updateDoc(yo, { campoInventado: true }));
+  await assertSucceeds(
+    updateDoc(yo, {
+      telefono: '7771234567',
+      contactoEmergencia: { nombre: 'Ana', parentesco: 'Madre', telefono: '7770000000' },
+      preferenciasNotificacion: { recordatoriosSalida: true },
+      terminosVersion: '1.0',
+      terminosAceptadosEn: new Date(),
+      actualizadoEn: new Date(),
+    }),
+  );
+
+  const pendiente = doc(como(env, UIDS.estudiantePendiente), 'usuarios', UIDS.estudiantePendiente);
+  await assertSucceeds(
+    updateDoc(pendiente, {
+      nombreCompleto: 'Nombre corregido',
+      matricula: '20231234',
+      fotoCredencialUrl: 'https://firebasestorage.googleapis.com/cred.jpg',
+    }),
+  );
+  await assertFails(updateDoc(pendiente, { campoInventado: true }));
 });
 
 test('usuarios: al registrarse solo se permite estudiante u operador en estado pendiente', async () => {
@@ -499,6 +526,17 @@ test('reportes: fotoUrl solo acepta Firebase Storage (#135)', async () => {
   await assertFails(setDoc(doc(db, 'reportes', 'f-js'), { ...base, fotoUrl: 'javascript:alert(1)' }));
   await assertFails(setDoc(doc(db, 'reportes', 'f-otro'), { ...base, fotoUrl: 'https://malo.example/x.jpg' }));
   await assertFails(updateDoc(doc(db, 'reportes', 'f-ok'), { fotoUrl: 'javascript:alert(1)' }));
+});
+
+test('auditoria: solo la lee el admin; nadie la escribe ni la borra (#24)', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'auditoria', 'a1'), { accion: 'cambiar_rol', usuarioId: UIDS.admin });
+  });
+  await assertSucceeds(getDoc(doc(como(env, UIDS.admin), 'auditoria', 'a1')));
+  await assertFails(getDoc(doc(como(env, UIDS.operador), 'auditoria', 'a1')));
+  await assertFails(setDoc(doc(como(env, UIDS.admin), 'auditoria', 'a2'), { accion: 'falsa' }));
+  await assertFails(updateDoc(doc(como(env, UIDS.admin), 'auditoria', 'a1'), { accion: 'otra' }));
+  await assertFails(deleteDoc(doc(como(env, UIDS.admin), 'auditoria', 'a1')));
 });
 
 // --- tarifas ---------------------------------------------------------------

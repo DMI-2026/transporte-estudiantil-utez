@@ -6,6 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/services/pantalla_pase.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatos.dart';
 import '../../../core/widgets/app_alert.dart';
@@ -19,6 +20,7 @@ import '../../reservations/domain/entities/reserva.dart';
 import '../../reservations/domain/repositories/reservations_repository.dart';
 import '../../reservations/presentation/detalle/reserva_detalle_cubit.dart';
 import '../data/pase_gateway.dart';
+import '../data/pase_respaldo.dart';
 
 /// Pantalla 10 · Pase de abordaje con QR.
 ///
@@ -30,11 +32,15 @@ class QrAbordajePage extends StatelessWidget {
     required this.folio,
     this.repository,
     this.pase,
+    this.pantalla = const PantallaPaseSistema(),
   });
 
   final String folio;
   final ReservationsRepository? repository;
   final PaseGateway? pase;
+
+  /// Brillo y pantalla encendida mientras se muestra el pase (#142).
+  final PantallaPase pantalla;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +54,7 @@ class QrAbordajePage extends StatelessWidget {
           builder: (context, state) => UiStateView<Reserva>(
             state: state,
             dataBuilder: (context, r) => r.qrValido
-                ? _PaseValido(reserva: r, pase: gateway)
+                ? _PaseValido(reserva: r, pase: gateway, pantalla: pantalla)
                 : const MensajeEstado(
                     icono: Icons.qr_code_2,
                     titulo: 'Este QR ya no es válido',
@@ -62,22 +68,48 @@ class QrAbordajePage extends StatelessWidget {
 }
 
 class _PaseValido extends StatefulWidget {
-  const _PaseValido({required this.reserva, required this.pase});
+  const _PaseValido({
+    required this.reserva,
+    required this.pase,
+    required this.pantalla,
+  });
 
   final Reserva reserva;
   final PaseGateway pase;
+  final PantallaPase pantalla;
 
   @override
   State<_PaseValido> createState() => _PaseValidoState();
 }
 
 class _PaseValidoState extends State<_PaseValido> {
-  late final Future<String> _payloadFuture;
+  late Future<String> _payloadFuture;
 
   @override
   void initState() {
     super.initState();
-    _payloadFuture = widget.pase.obtenerPayload(widget.reserva.folio);
+    _payloadFuture = _cargar();
+    widget.pantalla.resaltar();
+  }
+
+  @override
+  void dispose() {
+    widget.pantalla.restaurar();
+    super.dispose();
+  }
+
+  Future<String> _cargar() => widget.pase.obtenerPayload(widget.reserva.folio);
+
+  void _reintentar() {
+    final siguiente = _cargar();
+    setState(() {
+      _payloadFuture = siguiente;
+    });
+  }
+
+  bool get _esPaseGuardado {
+    final pase = widget.pase;
+    return pase is PaseConRespaldo && pase.ultimoFueGuardado;
   }
 
   Future<void> _cancelar(BuildContext context) async {
@@ -123,6 +155,8 @@ class _PaseValidoState extends State<_PaseValido> {
                       icono: Icons.qr_code_2,
                       titulo: 'Pase no disponible',
                       detalle: msg,
+                      textoBoton: 'Reintentar',
+                      onBoton: _reintentar,
                     );
                   }
                   final payload = snap.data!;
@@ -150,6 +184,15 @@ class _PaseValidoState extends State<_PaseValido> {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
+                      if (_esPaseGuardado) ...[
+                        Text(
+                          'Sin conexión: es tu pase guardado.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.muted,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                      ],
                       Text(
                         '${reserva.folio} · Pase de abordaje',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -191,9 +234,9 @@ class _PaseValidoState extends State<_PaseValido> {
         ),
         const SizedBox(height: AppSpacing.md),
         const AppAlert(
-          title: 'Sube el brillo de tu pantalla',
+          title: 'Muestra el código al operador',
           message:
-              'El operador escanea el código al abordar. Es válido una sola vez.',
+              'Subimos el brillo y la pantalla no se apaga mientras ves tu pase. Es válido una sola vez.',
         ),
         const SizedBox(height: AppSpacing.lg),
         AppButton(
