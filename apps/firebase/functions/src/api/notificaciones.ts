@@ -1,7 +1,7 @@
 // Endpoints de Notificaciones Push (FCM)
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
 import { esOperadorAprobado, exigirAdministrador } from "../utils/permisos";
 
@@ -57,11 +57,12 @@ export const enviarNotificacion = onCall<SendNotificationRequest>(
           }
         });
         if (invalidTokens.length > 0) {
-          const batch = db.batch();
-          invalidTokens.forEach((token) => {
-            const deviceRef = db.collection("usuarios").doc(userId).collection("dispositivos").where("token", "==", token).limit(1);
-            // Nota: en producción usar query snapshot para borrar
-          });
+          // Borrar los dispositivos cuyo token ya no existe.
+          const dispositivos = db.collection("usuarios").doc(userId).collection("dispositivos");
+          for (const token of invalidTokens) {
+            const snap = await dispositivos.where("token", "==", token).get();
+            await Promise.all(snap.docs.map((d) => d.ref.delete()));
+          }
         }
       }
 

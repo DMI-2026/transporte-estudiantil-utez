@@ -627,7 +627,7 @@ function paginaDetalleIncidencia(id) {
   if (!item) return shell("Incidencias", "/incidencias", `<p>No está el folio ${esc(id)}.</p>`);
   const cerrado = item.estado === "Cerrado";
   const cuerpo = `
-    <p class="sub"><a href="#/incidencias">Incidencias</a> / ${esc(item.fechaLarga)} · Autora: ${esc(item.autorLargo)}.</p>
+    <p class="sub"><a href="#/incidencias">Incidencias</a> / ${esc(item.fechaLarga)} · Reportó: ${esc(item.autorLargo)}.</p>
     ${encabezado(`${esc(item.id)} · ${esc(item.categoria)}`, "")}
     <div class="dos">
       <div>
@@ -1030,9 +1030,13 @@ async function montarMapa() {
       const css = document.createElement("link");
       css.rel = "stylesheet";
       css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+      css.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=";
+      css.crossOrigin = "";
       document.head.appendChild(css);
       const js = document.createElement("script");
       js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+      js.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=";
+      js.crossOrigin = "";
       js.onload = listo;
       js.onerror = falla;
       document.head.appendChild(js);

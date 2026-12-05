@@ -112,7 +112,7 @@ class _LoginViewState extends State<_LoginView> {
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
                 const AuthScreenHeader(
-                  title: 'Bienvenida de nuevo',
+                  title: 'Te damos la bienvenida',
                   heroHeadline: 'Tu camino a la UTEZ empieza aquí.',
                   trailing: AuthScreenHeaderTrailing(),
                 ),
@@ -122,14 +122,12 @@ class _LoginViewState extends State<_LoginView> {
                       ? const AppAlert(
                           tone: AppAlertTone.warning,
                           title: 'Firebase desactivado',
-                          message:
-                              'Copia env/example.json a env/dev.json con USE_FIREBASE true y añade firebase_options.dart.',
+                          message: 'Copia env/example.json a env/dev.json con USE_FIREBASE true y añade firebase_options.dart.',
                         )
                       : const AppAlert(
                           tone: AppAlertTone.warning,
                           title: 'Servicio no disponible',
-                          message:
-                              'No pudimos conectar con el servidor. Intenta más tarde.',
+                          message: 'No pudimos conectar con el servidor. Intenta más tarde.',
                         ),
                   const SizedBox(height: AppSpacing.md),
                 ],
@@ -144,9 +142,8 @@ class _LoginViewState extends State<_LoginView> {
                 ],
                 Text(
                   AuthRoleContext.loginFormLead(widget.audience),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.muted,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.muted),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 AppTextField(

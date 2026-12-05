@@ -6,6 +6,7 @@ import '../../../auth/data/datasources/firestore_failures.dart';
 import '../../../trip/data/polyline_decoder.dart';
 import '../../domain/entities/bus_route.dart';
 import 'routes_remote_datasource.dart';
+import '../../../../core/logging/app_logger.dart';
 
 class FirestoreRoutesRemoteDataSource implements RoutesRemoteDataSource {
   FirestoreRoutesRemoteDataSource(this.firestore, {DateTime Function()? ahora})
@@ -33,7 +34,8 @@ class FirestoreRoutesRemoteDataSource implements RoutesRemoteDataSource {
       throw firestoreFailureDesde(e.code);
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_routes_remote_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }

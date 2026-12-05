@@ -2,6 +2,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../../../core/errors/app_failure.dart';
 import 'eta_gateway.dart';
+import '../../../../core/logging/app_logger.dart';
 
 /// Llama `obtenerEtaViaje` en Cloud Functions.
 class CallableEtaGateway implements EtaGateway {
@@ -32,7 +33,8 @@ class CallableEtaGateway implements EtaGateway {
       throw GenericFailure(e.message ?? 'No se pudo obtener el ETA.');
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('callable_eta_gateway.dart: $e\n$st');
       throw const GenericFailure('No se pudo obtener el ETA.');
     }
   }

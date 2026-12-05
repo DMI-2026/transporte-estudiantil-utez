@@ -7,6 +7,7 @@ import '../../domain/entities/salida.dart';
 import '../../domain/entities/regla_tarifa.dart';
 import '../models/reserva_firestore_mapper.dart';
 import 'reservations_datasource.dart';
+import '../../../../core/logging/app_logger.dart';
 
 /// Fuente Firestore de reservas del estudiante.
 ///
@@ -68,7 +69,8 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
       throw firestoreFailureDesde(e.code);
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_reservations_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
@@ -93,7 +95,8 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
       throw firestoreFailureDesde(e.code);
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_reservations_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
@@ -119,7 +122,8 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
       throw firestoreFailureDesde(e.code);
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_reservations_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
@@ -157,9 +161,7 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
           throw const GenericFailure('No encontramos esa salida.');
         }
         if (salidaData['estado'] != 'programada') {
-          throw const GenericFailure(
-            'Esta salida ya no admite reservas.',
-          );
+          throw const GenericFailure('Esta salida ya no admite reservas.');
         }
         final disponibles = salidaData['asientosDisponibles'];
         if (disponibles is! num || disponibles.toInt() <= 0) {
@@ -197,7 +199,8 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
       throw firestoreFailureDesde(e.code);
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_reservations_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
@@ -252,15 +255,13 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
       throw firestoreFailureDesde(e.code);
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_reservations_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
 
-  Future<Salida?> _hidratarSalida(
-    String id,
-    Map<String, dynamic> data,
-  ) async {
+  Future<Salida?> _hidratarSalida(String id, Map<String, dynamic> data) async {
     final rutaId = data['rutaId'];
     Map<String, dynamic>? ruta;
     var paradasDocs = <({String id, Map<String, dynamic> data})>[];
@@ -350,8 +351,7 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
         .where('reservaId', isEqualTo: id)
         .limit(1)
         .get();
-    final pagoData =
-        pagoSnap.docs.isEmpty ? null : pagoSnap.docs.first.data();
+    final pagoData = pagoSnap.docs.isEmpty ? null : pagoSnap.docs.first.data();
 
     return ReservaFirestoreMapper.reservaDesde(
       id: id,
