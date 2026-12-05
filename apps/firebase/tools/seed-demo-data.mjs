@@ -23,14 +23,17 @@ const FIREBASE_CLIENT_ID = process.env.FIREBASE_TOOLS_CLIENT_ID ?? null;
 const FIREBASE_CLIENT_SECRET = process.env.FIREBASE_TOOLS_CLIENT_SECRET ?? null;
 
 const projectId = process.env.FIREBASE_PROJECT_ID ?? 'utebus-4435b';
-// Se puede cambiar sin tocar el código (#125): SEED_DEMO_PASSWORD=...
-const demoPassword = process.env.SEED_DEMO_PASSWORD ?? 'Pass123!';
+// La contraseña de las cuentas demo no se versiona (#125): SEED_DEMO_PASSWORD=...
+const demoPassword = process.env.SEED_DEMO_PASSWORD ?? '';
 
 /**
  * El seed crea cuentas demo, incluida una de administrador (#125). Fuera del
  * emulador exige confirmar el proyecto para no escribir en el real por error.
  */
 function confirmarDestino() {
+  if (demoPassword.length < 8) {
+    throw new Error('Define SEED_DEMO_PASSWORD (mínimo 8 caracteres) con la contraseña de las cuentas demo.');
+  }
   if (process.env.FIRESTORE_EMULATOR_HOST) return;
   if (process.env.SEED_CONFIRMAR_PROYECTO === projectId) return;
   throw new Error(
