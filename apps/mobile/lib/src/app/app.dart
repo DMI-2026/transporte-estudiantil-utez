@@ -8,6 +8,7 @@ import '../core/services/compartir_viaje_service.dart';
 import '../core/services/panico_service.dart';
 import '../features/expediente/data/expediente_gateway.dart';
 import '../features/incidents/data/datasources/reporte_rapido_gateway.dart';
+import '../features/admin/data/admin_resumen_gateway.dart';
 import '../features/soporte/data/soporte_gateway.dart';
 import '../core/theme/app_theme.dart';
 import '../features/auth/domain/repositories/auth_repository.dart';
@@ -50,6 +51,9 @@ class TransporteApp extends StatelessWidget {
               ),
               RepositoryProvider<SoporteGateway>.value(
                 value: getIt<SoporteGateway>(),
+              ),
+              RepositoryProvider<AdminResumenGateway>.value(
+                value: getIt<AdminResumenGateway>(),
               ),
             ],
             child: BlocProvider.value(
