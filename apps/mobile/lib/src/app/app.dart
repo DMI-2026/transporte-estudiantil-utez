@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/di/injection.dart';
+import '../core/firebase/firebase_bootstrap.dart';
 import '../core/router/app_router.dart';
 import '../core/services/camara_service.dart';
 import '../core/services/compartir_viaje_service.dart';
 import '../core/services/panico_service.dart';
 import '../features/expediente/data/expediente_gateway.dart';
 import '../features/incidents/data/datasources/reporte_rapido_gateway.dart';
+import '../features/admin/data/admin_resumen_gateway.dart';
 import '../features/soporte/data/soporte_gateway.dart';
 import '../core/theme/app_theme.dart';
 import '../features/auth/domain/repositories/auth_repository.dart';
@@ -51,6 +53,9 @@ class TransporteApp extends StatelessWidget {
               RepositoryProvider<SoporteGateway>.value(
                 value: getIt<SoporteGateway>(),
               ),
+              RepositoryProvider<AdminResumenGateway>.value(
+                value: getIt<AdminResumenGateway>(),
+              ),
             ],
             child: BlocProvider.value(
               value: getIt<AuthSessionCubit>(),
@@ -60,6 +65,14 @@ class TransporteApp extends StatelessWidget {
                     title: 'Transporte Estudiantil UTEZ',
                     theme: AppTheme.light(),
                     routerConfig: router,
+                    // Sin Firebase todo son datos ficticios: se marca (#148).
+                    builder: (context, child) => FirebaseBootstrap.isReady
+                        ? child!
+                        : Banner(
+                            message: 'DEMO',
+                            location: BannerLocation.topEnd,
+                            child: child!,
+                          ),
                   ),
                 ),
               ),

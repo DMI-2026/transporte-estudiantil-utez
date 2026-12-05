@@ -1,5 +1,5 @@
 import { FB } from "./firebase.js";
-import { urlSegura } from "./seguro.js";
+import { mensajeError, urlSegura } from "./seguro.js";
 import { ESTADOS_MAPA, estadoEnMapa, sumarKpis } from "./monitoreo.js";
 
 const estado = {
@@ -25,6 +25,7 @@ const estado = {
   usuariosCargando: false,
   tarifas: { cargando: false, regla: null, ingresos: null, dias: 7, error: "" },
   unidades: [],
+  auditoria: { eventos: [], cargando: false, dias: 7, texto: "", accion: "todas", abierto: "" },
   unidad: { seleccion: "", detalle: null, borrador: null },
   soporte: { casos: [], dejar: null, seleccion: "", mensajes: [], dejarChat: null, filtro: "abiertos", enlace: "" },
   monitoreo: { salidas: [], dejar: null, seleccion: "", detalle: null, ruta: "todas", operador: "todos", kpis: [], dias: 7, mapa: null, capa: null, nodo: null },
@@ -73,6 +74,7 @@ function icono(nombre) {
     cal: `<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>`,
     alerta: `<path d="M12 4 3 19h18L12 4z"/><path d="M12 10v4M12 16.5v.5"/>`,
     user: `<circle cx="12" cy="8" r="3"/><path d="M5 19c1.5-3 3.8-4.5 7-4.5S17.5 16 19 19"/>`,
+    lista: `<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>`,
     bus: `<rect x="5" y="4" width="14" height="13" rx="2"/><path d="M5 11h14M8 20v-3M16 20v-3"/><circle cx="8.5" cy="14" r=".6"/><circle cx="15.5" cy="14" r=".6"/>`,
     chat: `<path d="M4 5h16v11H8l-4 4V5z"/><path d="M8 9h8M8 12h5"/>`,
     mapa: `<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>`,
@@ -140,6 +142,7 @@ function shell(titulo, seccion, cuerpo) {
     ["/incidencias", "Incidencias", "alerta"],
     ["/usuarios", "Usuarios", "user"],
     ["/unidades", "Unidades", "bus"],
+    ["/auditoria", "Auditoría", "lista"],
     ["/monitoreo", "Monitoreo", "mapa"],
     ["/tarifas", "Tarifas", "dinero"],
     ["/soporte", "Soporte", "chat"],
@@ -728,18 +731,16 @@ function paginaPerfil() {
             <div class="grupo-campo"><label>Nombre completo *</label><input id="per-nombre" value="${esc(p.nombre)}"></div>
             <div class="grupo-campo"><label>Rol</label><input value="${esc(p.rol)}" readonly></div>
           </div>
-          <div class="grupo-campo"><label>Correo de contacto *</label><input id="per-correo" type="email" value="${esc(p.correo)}"></div>
-          <div class="grupo-campo"><label>Teléfono *</label><input id="per-tel" value="${esc(p.telefono)}"></div>
-          <p class="nota">Número ficticio para esta demostración.</p>
-          <div class="grupo-campo"><label>Dirección *</label><input id="per-dir" value="${esc(p.direccion)}"></div>
+          <div class="grupo-campo"><label>Correo de acceso</label><input type="email" value="${esc(p.correo)}" readonly></div>
+          <div class="grupo-campo"><label>Teléfono *</label><input id="per-tel" inputmode="tel" value="${esc(p.telefono)}"></div>
           <button class="boton" data-accion="guardar-perfil">Guardar datos</button>
         </section>
         <section class="tarjeta" style="margin-top:12px">
           <h2>Cambiar contraseña</h2>
-          <div class="grupo-campo"><label>Contraseña actual</label><input id="per-actual" type="password" value="demo1234"></div>
+          <div class="grupo-campo"><label>Contraseña actual</label><input id="per-actual" type="password" autocomplete="current-password"></div>
           <div class="fila-form">
-            <div class="grupo-campo"><label>Nueva contraseña *</label><input id="per-nueva" type="password"></div>
-            <div class="grupo-campo"><label>Confirmar contraseña *</label><input id="per-confirma" type="password"></div>
+            <div class="grupo-campo"><label>Nueva contraseña *</label><input id="per-nueva" type="password" autocomplete="new-password"></div>
+            <div class="grupo-campo"><label>Confirmar contraseña *</label><input id="per-confirma" type="password" autocomplete="new-password"></div>
           </div>
           <p class="error" id="error-clave" hidden></p>
           <button class="boton-linea" data-accion="cambiar-clave">Actualizar contraseña</button>
@@ -760,6 +761,60 @@ function paginaPerfil() {
       </aside>
     </div>`;
   return shell("Transporte Exclusivo Estudiantil / Perfil", "/perfil", cuerpo);
+}
+
+const ACCIONES_AUDITORIA = {
+  cambiar_rol: "Cambio de rol",
+  cambiar_verificacion: "Verificación de cuenta",
+  cancelar_salida: "Salida cancelada",
+  editar_tarifas: "Tarifas editadas",
+};
+
+function nombreAccion(a) {
+  if (ACCIONES_AUDITORIA[a]) return ACCIONES_AUDITORIA[a];
+  const [verbo, ...resto] = String(a).split("_");
+  const v = { crear: "Alta", editar: "Edición", eliminar: "Baja" }[verbo] || verbo;
+  return `${v} de ${resto.join(" ")}`;
+}
+
+function paginaAuditoria() {
+  const au = estado.auditoria;
+  if (au.cargando) return shell("Transporte Exclusivo Estudiantil / Auditoría", "/auditoria", "<p class='nota'>Cargando bitácora…</p>");
+  const nombres = Object.fromEntries(estado.usuarios.map((u) => [u.uid ?? u.id, u.nombre]));
+  const quien = (uid) => (uid ? nombres[uid] || uid : "Sistema");
+  const texto = au.texto.trim().toLowerCase();
+  const acciones = [...new Set(au.eventos.map((e) => e.accion))].sort();
+  const lista = au.eventos.filter((e) => {
+    const coincide = !texto || `${e.busqueda || ""} ${quien(e.usuarioId)}`.toLowerCase().includes(texto);
+    return coincide && (au.accion === "todas" || e.accion === au.accion);
+  });
+  const fecha = (d) => (d ? d.toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
+  const json = (o) => (o ? esc(JSON.stringify(o, null, 2)) : "—");
+  const cuerpo = `
+    ${encabezado("Bitácora de auditoría", "Cambios de roles, verificaciones, rutas, salidas, tarifas y unidades, con quién los hizo. No se puede editar ni borrar.")}
+    <div class="herramientas">
+      <label class="buscar">Buscar <input id="busca-aud" data-filtro="aud-texto" placeholder="Usuario, acción o documento" value="${esc(au.texto)}"></label>
+      <select class="campo" data-filtro="aud-accion"><option value="todas">Todas las acciones</option>${acciones.map((a) => `<option value="${esc(a)}" ${au.accion === a ? "selected" : ""}>${esc(nombreAccion(a))}</option>`).join("")}</select>
+      <select class="campo" data-filtro="aud-dias">${[1, 7, 30, 90].map((d) => `<option value="${d}" ${au.dias === d ? "selected" : ""}>Últimos ${d} ${d === 1 ? "día" : "días"}</option>`).join("")}</select>
+    </div>
+    <div class="tarjeta tabla-caja"><table>
+      <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Documento</th></tr></thead>
+      <tbody>${lista.map((e) => `<tr class="fila" data-accion="aud-abrir" data-id="${esc(e.id)}"><td>${esc(fecha(e.fecha))}</td><td>${esc(quien(e.usuarioId))}</td><td>${esc(nombreAccion(e.accion))}</td><td>${esc(e.entidad)} · ${esc(e.entidadId)}</td></tr>${au.abierto === e.id ? `<tr><td colspan="4"><div class="dos"><div><strong>Antes</strong><pre>${json(e.datosPrevios)}</pre></div><div><strong>Después</strong><pre>${json(e.datosNuevos)}</pre></div></div></td></tr>` : ""}`).join("") || `<tr><td colspan="4">No hay cambios registrados en este periodo.</td></tr>`}</tbody>
+    </table></div>
+    <p class="pie-tabla"><span>${lista.length} registros</span></p>`;
+  return shell("Transporte Exclusivo Estudiantil / Auditoría", "/auditoria", cuerpo);
+}
+
+async function cargarAuditoria() {
+  const au = estado.auditoria;
+  au.cargando = true;
+  try {
+    au.eventos = await FB.listarAuditoria(au.dias);
+  } catch {
+    estado.aviso = "No se pudo cargar la bitácora.";
+    au.eventos = [];
+  }
+  au.cargando = false;
 }
 
 const DOCS_UNIDAD = { tarjetaCirculacion: "Tarjeta de circulación", refrendo: "Refrendo", seguro: "Seguro", verificacion: "Verificación vehicular", permiso: "Permiso de transporte" };
@@ -1116,6 +1171,7 @@ function vista() {
   if (path === "/monitoreo") return paginaMonitoreo();
   if (path === "/soporte") return paginaSoporte();
   if (path === "/unidades") return paginaUnidades();
+  if (path === "/auditoria") return paginaAuditoria();
   if (estado.perfil.esSoporte) return paginaSoporte();
   return shell("Panel", "/", `<section class="tarjeta"><h1>Página no encontrada</h1><a class="boton" href="#/">Volver al dashboard</a></section>`);
 }
@@ -1327,8 +1383,13 @@ function manejar(accion, datos) {
         estado.aviso = aprobar ? `${item.nombre} aprobada.` : `${item.nombre} rechazada.`;
         location.hash = "#/verificaciones";
       })
-      .catch((error) => { estado.aviso = error.message; })
+      .catch((error) => { estado.aviso = mensajeError(error); })
       .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "aud-abrir") {
+    estado.auditoria.abierto = estado.auditoria.abierto === datos.id ? "" : datos.id;
+    pintar();
     return;
   }
   if (accion === "uni-sel") {
@@ -1454,7 +1515,7 @@ function manejar(accion, datos) {
     pintar();
     FB.crearCuentaSoporte(correo, nombre)
       .then((r) => { estado.soporte.enlace = r.enlace; estado.aviso = "Cuenta de soporte creada."; })
-      .catch((error) => { estado.aviso = error.message; })
+      .catch((error) => { estado.aviso = mensajeError(error); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1554,7 +1615,7 @@ function manejar(accion, datos) {
         estado.aviso = "Ruta guardada.";
         location.hash = "#/rutas";
       })
-      .catch((error) => { b.error = error.message || "No se pudo guardar la ruta."; })
+      .catch((error) => { b.error = mensajeError(error, "No se pudo guardar la ruta."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1586,7 +1647,7 @@ function manejar(accion, datos) {
         estado.aviso = b.id ? "Salida actualizada." : "Salida publicada.";
         location.hash = "#/salidas";
       })
-      .catch((error) => { estado.aviso = error.message || "No se pudo guardar la salida."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo guardar la salida."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1597,7 +1658,7 @@ function manejar(accion, datos) {
     FB.cancelarSalida(datos.id)
       .then(() => cargarCatalogo())
       .then(() => { estado.aviso = "Salida cancelada."; })
-      .catch((error) => { estado.aviso = error.message || "No se pudo cancelar la salida."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo cancelar la salida."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1610,7 +1671,7 @@ function manejar(accion, datos) {
     FB.actualizarReporte(item.id, nuevo)
       .then(() => cargarIncidencias())
       .then(() => { estado.aviso = "Estado del reporte actualizado."; })
-      .catch((error) => { estado.aviso = error.message || "No se pudo actualizar el reporte."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo actualizar el reporte."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1622,7 +1683,7 @@ function manejar(accion, datos) {
     FB.actualizarReporte(item.id, "Cerrado")
       .then(() => cargarIncidencias())
       .then(() => { estado.aviso = `${item.id} cerrado.`; })
-      .catch((error) => { estado.aviso = error.message || "No se pudo cerrar el reporte."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo cerrar el reporte."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1633,33 +1694,38 @@ function manejar(accion, datos) {
   }
   if (accion === "guardar-perfil") {
     const nombre = document.getElementById("per-nombre").value.trim();
-    const correo = document.getElementById("per-correo").value.trim();
     const tel = document.getElementById("per-tel").value.trim();
-    const dir = document.getElementById("per-dir").value.trim();
-    if (!nombre || !correo.includes("@") || tel.replace(/\D/g, "").length < 10 || !dir) {
-      estado.aviso = "Revisa nombre, correo, teléfono de 10 dígitos y dirección.";
+    if (nombre.length < 3 || tel.replace(/\D/g, "").length < 10) {
+      estado.aviso = "Revisa el nombre y que el teléfono tenga 10 dígitos.";
       pintar();
       return;
     }
-    estado.perfil.nombre = nombre;
-    estado.perfil.corto = nombre.split(" ").slice(0, 2).join(" ");
-    estado.perfil.correo = correo;
-    estado.perfil.telefono = tel;
-    estado.perfil.direccion = dir;
-    estado.aviso = "Datos de contacto guardados.";
-    pintar();
+    FB.guardarPerfil(nombre, tel)
+      .then(() => {
+        const palabras = nombre.split(/\s+/).filter(Boolean);
+        estado.perfil.nombre = nombre;
+        estado.perfil.corto = palabras.slice(0, 2).join(" ");
+        estado.perfil.iniciales = palabras.slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+        estado.perfil.telefono = tel;
+        estado.aviso = "Datos guardados.";
+      })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudieron guardar tus datos."); })
+      .finally(pintar);
     return;
   }
   if (accion === "cambiar-clave") {
+    const actual = document.getElementById("per-actual").value;
     const nueva = document.getElementById("per-nueva").value;
     const confirma = document.getElementById("per-confirma").value;
-    if (nueva.length < 8 || nueva !== confirma) {
-      estado.aviso = "La contraseña nueva debe tener 8 caracteres y coincidir.";
+    if (!actual || nueva.length < 8 || nueva !== confirma) {
+      estado.aviso = "Escribe tu contraseña actual; la nueva debe tener 8 caracteres y coincidir.";
       pintar();
       return;
     }
-    estado.aviso = "Contraseña actualizada en esta demostración.";
-    pintar();
+    FB.cambiarClave(actual, nueva)
+      .then(() => { estado.aviso = "Contraseña actualizada."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo cambiar la contraseña."); })
+      .finally(pintar);
   }
 }
 
@@ -1691,6 +1757,7 @@ document.getElementById("app").addEventListener("input", (evento) => {
   if (filtro === "salidas") estado.filtros.salidas.texto = valor;
   if (filtro === "incidencias") estado.filtros.incidencias.texto = valor;
   if (filtro === "usuarios") estado.filtros.usuarios.texto = valor;
+  if (filtro === "aud-texto") estado.auditoria.texto = valor;
   pintar();
 });
 
@@ -1711,6 +1778,11 @@ document.getElementById("app").addEventListener("change", (evento) => {
   if (filtro === "usr-rol") estado.filtros.usuarios.rol = valor;
   if (filtro === "usr-ver") estado.filtros.usuarios.verificacion = valor;
   if (filtro === "sop-filtro") estado.soporte.filtro = valor;
+  if (filtro === "aud-accion") estado.auditoria.accion = valor;
+  if (filtro === "aud-dias") {
+    estado.auditoria.dias = Number(valor);
+    cargarAuditoria().then(pintar);
+  }
   if (filtro === "mon-ruta") estado.monitoreo.ruta = valor;
   if (filtro === "mon-operador") estado.monitoreo.operador = valor;
   if (filtro === "mon-dias") {
@@ -1759,6 +1831,11 @@ window.addEventListener("hashchange", () => {
   }
   if (estado.sesion && path === "/monitoreo") cargarMonitoreo().then(pintar);
   if (estado.sesion && path === "/soporte") cargarSoporte();
+  if (estado.sesion && path === "/auditoria") {
+    estado.auditoria.cargando = true;
+    pintar();
+    cargarAuditoria().then(pintar);
+  }
   if (estado.sesion && (path === "/unidades" || path.startsWith("/salidas"))) cargarUnidades().then(repintarSinPerder);
   if (estado.sesion && path === "/tarifas") {
     estado.tarifas.cargando = true;

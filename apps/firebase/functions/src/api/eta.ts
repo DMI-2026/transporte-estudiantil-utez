@@ -69,8 +69,10 @@ export const obtenerEtaViaje = onCall<{
     `?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`;
 
   try {
+    // Si ORS no responde en 5 s se corta; el cliente no espera indefinidamente (#151).
     const response = await fetch(url, {
       headers: { Authorization: apiKey, Accept: "application/json" },
+      signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) {
       logger.error("ORS error", { status: response.status, salidaId });

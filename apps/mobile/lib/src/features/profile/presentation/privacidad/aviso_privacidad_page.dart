@@ -59,10 +59,9 @@ class AvisoPrivacidadPage extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           const AppAlert(
-            tone: AppAlertTone.warning,
-            title: 'Contenido de demostración',
+            title: 'Aviso completo',
             message:
-                'Este texto no es un aviso institucional aprobado. La coordinación debe sustituirlo por el aviso oficial.',
+                'El aviso de privacidad y los términos que aceptaste al registrarte están en Términos y condiciones.',
           ),
         ],
       ),

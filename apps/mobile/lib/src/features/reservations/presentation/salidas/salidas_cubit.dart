@@ -64,6 +64,20 @@ class SalidasCubit extends Cubit<SalidasState> {
   }
 
   Future<void> reservar() async {
+    try {
+      await _reservar();
+    } catch (_) {
+      // Ningún error deja la pantalla en "reservando" (#149).
+      emit(
+        state.copyWith(
+          reservando: false,
+          error: 'No se pudo completar la reserva. Inténtalo de nuevo.',
+        ),
+      );
+    }
+  }
+
+  Future<void> _reservar() async {
     final salida = state.seleccionada;
     final parada = state.parada;
     if (salida == null || parada == null || state.reservando) return;

@@ -1,9 +1,9 @@
 {
   "functions": {
     "source": "functions",
-    "runtime": "nodejs20",
+    "runtime": "nodejs22",
     "predeploy": [
-      "npm --prefix \"$RESOURCE_DIR\" run build"
+      "\"$RESOURCE_DIR/node_modules/.bin/tsc\" -p \"$RESOURCE_DIR\""
     ]
   },
   "firestore": {
@@ -13,6 +13,32 @@
   "storage": {
     "rules": "storage.rules",
     "bucket": "utebus-4435b.firebasestorage.app"
+  },
+  "hosting": {
+    "public": ".hosting",
+    "ignore": [
+      "README.md",
+      "**/*.example.js",
+      "**/.*"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          }
+        ]
+      }
+    ],
+    "predeploy": [
+      "node \"$PROJECT_DIR/preparar-hosting.cjs\""
+    ]
   },
   "emulators": {
     "firestore": {
@@ -27,6 +53,9 @@
     "singleProjectMode": true,
     "functions": {
       "port": 5781
+    },
+    "hosting": {
+      "port": 5002
     }
   }
 }

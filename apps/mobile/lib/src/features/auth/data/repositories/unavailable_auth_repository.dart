@@ -48,5 +48,10 @@ class UnavailableAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthResult<bool>> enviarRestablecimiento(String email) async {
+    return (value: null, failure: const AuthUnavailableFailure());
+  }
+
+  @override
   Future<void> signOut() async {}
 }

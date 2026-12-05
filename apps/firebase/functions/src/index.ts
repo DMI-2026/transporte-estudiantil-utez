@@ -26,3 +26,4 @@ export * from "./triggers/seguridad";
 export * from "./triggers/reportesViaje";
 export * from "./triggers/soporte";
 export * from "./triggers/unidades";
+export * from "./triggers/auditoria";
