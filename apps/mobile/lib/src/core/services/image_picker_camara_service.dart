@@ -1,4 +1,7 @@
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+
+import '../logging/app_logger.dart';
 
 import 'camara_service.dart';
 
@@ -31,8 +34,15 @@ class ImagePickerCamaraService implements CamaraService {
         foto: FotoCapturada(path: file.path),
         resultado: ResultadoCamara.ok,
       );
-    } on Exception {
-      return (foto: null, resultado: ResultadoCamara.permisoDenegado);
+    } on PlatformException catch (e) {
+      if (e.code.contains('access_denied')) {
+        return (foto: null, resultado: ResultadoCamara.permisoDenegado);
+      }
+      AppLogger.error('Error de cámara: ${e.code}');
+      return (foto: null, resultado: ResultadoCamara.error);
+    } on Exception catch (e) {
+      AppLogger.error('Error de cámara: $e');
+      return (foto: null, resultado: ResultadoCamara.error);
     }
   }
 }
