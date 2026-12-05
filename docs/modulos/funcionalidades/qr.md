@@ -9,7 +9,7 @@ Estado: Hecho en contrato (Functions + UI estudiante). Features: `boarding` (est
 
 ## Flujos
 
-- Estudiante (`boarding/`): muestra un QR con payload `{reservaId}|{salidaId}|{qrSecret}` firmado en servidor. La app no registra el secreto en logs de release.
+- Estudiante (`boarding/`): muestra un QR con payload `{reservaId}|{salidaId}|{firma}`. La firma es un HMAC por reserva que calcula Cloud Functions con `claveFirma` (en `salidas/{id}/privado/qr`, nunca sale del servidor); el validador exige los tres campos y compara en tiempo constante (#144).
 - Operador: escanea el QR y llama `validarQrAbordaje` (salidaId, reservaId, qrScaneado). La validación y el cambio a `abordada` son solo en Cloud Functions (D-06).
 - El cliente Flutter nunca escribe `privado/qr` ni marca la reserva como abordada.
 
