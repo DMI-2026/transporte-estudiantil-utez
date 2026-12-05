@@ -130,6 +130,14 @@ class FakeAuthRepository implements AuthRepository {
     return (value: true, failure: null);
   }
 
+  final restablecimientos = <String>[];
+
+  @override
+  Future<AuthResult<bool>> enviarRestablecimiento(String email) async {
+    restablecimientos.add(email);
+    return (value: true, failure: null);
+  }
+
   @override
   Future<void> signOut() async {
     signOutCalls++;
