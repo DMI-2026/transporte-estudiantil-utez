@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/firebase/firebase_bootstrap.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/services/conectividad_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_alert.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -11,6 +12,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_info_row.dart';
 import '../../../../core/widgets/operator_bottom_nav.dart';
 import '../../../../core/widgets/ui_state_view.dart';
+import '../../data/offline/cola_qr_offline.dart';
 import '../../domain/entities/salida_operador.dart';
 import '../../domain/repositories/operator_repository.dart';
 import '../widgets/operador_widgets.dart';
@@ -27,21 +29,38 @@ class ValidarAbordajePage extends StatelessWidget {
     this.salidaId,
     this.repository,
     this.escaner,
+    this.cola,
+    this.conectividad,
   });
 
   final EscanerBuilder? escaner;
 
   final String? salidaId;
   final OperatorRepository? repository;
+  final ColaQrOffline? cola;
+  final ConectividadService? conectividad;
 
   @override
   Widget build(BuildContext context) {
     final repo = repository ?? context.read<OperatorRepository>();
+    ColaQrOffline? colaQr = cola;
+    ConectividadService? red = conectividad;
+    try {
+      colaQr ??= context.read<ColaQrOffline>();
+      red ??= context.read<ConectividadService>();
+    } on Object {
+      // Tests sin providers de cola/red.
+    }
     final lector =
         escaner ??
         (FirebaseBootstrap.isReady ? escanerCamara : escanerSimulado);
     return BlocProvider(
-      create: (_) => ValidarAbordajeCubit(repo, salidaId: salidaId)..load(),
+      create: (_) => ValidarAbordajeCubit(
+        repo,
+        salidaId: salidaId,
+        cola: colaQr,
+        conectividad: red,
+      )..load(),
       child: BlocListener<ValidarAbordajeCubit, ValidarAbordajeState>(
         listenWhen: (a, b) => b.invalida != null && a.invalida != b.invalida,
         listener: (context, state) async {
