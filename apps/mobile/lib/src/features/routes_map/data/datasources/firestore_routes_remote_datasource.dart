@@ -4,6 +4,7 @@ import '../../../../core/errors/app_failure.dart';
 import '../../../auth/data/datasources/firestore_failures.dart';
 import '../../domain/entities/bus_route.dart';
 import 'routes_remote_datasource.dart';
+import '../../../../core/logging/app_logger.dart';
 
 class FirestoreRoutesRemoteDataSource implements RoutesRemoteDataSource {
   FirestoreRoutesRemoteDataSource(this.firestore);
@@ -23,7 +24,8 @@ class FirestoreRoutesRemoteDataSource implements RoutesRemoteDataSource {
       return [for (final doc in snap.docs) ?_routeFrom(doc)];
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_routes_remote_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
@@ -46,7 +48,8 @@ class FirestoreRoutesRemoteDataSource implements RoutesRemoteDataSource {
       );
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_routes_remote_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }

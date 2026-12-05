@@ -12,14 +12,15 @@ class LoginCubit extends Cubit<LoginState> {
   final AuthRepository _repository;
 
   Future<void> submit({required String email, required String password}) async {
-    final passwordError = RegistrationValidator.passwordError(password);
-    if (passwordError != null) {
-      emit(LoginState.failure(passwordError));
-      return;
-    }
+    // Se valida en el orden del formulario: primero correo (#170).
     final emailError = RegistrationValidator.loginEmailError(email);
     if (emailError != null) {
       emit(LoginState.failure(emailError));
+      return;
+    }
+    final passwordError = RegistrationValidator.passwordError(password);
+    if (passwordError != null) {
+      emit(LoginState.failure(passwordError));
       return;
     }
 
