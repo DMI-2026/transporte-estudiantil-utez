@@ -14,6 +14,29 @@
     "rules": "storage.rules",
     "bucket": "utebus-4435b.firebasestorage.app"
   },
+  "hosting": {
+    "public": "../../admin-web",
+    "ignore": [
+      "README.md",
+      "**/*.example.js",
+      "**/.*"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          }
+        ]
+      }
+    ]
+  },
   "emulators": {
     "firestore": {
       "port": 8781
@@ -27,6 +50,9 @@
     "singleProjectMode": true,
     "functions": {
       "port": 5781
+    },
+    "hosting": {
+      "port": 5002
     }
   }
 }
