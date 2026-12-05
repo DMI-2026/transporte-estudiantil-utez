@@ -15,7 +15,7 @@
     "bucket": "utebus-4435b.firebasestorage.app"
   },
   "hosting": {
-    "public": "../../admin-web",
+    "public": ".hosting",
     "ignore": [
       "README.md",
       "**/*.example.js",
@@ -35,6 +35,9 @@
           }
         ]
       }
+    ],
+    "predeploy": [
+      "node \"$PROJECT_DIR/preparar-hosting.cjs\""
     ]
   },
   "emulators": {
