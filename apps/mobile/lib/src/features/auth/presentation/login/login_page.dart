@@ -90,13 +90,14 @@ class _LoginViewState extends State<_LoginView> {
     );
   }
 
-  void _olvidarContrasena() {
-    final email = _emailController.text.trim();
-    final message = email.isEmpty
-        ? 'Escribe tu correo institucional y vuelve a tocar el enlace.'
-        : 'Si olvidaste la contraseña, contacta a la coordinación del transporte con tu correo $email.';
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  Future<void> _olvidarContrasena() async {
+    final avisos = ScaffoldMessenger.of(context);
+    final mensaje = await context.read<LoginCubit>().recuperarContrasena(
+      _emailController.text,
+    );
+    avisos.showSnackBar(SnackBar(content: Text(mensaje)));
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -194,7 +195,10 @@ class _LoginViewState extends State<_LoginView> {
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 AuthScreenFooter(
-                  onDemoData: widget.ayudasDeDesarrollo ? _rellenarDemo : null,
+                  onDemoData:
+                      widget.ayudasDeDesarrollo && AuthDemoCredentials.disponibles
+                          ? _rellenarDemo
+                          : null,
                   onPrivacy: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(

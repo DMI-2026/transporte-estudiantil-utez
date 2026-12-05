@@ -3,31 +3,63 @@ part of 'routes_cubit.dart';
 class RoutesState extends Equatable {
   const RoutesState({
     this.routes = const UiLoading(),
-    this.creating = false,
-    this.actionMessage,
-    this.actionIsError,
+    this.seleccion,
+    this.buscandoCercana = false,
+    this.cercana,
+    this.mensajeCercana,
+    this.mostrarLista = false,
   });
 
   final UiState<List<BusRoute>> routes;
-  final bool creating;
-  final String? actionMessage;
-  final bool? actionIsError;
+
+  /// Id de la ruta que se ve en el mapa.
+  final String? seleccion;
+  final bool buscandoCercana;
+  final ParadaCercana? cercana;
+
+  /// Por qué no se pudo usar la ubicación (permiso, GPS apagado).
+  final String? mensajeCercana;
+
+  /// Sin ubicación: se ofrece elegir la parada de una lista.
+  final bool mostrarLista;
+
+  BusRoute? get rutaSeleccionada {
+    final r = routes;
+    if (r is! UiData<List<BusRoute>>) return null;
+    for (final ruta in r.value) {
+      if (ruta.id == seleccion) return ruta;
+    }
+    return r.value.isEmpty ? null : r.value.first;
+  }
 
   RoutesState copyWith({
     UiState<List<BusRoute>>? routes,
-    bool? creating,
-    String? actionMessage,
-    bool? actionIsError,
-    bool clearAction = false,
+    String? seleccion,
+    bool? buscandoCercana,
+    ParadaCercana? cercana,
+    String? mensajeCercana,
+    bool? mostrarLista,
+    bool limpiarCercana = false,
   }) {
     return RoutesState(
       routes: routes ?? this.routes,
-      creating: creating ?? this.creating,
-      actionMessage: clearAction ? null : actionMessage ?? this.actionMessage,
-      actionIsError: clearAction ? null : actionIsError ?? this.actionIsError,
+      seleccion: seleccion ?? this.seleccion,
+      buscandoCercana: buscandoCercana ?? this.buscandoCercana,
+      cercana: limpiarCercana ? null : cercana ?? this.cercana,
+      mensajeCercana: limpiarCercana
+          ? null
+          : mensajeCercana ?? this.mensajeCercana,
+      mostrarLista: mostrarLista ?? this.mostrarLista,
     );
   }
 
   @override
-  List<Object?> get props => [routes, creating, actionMessage, actionIsError];
+  List<Object?> get props => [
+    routes,
+    seleccion,
+    buscandoCercana,
+    cercana,
+    mensajeCercana,
+    mostrarLista,
+  ];
 }

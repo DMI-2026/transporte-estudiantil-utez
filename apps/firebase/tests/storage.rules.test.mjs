@@ -86,6 +86,25 @@ test('expedientes: el operador sube imágenes de su expediente; lo leen él y el
   );
 });
 
+test('imágenes: no se aceptan SVG ni otros formatos con código (#147)', async () => {
+  const svg = new TextEncoder().encode('<svg onload="alert(1)"/>');
+  await assertFails(
+    uploadBytes(ref(storageDe(UIDS.estudiante), `credenciales/${UIDS.estudiante}/x.svg`), svg, {
+      contentType: 'image/svg+xml',
+    }),
+  );
+  await assertFails(
+    uploadBytes(ref(storageDe(UIDS.estudiante), `reportes/${UIDS.estudiante}/r1/x.svg`), svg, {
+      contentType: 'image/svg+xml',
+    }),
+  );
+  await assertSucceeds(
+    uploadBytes(ref(storageDe(UIDS.estudiante), `reportes/${UIDS.estudiante}/r1/foto.png`), imagen, {
+      contentType: 'image/png',
+    }),
+  );
+});
+
 test('documentacion/publico: cualquier autenticado lee; nadie escribe; un anónimo no lee', async () => {
   const archivo = 'documentacion/publico/aviso-privacidad.pdf';
   await assertSucceeds(getBytes(ref(storageDe(UIDS.estudiante), archivo)));

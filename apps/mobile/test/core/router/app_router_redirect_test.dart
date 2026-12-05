@@ -96,13 +96,38 @@ void main() {
 
       for (final role in [UserRole.estudiante, UserRole.administrador]) {
         for (final ruta in rutasOperador) {
-          expect(conRol(role).redirect(ruta), AppRoutes.home, reason: '$role $ruta');
+          expect(
+            conRol(role).redirect(ruta),
+            AppRoutes.home,
+            reason: '$role $ruta',
+          );
         }
       }
       for (final ruta in rutasOperador) {
         expect(conRol(UserRole.operador).redirect(ruta), isNull, reason: ruta);
       }
       expect(conRol(UserRole.estudiante).redirect('/operadores'), isNull);
+    });
+
+    test('el administrador solo usa /admin y nadie más lo abre', () {
+      AuthSessionState conRol(UserRole role) => AuthSessionState(
+        status: AuthSessionStatus.authenticated,
+        user: AppUser(
+          uid: 'uid-${role.name}',
+          email: '${role.name}@utez.edu.mx',
+          role: role,
+          verificationStatus: VerificationStatus.aprobada,
+        ),
+      );
+      final admin = conRol(UserRole.administrador);
+      expect(admin.redirect(AppRoutes.adminDashboard), isNull);
+      expect(admin.redirect(AppRoutes.home), AppRoutes.adminDashboard);
+      expect(admin.redirect(AppRoutes.profile), AppRoutes.adminDashboard);
+      expect(admin.redirect(AppRoutes.reservations), AppRoutes.adminDashboard);
+      expect(admin.redirect(AppRoutes.terminos), isNull);
+      for (final role in [UserRole.estudiante, UserRole.operador]) {
+        expect(conRol(role).redirect(AppRoutes.adminDashboard), AppRoutes.home);
+      }
     });
   });
 }
