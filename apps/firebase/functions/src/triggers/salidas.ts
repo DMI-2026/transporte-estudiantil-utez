@@ -3,6 +3,7 @@ import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/fire
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 import { reservasNoPresentadas, toleranciaDeRuta } from "../utils/tolerancia";
+import { avisar } from "../utils/avisos";
 import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
 
 const db = getFirestore();
@@ -94,43 +95,12 @@ export const onSalidaUpdated = onDocumentUpdated("salidas/{salidaId}", async (ev
       ),
     ];
 
-    for (const userId of userIds) {
-      const tokensSnap = await db
-        .collection("usuarios")
-        .doc(userId)
-        .collection("dispositivos")
-        .get();
-      const tokens = tokensSnap.docs
-        .map((doc) => doc.data().fcmToken ?? doc.data().token)
-        .filter(Boolean);
-      if (tokens.length === 0) continue;
-
-      const message: MulticastMessage = {
-        notification: { title, body },
-        data: { salidaId, tipo: "salida_estado" },
-        tokens,
-      };
-      await messaging.sendEachForMulticast(message);
-    }
+    // Un token inválido ya no corta el envío al resto (#150).
+    await avisar(userIds, title, body, { salidaId, tipo: "salida_estado" });
   }
 
   if (typeof operadorId === "string") {
-    const opTokensSnap = await db
-      .collection("usuarios")
-      .doc(operadorId)
-      .collection("dispositivos")
-      .get();
-    const opTokens = opTokensSnap.docs
-      .map((doc) => doc.data().fcmToken ?? doc.data().token)
-      .filter(Boolean);
-    if (opTokens.length > 0) {
-      const message: MulticastMessage = {
-        notification: { title, body },
-        data: { salidaId, tipo: "salida_estado_operador" },
-        tokens: opTokens,
-      };
-      await messaging.sendEachForMulticast(message);
-    }
+    await avisar([operadorId], title, body, { salidaId, tipo: "salida_estado_operador" });
   }
 });
 
