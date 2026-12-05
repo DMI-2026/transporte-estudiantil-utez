@@ -13,11 +13,6 @@ class RoutesRepositoryImpl implements RoutesRepository {
     return _guard(remote.fetchRoutes);
   }
 
-  @override
-  Future<RoutesResult<BusRoute>> createDemoRoute() {
-    return _guard(remote.createDemoRoute);
-  }
-
   Future<RoutesResult<T>> _guard<T>(Future<T> Function() action) async {
     try {
       return (value: await action(), failure: null);

@@ -51,7 +51,7 @@ Proyecto Firebase: **utebus-4435b**. Reglas versionadas en `apps/firebase/firest
 | `terminosVersion` | string | versión de términos aceptada al registrarse; si cambia, la app pide aceptar de nuevo |
 | `terminosAceptadosEn` | timestamp | |
 
-El cliente no puede cambiar `rol`, `estadoVerificacion`, `email` ni `creadoEn` de su propio documento (solo el administrador). Un valor desconocido en `rol` o `estadoVerificacion` hace que la app trate el perfil como inválido.
+El usuario solo cambia `telefono`, `contactoEmergencia`, `preferenciasNotificacion`, `terminosVersion`, `terminosAceptadosEn` y `actualizadoEn`. Mientras su cuenta no está aprobada también puede corregir `nombreCompleto`, `matricula`, `carrera` y `fotoCredencialUrl`; ya aprobado, esos datos solo los cambia el administrador (#134). Todo lo demás solo el administrador. Un valor desconocido en `rol` o `estadoVerificacion` hace que la app trate el perfil como inválido.
 
 ### `usuarios/{uid}/expediente/{tipo}`
 
