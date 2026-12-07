@@ -10,6 +10,7 @@ export const estado = {
   expediente: { uid: "", estado: "", docs: [] },
   menu: false,
   menuNuevo: false,
+  rechazo: { abierto: false, id: "", motivo: "", otro: "" },
   paginas: {},
   busqueda: { texto: "", abierta: false },
   campana: false,

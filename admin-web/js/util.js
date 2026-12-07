@@ -33,6 +33,9 @@ export function icono(nombre) {
     chat: `<path d="M4 5h16v11H8l-4 4V5z"/><path d="M8 9h8M8 12h5"/>`,
     mapa: `<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>`,
     dinero: `<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>`,
+    ojo: `<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>`,
+    editar: `<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>`,
+    cerrar: `<path d="M6 6l12 12M18 6 6 18"/>`,
     basura: `<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>`,
     campana: `<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 19a2 2 0 0 0 4 0"/>`,
   };
@@ -85,4 +88,17 @@ export function porcentaje(x) {
 
 export function hora(d) {
   return d ? d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }) : "—";
+}
+
+/**
+ * Ventana modal. `cerrar` es la acción que la cierra (botón, clic fuera o Esc).
+ * El contenido va dentro de la vista, el fondo es fixed.
+ */
+export function modal(titulo, contenido, cerrar) {
+  return `<div class="modal-fondo" data-cerrar="${esc(cerrar)}">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="${esc(titulo)}">
+      <div class="modal-cab"><h2>${esc(titulo)}</h2><button type="button" class="icono-btn" data-accion="${esc(cerrar)}" aria-label="Cerrar">${icono("cerrar")}</button></div>
+      ${contenido}
+    </div>
+  </div>`;
 }

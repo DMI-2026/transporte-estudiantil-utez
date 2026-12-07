@@ -4,7 +4,7 @@ import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { pintar } from "../render.js";
-import { encabezado, esc, parseRuta, pendientes, punto } from "../util.js";
+import { encabezado, esc, modal, parseRuta, pendientes, punto } from "../util.js";
 
 export function paginaVerificaciones() {
   const f = estado.filtros.verificaciones;
@@ -37,7 +37,7 @@ export function paginaVerificaciones() {
 export function bloqueCredencial(item) {
   const c = estado.credencial;
   if (c.uid !== item.uid || c.estado === "cargando" || !c.estado) return `<p class="nota">Cargando credencial…</p>`;
-  if (c.estado === "error") return `<p class="error">No se pudo cargar la credencial. Revisa tu conexión y los permisos.</p>`;
+  if (c.estado === "error") return `<p class="error">No se pudo cargar la credencial${c.codigo ? ` (${esc(c.codigo)})` : ""}. Revisa tu conexión y los permisos.</p>`;
   if (!c.urls.length) return `<p class="nota">El solicitante no ha subido su credencial.</p>`;
   return c.urls.map(urlSegura).filter(Boolean).map((url) => `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="credencial" src="${esc(url)}" alt="Credencial de ${esc(item.nombre)}"></a>`).join("");
 }
@@ -79,6 +79,26 @@ export function bloqueExpediente(item) {
   }).join("");
 }
 
+const OTRO = "__otro__";
+
+function modalRechazo(item) {
+  const r = estado.rechazo;
+  if (!r.abierto || r.id !== item.id) return "";
+  const motivos = [...DATOS.motivosRechazo, "Otro"];
+  return modal("Rechazar solicitud", `
+    <p class="nota">${esc(item.nombre)} · ${esc(item.rol)}</p>
+    <div class="grupo-campo" style="margin-top:12px"><label for="rechazo-motivo">Motivo</label>
+      <select id="rechazo-motivo" data-filtro="rechazo-motivo">
+        ${motivos.map((m) => { const v = m === "Otro" ? OTRO : m; return `<option value="${esc(v)}" ${r.motivo === v ? "selected" : ""}>${esc(m)}</option>`; }).join("")}
+      </select>
+    </div>
+    ${r.motivo === OTRO ? `<div class="grupo-campo"><label for="rechazo-otro">Escribe el motivo</label><textarea id="rechazo-otro" data-filtro="rechazo-otro" placeholder="Explica por qué se rechaza">${esc(r.otro)}</textarea></div>` : ""}
+    <div class="modal-pie">
+      <button type="button" class="boton-linea" data-accion="rechazo-cerrar">Cancelar</button>
+      <button type="button" class="boton-rojo" data-accion="rechazo-confirmar" ${estado.procesando ? "disabled" : ""}>Rechazar solicitud</button>
+    </div>`, "rechazo-cerrar");
+}
+
 export function paginaDetalleVerificacion(id) {
   const item = estado.verificaciones.find((v) => v.id === id);
   if (!item) return shell("Verificaciones", "/verificaciones", `<p>No está la solicitud ${esc(id)}.</p>`);
@@ -87,13 +107,14 @@ export function paginaDetalleVerificacion(id) {
   const puedeAprobar = pendiente && !estado.procesando && (!esOperador || expedienteCompleto());
   const cuerpo = `
     <a class="volver" href="#/verificaciones">‹ Verificaciones</a>
-    <p class="nota">${esc(item.nombre)} · Recibida el ${esc(item.recibida)}.</p>
-    ${encabezado(`Solicitud ${esc(item.folio ?? item.id)}`, "")}
     <div class="dos">
       <section class="tarjeta">
-        <div class="bloque-titulo"><strong>${esOperador ? "Expediente" : "Credencial"}</strong><span>${esc(item.documento)}</span></div>
+        <div class="ficha-solicitante">
+          <h2>${esc(item.nombre)}</h2>
+          <p>Recibida el ${esc(item.recibida)} · ${esc(item.documento)}</p>
+        </div>
+        <div class="bloque-titulo"><strong>${esOperador ? "Expediente" : "Credencial"}</strong></div>
         ${esOperador ? bloqueExpediente(item) : bloqueCredencial(item)}
-        <div class="aviso">Acceso restringido. La documentación solo se utiliza para revisar la elegibilidad del solicitante.</div>
       </section>
       <aside class="lateral">
         <section class="tarjeta">
@@ -106,20 +127,13 @@ export function paginaDetalleVerificacion(id) {
         </section>
         <section class="tarjeta">
           <h2>Registrar decisión</h2>
-          <p class="nota">Solo administración puede aprobar o rechazar. Una cuenta pendiente no puede reservar ni iniciar recorridos.</p>
-          <div class="grupo-campo">
-            <label for="motivo">Motivo de rechazo</label>
-            <select id="motivo" ${pendiente ? "" : "disabled"}>
-              ${DATOS.motivosRechazo.map((motivo) => `<option>${esc(motivo)}</option>`).join("")}
-            </select>
-            <p class="nota">Se requiere únicamente al rechazar.</p>
-          </div>
           ${esOperador && pendiente && !expedienteCompleto() ? `<p class="nota">Para aprobar al operador, primero aprueba licencia, INE, foto de frente y psicométrico.</p>` : ""}
           <button class="boton boton-ancho" data-accion="aprobar" data-id="${esc(item.id)}" ${puedeAprobar ? "" : "disabled"}>Aprobar verificación</button>
           <button class="boton-rojo" style="margin-top:8px" data-accion="rechazar" data-id="${esc(item.id)}" ${pendiente && !estado.procesando ? "" : "disabled"}>Rechazar solicitud</button>
         </section>
       </aside>
-    </div>`;
+    </div>
+    ${modalRechazo(item)}`;
   return shell(`Solicitud ${item.folio ?? item.id}`, "/verificaciones", cuerpo);
 }
 
@@ -156,8 +170,9 @@ export async function cargarCredencial() {
   estado.credencial = { uid, estado: "cargando", urls: [] };
   try {
     estado.credencial = { uid, estado: "listo", urls: await FB.urlsCredencial(uid) };
-  } catch {
-    estado.credencial = { uid, estado: "error", urls: [] };
+  } catch (error) {
+    console.error("Credencial", error);
+    estado.credencial = { uid, estado: "error", urls: [], codigo: error?.code || "" };
   }
   pintar();
 }

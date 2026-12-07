@@ -108,8 +108,8 @@ export function paginaPerfil() {
           <p class="nota">Permisos: aprobar o rechazar cuentas; gestionar rutas, paradas, salidas, reservas, pagos y reportes. Solo administración tiene estos permisos.</p>
         </section>
         <div class="aviso">Protege tu cuenta. No compartas tu contraseña. Cierra sesión al terminar si usas un equipo compartido.</div>
-        <a class="boton-linea boton-ancho" href="#/aviso">Aviso de privacidad</a>
-        <button class="boton-linea boton-ancho" data-accion="salir">Cerrar sesión</button>
+        <a class="boton-borde boton-ancho" href="#/aviso">Aviso de privacidad</a>
+        <button class="boton-borde-rojo boton-ancho" data-accion="salir">Cerrar sesión</button>
       </aside>
     </div>`;
   return shell("Perfil", "/perfil", cuerpo);

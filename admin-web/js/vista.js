@@ -9,7 +9,7 @@ import { paginaEditarRuta, paginaRutas } from "./paginas/rutas.js";
 import { paginaCrearSalida, paginaSalidas } from "./paginas/salidas.js";
 import { paginaSoporte } from "./paginas/soporte.js";
 import { paginaTarifas } from "./paginas/tarifas.js";
-import { paginaUnidades } from "./paginas/unidades.js";
+import { paginaDetalleUnidad, paginaUnidades } from "./paginas/unidades.js";
 import { paginaDetalleUsuario, paginaPerfil, paginaUsuarios } from "./paginas/usuarios.js";
 import { paginaDetalleVerificacion, paginaVerificaciones } from "./paginas/verificaciones.js";
 import { parseRuta } from "./util.js";
@@ -35,6 +35,7 @@ export function vista() {
   if (path === "/monitoreo") return paginaMonitoreo();
   if (path === "/soporte") return paginaSoporte();
   if (path === "/unidades") return paginaUnidades();
+  if (partes[0] === "unidades" && partes[1]) return paginaDetalleUnidad(decodeURIComponent(partes[1]));
   if (path === "/auditoria") return paginaAuditoria();
   if (estado.perfil.esSoporte) return paginaSoporte();
   return shell("Panel", "/", `<section class="tarjeta"><h1>Página no encontrada</h1><a class="boton" href="#/">Volver al dashboard</a></section>`);

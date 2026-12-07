@@ -49,12 +49,21 @@ export function shell(titulo, seccion, cuerpo) {
     ["/soporte", "Soporte", "chat"],
   ]).map(([href, etiqueta, ico]) => `<a class="${seccion === href ? "activa" : ""}" href="#${href}">${icono(ico)} ${etiqueta}</a>`).join("");
 
-  const campana = estado.campana
-    ? `<div class="tarjeta" style="position:absolute;right:28px;top:68px;width:320px;z-index:3">
-        <h2>Verificaciones pendientes</h2>
-        ${pendientes().slice(0, 4).map((item) => `<a class="item-atencion" href="#/verificaciones/${item.id}"><strong>${esc(item.nombre)}</strong><span>${esc(item.rol)} · ${esc(item.id)}</span></a>`).join("") || "<p>No hay solicitudes pendientes.</p>"}
+  const verPendientes = pendientes();
+  const incAbiertas = estado.incidencias.filter((x) => x.estado === "Abierto");
+  const totalAvisos = verPendientes.length + incAbiertas.length;
+  const filaAviso = (href, ico, titulo, detalle) => `<a class="aviso-fila" href="${esc(href)}"><span class="aviso-ico">${icono(ico)}</span><span class="aviso-txt"><strong>${esc(titulo)}</strong><small>${esc(detalle)}</small></span></a>`;
+  const panelAvisos = estado.campana
+    ? `<div class="panel-avisos" role="dialog" aria-label="Notificaciones">
+        <div class="panel-avisos-cab"><strong>Notificaciones</strong><span>${totalAvisos ? `${totalAvisos} sin atender` : "Todo al día"}</span></div>
+        ${verPendientes.slice(0, 4).map((x) => filaAviso(`#/verificaciones/${x.id}`, "check", `Verificar a ${x.nombre}`, `${x.rol} · solicitud ${x.folio ?? x.id}`)).join("")}
+        ${incAbiertas.slice(0, 4).map((x) => filaAviso(`#/incidencias/${x.id}`, "alerta", `${x.categoria} · ${x.id}`, `${x.ruta || "Sin ruta"} · ${x.autor || ""}`)).join("")}
+        ${totalAvisos ? "" : `<p class="aviso-vacio">No hay verificaciones ni incidencias pendientes.</p>`}
+        ${verPendientes.length > 4 ? `<a class="aviso-mas" href="#/verificaciones">Ver las ${verPendientes.length} verificaciones</a>` : ""}
+        ${incAbiertas.length > 4 ? `<a class="aviso-mas" href="#/incidencias">Ver las ${incAbiertas.length} incidencias</a>` : ""}
       </div>`
     : "";
+  const campana = `<div class="avisos-global"><button class="campana" data-accion="campana" aria-label="Notificaciones" aria-expanded="${estado.campana}">${icono("campana")}${totalAvisos ? '<i class="punto-aviso"></i>' : ""}</button>${panelAvisos}</div>`;
 
   return `<div class="app">
     <aside class="barra ${estado.menu ? "abierta" : ""}">
@@ -71,11 +80,10 @@ export function shell(titulo, seccion, cuerpo) {
         ${htmlBusqueda()}
         <div class="tope-der">
           ${soloSoporte ? "" : menuNuevo()}
-          <button class="campana" data-accion="campana" aria-label="Avisos">${icono("campana")}<i class="punto-aviso"></i></button>
+          ${campana}
           <a class="avatar" href="#/perfil">${esc(estado.perfil.iniciales)}</a>
         </div>
       </header>
-      ${campana}
       <div class="contenido">${cuerpo}</div>
     </div>
   </div>${estado.aviso ? `<div class="aviso-flotante" role="status">${esc(estado.aviso)}</div>` : ""}`;

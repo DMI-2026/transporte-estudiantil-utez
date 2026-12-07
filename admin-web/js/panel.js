@@ -21,6 +21,14 @@ document.getElementById("app").addEventListener("click", (evento) => {
     estado.busqueda.abierta = false;
     pintar();
   }
+  if (evento.target.classList?.contains("modal-fondo")) {
+    manejar(evento.target.dataset.cerrar, {});
+    return;
+  }
+  if (estado.campana && !evento.target.closest(".avisos-global")) {
+    estado.campana = false;
+    pintar();
+  }
   if (estado.menuNuevo && !evento.target.closest(".nuevo-global")) {
     estado.menuNuevo = false;
     pintar();
@@ -48,6 +56,10 @@ document.getElementById("app").addEventListener("input", (evento) => {
   estado.foco = evento.target.id;
   const valor = evento.target.value;
   reiniciarPaginas();
+  if (filtro === "rechazo-otro") {
+    estado.rechazo.otro = valor;
+    return;
+  }
   if (filtro === "busca-global") {
     estado.busqueda = { texto: valor, abierta: true };
     pintar();
@@ -71,6 +83,11 @@ document.getElementById("app").addEventListener("change", (evento) => {
   }
   if (!filtro) return;
   const valor = evento.target.value;
+  if (filtro === "rechazo-motivo") {
+    estado.rechazo.motivo = valor;
+    pintar();
+    return;
+  }
   if (filtro === "pag-tam") {
     cambiarTamano(evento.target.dataset.clave, valor);
     pintar();
@@ -120,6 +137,13 @@ document.addEventListener("keydown", (evento) => {
     document.getElementById("busca-global")?.focus();
     return;
   }
+  if (evento.key === "Escape") {
+    const abierto = document.querySelector(".modal-fondo");
+    if (abierto) {
+      manejar(abierto.dataset.cerrar, {});
+      return;
+    }
+  }
   if (evento.target.id !== "busca-global") return;
   if (evento.key === "Escape") {
     estado.busqueda = { texto: "", abierta: false };
@@ -143,6 +167,7 @@ document.getElementById("app").addEventListener("focusin", (evento) => {
 window.addEventListener("hashchange", () => {
   estado.busqueda = { texto: "", abierta: false };
   estado.menuNuevo = false;
+  estado.rechazo.abierto = false;
   estado.menu = false;
   estado.campana = false;
   estado.foco = "";
@@ -171,7 +196,7 @@ window.addEventListener("hashchange", () => {
     pintar();
     cargarAuditoria().then(pintar);
   }
-  if (estado.sesion && (path === "/unidades" || path.startsWith("/salidas"))) cargarUnidades().then(repintarSinPerder);
+  if (estado.sesion && (path.startsWith("/unidades") || path.startsWith("/salidas"))) cargarUnidades().then(repintarSinPerder);
   if (estado.sesion && path === "/tarifas") {
     estado.tarifas.cargando = true;
     pintar();
@@ -206,6 +231,7 @@ FB.disponible().then((hay) => {
           cargarCatalogo(),
           cargarIncidencias(),
           cargarUsuarios(),
+          cargarUnidades(),
         ]);
       }
     } else {

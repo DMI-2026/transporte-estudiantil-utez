@@ -112,25 +112,36 @@ export function manejar(accion, datos) {
       .finally(() => { estado.procesando = false; cargarExpediente(); });
     return;
   }
-  if (accion === "aprobar" || accion === "rechazar") {
+  if (accion === "rechazar") {
     const item = estado.verificaciones.find((v) => v.id === datos.id);
     if (!item || item.estado !== "Pendiente" || estado.procesando) return;
+    estado.rechazo = { abierto: true, id: item.id, motivo: DATOS.motivosRechazo[0], otro: "" };
+    pintar();
+    return;
+  }
+  if (accion === "rechazo-cerrar") {
+    estado.rechazo.abierto = false;
+    pintar();
+    return;
+  }
+  if (accion === "aprobar" || accion === "rechazo-confirmar") {
+    const item = estado.verificaciones.find((v) => v.id === (accion === "aprobar" ? datos.id : estado.rechazo.id));
+    if (!item || item.estado !== "Pendiente" || estado.procesando) return;
     const aprobar = accion === "aprobar";
-    const motivo = aprobar ? "" : document.getElementById("motivo")?.value || "";
+    const r = estado.rechazo;
+    const motivo = aprobar ? "" : (r.motivo === "__otro__" ? r.otro.trim() : r.motivo);
     if (!aprobar && !motivo) {
-      estado.aviso = "Elige un motivo para rechazar.";
+      estado.aviso = "Escribe el motivo del rechazo.";
       pintar();
       return;
     }
-    const pregunta = aprobar
-      ? `¿Aprobar la cuenta de ${item.nombre} (${item.rol})? Podrá usar el servicio.`
-      : `¿Rechazar la cuenta de ${item.nombre} (${item.rol}) por "${motivo}"?`;
-    if (!window.confirm(pregunta)) return;
+    if (aprobar && !window.confirm(`¿Aprobar la cuenta de ${item.nombre} (${item.rol})? Podrá usar el servicio.`)) return;
     estado.procesando = true;
     pintar();
     FB.decidir(item.uid, aprobar, motivo)
       .then(() => cargarVerificaciones())
       .then(() => {
+        estado.rechazo.abierto = false;
         estado.aviso = aprobar ? `${item.nombre} aprobada.` : `${item.nombre} rechazada.`;
         location.hash = "#/verificaciones";
       })
@@ -143,16 +154,14 @@ export function manejar(accion, datos) {
     pintar();
     return;
   }
-  if (accion === "uni-sel") {
-    estado.unidad.seleccion = datos.id;
-    estado.unidad.borrador = null;
-    pintar();
-    cargarDetalleUnidad(datos.id);
-    return;
-  }
   if (accion === "uni-nueva") {
     estado.unidad.seleccion = "";
     estado.unidad.borrador = { id: "", estado: "activa" };
+    pintar();
+    return;
+  }
+  if (accion === "uni-cancelar") {
+    estado.unidad.borrador = null;
     pintar();
     return;
   }
@@ -177,10 +186,11 @@ export function manejar(accion, datos) {
     FB.guardarUnidad({ id: b?.id || "", numeroEconomico: leer("uni-num"), placas: leer("uni-placas").toUpperCase(), marca: leer("uni-marca"), modelo: leer("uni-modelo"), anio, capacidad, estado: leer("uni-estado") || "activa" })
       .then(async (id) => {
         await cargarUnidades();
+        const eraNueva = !b?.id;
         estado.unidad.borrador = null;
-        estado.unidad.seleccion = id;
         estado.aviso = "Unidad guardada.";
-        cargarDetalleUnidad(id);
+        if (eraNueva) location.hash = `#/unidades/${id}`;
+        else cargarDetalleUnidad(id);
       })
       .catch(() => { estado.aviso = "No se pudo guardar la unidad."; })
       .finally(() => { estado.procesando = false; pintar(); });

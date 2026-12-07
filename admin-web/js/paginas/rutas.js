@@ -35,8 +35,8 @@ export function paginaRutas() {
         <h2>${esc(ruta.nombre)}</h2>
         <p class="nota">${ruta.paradas.length} paradas · Salidas de hoy: ${salidasHoy(ruta.id)}</p>
         <div class="acciones-tarjeta">
-          <button class="boton-linea" data-accion="ver-ruta" data-id="${esc(ruta.id)}">Ver paradas</button>
-          <a class="boton-linea" href="#/rutas/${esc(ruta.id)}">Editar ruta</a>
+          <button class="boton-icono" data-accion="ver-ruta" data-id="${esc(ruta.id)}" title="Ver paradas" aria-label="Ver paradas de ${esc(ruta.nombre)}">${icono("ojo")}</button>
+          <a class="boton-icono" href="#/rutas/${esc(ruta.id)}" title="Editar ruta" aria-label="Editar ${esc(ruta.nombre)}">${icono("editar")}</a>
         </div>
       </article>`).join("") || (estado.catalogoCargando ? "" : "<p>No hay rutas. Crea la primera.</p>")}
     </div>
