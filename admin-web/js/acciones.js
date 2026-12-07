@@ -1,0 +1,436 @@
+import { FB } from "./firebase.js";
+import { mensajeError } from "./seguro.js";
+import { estado } from "./estado.js";
+import { cargarIncidencias } from "./paginas/incidencias.js";
+import { cargarMonitoreo } from "./paginas/monitoreo.js";
+import { cargarCatalogo, errorDeRuta, leerBorradorRuta } from "./paginas/rutas.js";
+import { errorDeSalida, leerBorradorSalida } from "./paginas/salidas.js";
+import { cargarDetalleUnidad, cargarUnidades, nombreUnidad } from "./paginas/unidades.js";
+import { cargarExpediente, cargarVerificaciones } from "./paginas/verificaciones.js";
+import { pintar, repintarSinPerder } from "./render.js";
+
+export function manejar(accion, datos) {
+  if (accion === "menu") {
+    estado.menu = !estado.menu;
+    pintar();
+    return;
+  }
+  if (accion === "campana") {
+    estado.campana = !estado.campana;
+    pintar();
+    return;
+  }
+  if (accion === "ir") {
+    location.hash = datos.href;
+    return;
+  }
+  if (accion === "entrar") {
+    const correo = document.getElementById("login-correo")?.value.trim();
+    const clave = document.getElementById("login-clave")?.value;
+    if (!correo || !clave || estado.procesando) return;
+    estado.procesando = true;
+    estado.errorLogin = "";
+    FB.iniciarSesion(correo, clave)
+      .catch((error) => { estado.errorLogin = error.message; })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "salir") {
+    FB.cerrarSesion();
+    return;
+  }
+  if (accion === "ver-ruta") {
+    estado.filtros.rutas.seleccion = datos.id;
+    pintar();
+    return;
+  }
+  if (accion === "tab-ver") {
+    estado.filtros.verificaciones.tab = datos.tab;
+    pintar();
+    return;
+  }
+  if (accion === "doc-aprobar" || accion === "doc-rechazar") {
+    const e = estado.expediente;
+    const aprobar = accion === "doc-aprobar";
+    const motivo = aprobar ? "" : (document.getElementById(`motivo-${datos.tipo}`)?.value || "").trim();
+    if (!aprobar && !motivo) {
+      estado.aviso = "Escribe el motivo para rechazar el documento.";
+      pintar();
+      return;
+    }
+    if (estado.procesando || !e.uid) return;
+    estado.procesando = true;
+    pintar();
+    FB.decidirDocumento(e.uid, datos.tipo, aprobar, motivo)
+      .then(() => { estado.aviso = aprobar ? "Documento aprobado." : "Documento rechazado."; })
+      .catch(() => { estado.aviso = "No se pudo guardar la decisión."; })
+      .finally(() => { estado.procesando = false; cargarExpediente(); });
+    return;
+  }
+  if (accion === "aprobar" || accion === "rechazar") {
+    const item = estado.verificaciones.find((v) => v.id === datos.id);
+    if (!item || item.estado !== "Pendiente" || estado.procesando) return;
+    const aprobar = accion === "aprobar";
+    const motivo = aprobar ? "" : document.getElementById("motivo")?.value || "";
+    if (!aprobar && !motivo) {
+      estado.aviso = "Elige un motivo para rechazar.";
+      pintar();
+      return;
+    }
+    const pregunta = aprobar
+      ? `¿Aprobar la cuenta de ${item.nombre} (${item.rol})? Podrá usar el servicio.`
+      : `¿Rechazar la cuenta de ${item.nombre} (${item.rol}) por "${motivo}"?`;
+    if (!window.confirm(pregunta)) return;
+    estado.procesando = true;
+    pintar();
+    FB.decidir(item.uid, aprobar, motivo)
+      .then(() => cargarVerificaciones())
+      .then(() => {
+        estado.aviso = aprobar ? `${item.nombre} aprobada.` : `${item.nombre} rechazada.`;
+        location.hash = "#/verificaciones";
+      })
+      .catch((error) => { estado.aviso = mensajeError(error); })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "aud-abrir") {
+    estado.auditoria.abierto = estado.auditoria.abierto === datos.id ? "" : datos.id;
+    pintar();
+    return;
+  }
+  if (accion === "uni-sel") {
+    estado.unidad.seleccion = datos.id;
+    estado.unidad.borrador = null;
+    pintar();
+    cargarDetalleUnidad(datos.id);
+    return;
+  }
+  if (accion === "uni-nueva") {
+    estado.unidad.seleccion = "";
+    estado.unidad.borrador = { id: "", estado: "activa" };
+    pintar();
+    return;
+  }
+  if (accion === "uni-editar") {
+    const u = estado.unidades.find((x) => x.id === estado.unidad.seleccion);
+    if (u) estado.unidad.borrador = { ...u };
+    pintar();
+    return;
+  }
+  if (accion === "uni-guardar") {
+    const leer = (id) => (document.getElementById(id)?.value || "").trim();
+    const b = estado.unidad.borrador;
+    const capacidad = Number(leer("uni-cap"));
+    const anio = Number(leer("uni-anio"));
+    if (!leer("uni-num") || !leer("uni-placas") || !Number.isInteger(capacidad) || capacidad < 1 || !Number.isInteger(anio)) {
+      estado.aviso = "Revisa número económico, placas, año y capacidad.";
+      pintar();
+      return;
+    }
+    if (estado.procesando) return;
+    estado.procesando = true;
+    FB.guardarUnidad({ id: b?.id || "", numeroEconomico: leer("uni-num"), placas: leer("uni-placas").toUpperCase(), marca: leer("uni-marca"), modelo: leer("uni-modelo"), anio, capacidad, estado: leer("uni-estado") || "activa" })
+      .then(async (id) => {
+        await cargarUnidades();
+        estado.unidad.borrador = null;
+        estado.unidad.seleccion = id;
+        estado.aviso = "Unidad guardada.";
+        cargarDetalleUnidad(id);
+      })
+      .catch(() => { estado.aviso = "No se pudo guardar la unidad."; })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "uni-doc") {
+    const id = estado.unidad.seleccion;
+    const archivo = document.getElementById("doc-archivo")?.files?.[0];
+    const vence = document.getElementById("doc-vence")?.value;
+    const tipo = document.getElementById("doc-tipo")?.value;
+    if (!id || !archivo || !vence || estado.procesando) return;
+    estado.procesando = true;
+    pintar();
+    FB.guardarDocumentoUnidad(id, tipo, archivo, new Date(`${vence}T12:00`))
+      .then(() => { estado.aviso = "Documento subido."; cargarDetalleUnidad(id); })
+      .catch(() => { estado.aviso = "No se pudo subir el documento (imagen o PDF de menos de 10 MB)."; })
+      .finally(() => { estado.procesando = false; cargarUnidades().then(pintar); });
+    return;
+  }
+  if (accion === "uni-mant") {
+    const id = estado.unidad.seleccion;
+    const leer = (x) => (document.getElementById(x)?.value || "").trim();
+    if (!id || !leer("mant-fecha") || !leer("mant-taller") || !leer("mant-tipo") || estado.procesando) return;
+    const archivos = [...(document.getElementById("mant-evid")?.files || [])];
+    estado.procesando = true;
+    pintar();
+    FB.agregarMantenimiento(id, {
+      fecha: new Date(`${leer("mant-fecha")}T12:00`),
+      taller: leer("mant-taller"),
+      tipo: leer("mant-tipo"),
+      kilometraje: Number(leer("mant-km")) || null,
+      costo: Number(leer("mant-costo")) || null,
+    }, archivos)
+      .then(() => { estado.aviso = "Mantenimiento registrado."; cargarDetalleUnidad(id); })
+      .catch(() => { estado.aviso = "No se pudo registrar el mantenimiento."; })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "caso-sel") {
+    const so = estado.soporte;
+    so.seleccion = datos.id;
+    so.mensajes = [];
+    if (so.dejarChat) so.dejarChat();
+    FB.escucharMensajes(datos.id, (m) => {
+      if (so.seleccion !== datos.id) return;
+      so.mensajes = m;
+      repintarSinPerder();
+    }).then((dejar) => { so.dejarChat = dejar; });
+    pintar();
+    return;
+  }
+  if (accion === "caso-responder") {
+    const so = estado.soporte;
+    const texto = (document.getElementById("respuesta")?.value || "").trim();
+    if (!texto || !so.seleccion || estado.procesando) return;
+    estado.procesando = true;
+    const caso = so.casos.find((c) => c.id === so.seleccion);
+    FB.responderCaso(so.seleccion, texto.slice(0, 1000))
+      .then(() => (caso?.estado === "abierto" ? FB.estadoCaso(so.seleccion, "enAtencion") : null))
+      .catch(() => { estado.aviso = "No se pudo enviar la respuesta."; })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "caso-estado") {
+    FB.estadoCaso(estado.soporte.seleccion, datos.estado)
+      .catch(() => { estado.aviso = "No se pudo cambiar el estado."; });
+    return;
+  }
+  if (accion === "caso-cancelar-salida") {
+    if (estado.procesando || !window.confirm("¿Cancelar la salida? Los pasajeros verán que se canceló.")) return;
+    estado.procesando = true;
+    FB.cancelarSalida(datos.id)
+      .then(() => { estado.aviso = "Salida cancelada."; })
+      .catch(() => { estado.aviso = "No se pudo cancelar la salida."; })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "crear-soporte") {
+    const nombre = (document.getElementById("sop-nombre")?.value || "").trim();
+    const correo = (document.getElementById("sop-correo")?.value || "").trim();
+    if (!nombre || !correo || estado.procesando) return;
+    estado.procesando = true;
+    pintar();
+    FB.crearCuentaSoporte(correo, nombre)
+      .then((r) => { estado.soporte.enlace = r.enlace; estado.aviso = "Cuenta de soporte creada."; })
+      .catch((error) => { estado.aviso = mensajeError(error); })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "mon-sel") {
+    const m = estado.monitoreo;
+    m.seleccion = datos.id;
+    m.detalle = null;
+    pintar();
+    FB.detalleSalida(datos.id)
+      .then((d) => { if (m.seleccion === datos.id) m.detalle = d; })
+      .catch(() => { estado.aviso = "No se pudo cargar el detalle."; })
+      .finally(pintar);
+    return;
+  }
+  if (accion === "mon-recalcular") {
+    if (estado.procesando) return;
+    estado.procesando = true;
+    pintar();
+    FB.recalcularKpisDeHoy()
+      .then(() => cargarMonitoreo())
+      .then(() => { estado.aviso = "KPIs de hoy calculados."; })
+      .catch(() => { estado.aviso = "No se pudieron calcular los KPIs."; })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "guardar-tarifas") {
+    const numero = (id) => Number(document.getElementById(id)?.value);
+    const base = numero("tar-base");
+    const costoKm = numero("tar-km");
+    const porcentaje = numero("tar-op");
+    const t = estado.tarifas;
+    if (![base, costoKm, porcentaje].every(Number.isFinite) || base < 0 || costoKm < 0 || porcentaje < 0 || porcentaje > 100) {
+      t.error = "Revisa los valores: no pueden ser negativos y el porcentaje va de 0 a 100.";
+      pintar();
+      return;
+    }
+    if (estado.procesando) return;
+    estado.procesando = true;
+    t.error = "";
+    pintar();
+    const regla = { base, costoKm, porcentajeOperador: porcentaje / 100 };
+    FB.guardarTarifas(regla)
+      .then(() => { t.regla = regla; estado.aviso = "Fórmula guardada."; })
+      .catch(() => { t.error = "No se pudo guardar la fórmula."; })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "agregar-parada") {
+    leerBorradorRuta();
+    estado.borradorRuta.paradas.push({ nombre: "", lat: "", lng: "" });
+    pintar();
+    return;
+  }
+  if (accion === "quitar-parada") {
+    leerBorradorRuta();
+    if (estado.borradorRuta.paradas.length <= 2) {
+      estado.borradorRuta.error = "Se requieren al menos 2 paradas.";
+      pintar();
+      return;
+    }
+    const [quitada] = estado.borradorRuta.paradas.splice(Number(datos.indice), 1);
+    if (quitada.id) estado.borradorRuta.eliminadas.push(quitada.id);
+    pintar();
+    return;
+  }
+  if (accion === "mover-parada") {
+    leerBorradorRuta();
+    const i = Number(datos.indice);
+    const j = i + Number(datos.dir);
+    const paradas = estado.borradorRuta.paradas;
+    if (j >= 0 && j < paradas.length) [paradas[i], paradas[j]] = [paradas[j], paradas[i]];
+    pintar();
+    return;
+  }
+  if (accion === "guardar-ruta") {
+    leerBorradorRuta();
+    const b = estado.borradorRuta;
+    b.error = errorDeRuta(b);
+    if (b.error || estado.procesando) {
+      pintar();
+      return;
+    }
+    estado.procesando = true;
+    pintar();
+    FB.guardarRuta({
+      id: b.id === "nueva" ? "" : b.id,
+      nombre: b.nombre,
+      descripcion: b.descripcion,
+      activa: b.activa,
+      paradas: b.paradas.map((p) => ({ id: p.id, nombre: p.nombre, lat: Number(p.lat), lng: Number(p.lng) })),
+      eliminadas: b.eliminadas,
+    })
+      .then(async (rutaId) => {
+        estado.borradorRuta = null;
+        estado.filtros.rutas.seleccion = rutaId;
+        await cargarCatalogo();
+        estado.aviso = "Ruta guardada.";
+        location.hash = "#/rutas";
+      })
+      .catch((error) => { b.error = mensajeError(error, "No se pudo guardar la ruta."); })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "tab-salida") {
+    estado.filtros.salidas.tab = datos.tab;
+    pintar();
+    return;
+  }
+  if (accion === "sel-salida") {
+    estado.filtros.salidas.seleccion = datos.id;
+    pintar();
+    return;
+  }
+  if (accion === "publicar-salida") {
+    leerBorradorSalida();
+    const b = estado.borradorSalida;
+    if (errorDeSalida(b) || estado.procesando) {
+      pintar();
+      return;
+    }
+    estado.procesando = true;
+    pintar();
+    const unidadSel = estado.unidades.find((u) => u.id === b.unidadId);
+    FB.guardarSalida({ id: b.id, rutaId: b.rutaId, operadorId: b.operadorId, fecha: new Date(`${b.fecha}T${b.hora}`), total: Number(b.capacidad), unidadId: b.unidadId, unidad: unidadSel ? nombreUnidad(unidadSel) : "" })
+      .then(async () => {
+        estado.filtros.salidas.fecha = b.fecha;
+        estado.borradorSalida = null;
+        await cargarCatalogo();
+        estado.aviso = b.id ? "Salida actualizada." : "Salida publicada.";
+        location.hash = "#/salidas";
+      })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo guardar la salida."); })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "cancelar-salida") {
+    if (estado.procesando || !window.confirm("¿Cancelar esta salida? Los estudiantes ya no podrán reservarla.")) return;
+    estado.procesando = true;
+    pintar();
+    FB.cancelarSalida(datos.id)
+      .then(() => cargarCatalogo())
+      .then(() => { estado.aviso = "Salida cancelada."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo cancelar la salida."); })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "guardar-estado-reporte") {
+    const item = estado.incidencias.find((i) => i.id === datos.id);
+    const nuevo = document.getElementById("inc-estado")?.value;
+    if (!item || !nuevo || estado.procesando) return;
+    estado.procesando = true;
+    pintar();
+    FB.actualizarReporte(item.id, nuevo)
+      .then(() => cargarIncidencias())
+      .then(() => { estado.aviso = "Estado del reporte actualizado."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo actualizar el reporte."); })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "cerrar-reporte") {
+    const item = estado.incidencias.find((i) => i.id === datos.id);
+    if (!item || estado.procesando) return;
+    estado.procesando = true;
+    pintar();
+    FB.actualizarReporte(item.id, "Cerrado")
+      .then(() => cargarIncidencias())
+      .then(() => { estado.aviso = `${item.id} cerrado.`; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo cerrar el reporte."); })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "tab-usuario") {
+    estado.filtros.usuarios.tab = datos.tab;
+    pintar();
+    return;
+  }
+  if (accion === "guardar-perfil") {
+    const nombre = document.getElementById("per-nombre").value.trim();
+    const tel = document.getElementById("per-tel").value.trim();
+    if (nombre.length < 3 || tel.replace(/\D/g, "").length < 10) {
+      estado.aviso = "Revisa el nombre y que el teléfono tenga 10 dígitos.";
+      pintar();
+      return;
+    }
+    FB.guardarPerfil(nombre, tel)
+      .then(() => {
+        const palabras = nombre.split(/\s+/).filter(Boolean);
+        estado.perfil.nombre = nombre;
+        estado.perfil.corto = palabras.slice(0, 2).join(" ");
+        estado.perfil.iniciales = palabras.slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+        estado.perfil.telefono = tel;
+        estado.aviso = "Datos guardados.";
+      })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudieron guardar tus datos."); })
+      .finally(pintar);
+    return;
+  }
+  if (accion === "cambiar-clave") {
+    const actual = document.getElementById("per-actual").value;
+    const nueva = document.getElementById("per-nueva").value;
+    const confirma = document.getElementById("per-confirma").value;
+    if (!actual || nueva.length < 8 || nueva !== confirma) {
+      estado.aviso = "Escribe tu contraseña actual; la nueva debe tener 8 caracteres y coincidir.";
+      pintar();
+      return;
+    }
+    FB.cambiarClave(actual, nueva)
+      .then(() => { estado.aviso = "Contraseña actualizada."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo cambiar la contraseña."); })
+      .finally(pintar);
+  }
+}
