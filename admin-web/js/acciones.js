@@ -12,7 +12,115 @@ import { cargarExpediente, cargarVerificaciones } from "./paginas/verificaciones
 import { pintar, repintarSinPerder } from "./render.js";
 import { parseRuta } from "./util.js";
 
+/**
+ * Pide confirmación con un modal del panel (no con el cuadro del navegador).
+ * Devuelve true solo cuando la acción se vuelve a lanzar ya confirmada.
+ */
+function confirmado(accion, datos, opciones) {
+  if (datos.confirmado) return true;
+  estado.confirmar = { accion, datos: { ...datos }, ...opciones };
+  pintar();
+  return false;
+}
+
 export function manejar(accion, datos) {
+  if (accion === "busqueda-limpiar") {
+    estado.busqueda = { texto: "", abierta: false };
+    estado.foco = "busca-global";
+    pintar();
+    return;
+  }
+  if (accion === "clave-ver") {
+    const campo = document.getElementById("login-clave");
+    if (campo) campo.type = campo.type === "password" ? "text" : "password";
+    return;
+  }
+  if (accion === "confirmar-no") {
+    estado.confirmar = null;
+    pintar();
+    return;
+  }
+  if (accion === "confirmar-si") {
+    const c = estado.confirmar;
+    estado.confirmar = null;
+    if (c) manejar(c.accion, { ...c.datos, confirmado: true });
+    return;
+  }
+  if (accion === "usr-editar") {
+    estado.usuarioForm = { id: datos.id };
+    if (location.hash === `#/usuarios/${encodeURIComponent(datos.id)}`) pintar();
+    else location.hash = `#/usuarios/${encodeURIComponent(datos.id)}`;
+    return;
+  }
+  if (accion === "usr-editar-cerrar") {
+    estado.usuarioForm = null;
+    pintar();
+    return;
+  }
+  if (accion === "usr-guardar") {
+    const u = estado.usuarios.find((x) => x.id === estado.usuarioForm?.id);
+    const leer = (id) => (document.getElementById(id)?.value || "").trim();
+    if (!u || estado.procesando) return;
+    if (!leer("usr-nombre")) {
+      estado.aviso = "Escribe el nombre.";
+      pintar();
+      return;
+    }
+    const campos = { nombreCompleto: leer("usr-nombre"), telefono: leer("usr-tel") };
+    if (u.rol === "Estudiante") Object.assign(campos, { matricula: leer("usr-matricula"), carrera: leer("usr-carrera") });
+    estado.procesando = true;
+    pintar();
+    FB.actualizarUsuario(u.id, campos)
+      .then(() => cargarUsuarios())
+      .then(() => { estado.aviso = "Datos guardados."; estado.usuarioForm = null; })
+      .catch((error) => { estado.aviso = mensajeError(error); })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "usr-suspender") {
+    estado.suspender = { id: datos.id };
+    pintar();
+    return;
+  }
+  if (accion === "usr-suspender-cerrar") {
+    estado.suspender = null;
+    pintar();
+    return;
+  }
+  if (accion === "usr-suspender-confirmar" || accion === "usr-restablecer") {
+    const suspender = accion === "usr-suspender-confirmar";
+    const id = suspender ? estado.suspender?.id : datos.id;
+    const u = estado.usuarios.find((x) => x.id === id);
+    if (!u || estado.procesando) return;
+    const motivo = suspender ? (document.getElementById("susp-motivo")?.value || "").trim() : "";
+    if (suspender && !motivo) {
+      estado.aviso = "Escribe el motivo de la suspensión.";
+      pintar();
+      return;
+    }
+    if (!suspender && !confirmado("usr-restablecer", datos, { titulo: "Restablecer acceso", mensaje: `${u.nombre} podrá volver a iniciar sesión.`, etiqueta: "Restablecer" })) return;
+    estado.procesando = true;
+    pintar();
+    FB.cambiarAcceso(u.id, suspender, motivo)
+      .then(() => cargarUsuarios())
+      .then(() => { estado.aviso = suspender ? `${u.nombre}: acceso suspendido.` : `${u.nombre}: acceso restablecido.`; estado.suspender = null; })
+      .catch((error) => { estado.aviso = mensajeError(error); })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "pantalla-completa") {
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else document.documentElement.requestFullscreen?.().catch(() => { estado.aviso = "El navegador no permitió la pantalla completa."; pintar(); });
+    return;
+  }
+  if (accion === "barra-min") {
+    estado.barraMin = !estado.barraMin;
+    try { localStorage.setItem("panel.barraMin", estado.barraMin ? "1" : "0"); } catch { /* sin almacenamiento: solo dura la sesión */ }
+    pintar();
+    // El mapa de monitoreo cambia de ancho: se le avisa para que se redibuje.
+    window.setTimeout(() => estado.monitoreo.mapa?.invalidateSize(), 250);
+    return;
+  }
   if (accion === "nuevo-menu") {
     estado.menuNuevo = !estado.menuNuevo;
     pintar();
@@ -94,6 +202,11 @@ export function manejar(accion, datos) {
     pintar();
     return;
   }
+  if (accion === "tab-uni-estado") {
+    estado.filtros.unidades.estado = datos.valor;
+    pintar();
+    return;
+  }
   if (accion === "tab-inc-estado") {
     estado.filtros.incidencias.estado = datos.valor;
     pintar();
@@ -150,7 +263,7 @@ export function manejar(accion, datos) {
       pintar();
       return;
     }
-    if (aprobar && !window.confirm(`¿Aprobar la cuenta de ${item.nombre} (${item.rol})? Podrá usar el servicio.`)) return;
+    if (aprobar && !confirmado("aprobar", datos, { titulo: "Aprobar cuenta", mensaje: `${item.nombre} (${item.rol}) podrá usar el servicio.`, etiqueta: "Aprobar" })) return;
     estado.procesando = true;
     pintar();
     FB.decidir(item.uid, aprobar, motivo)
@@ -290,7 +403,8 @@ export function manejar(accion, datos) {
     return;
   }
   if (accion === "caso-cancelar-salida") {
-    if (estado.procesando || !window.confirm("¿Cancelar la salida? Los pasajeros verán que se canceló.")) return;
+    if (estado.procesando) return;
+    if (!confirmado("caso-cancelar-salida", datos, { titulo: "Cancelar la salida", mensaje: "Los pasajeros verán que se canceló.", etiqueta: "Cancelar salida", peligro: true })) return;
     estado.procesando = true;
     FB.cancelarSalida(datos.id)
       .then(() => { estado.aviso = "Salida cancelada."; })
@@ -374,7 +488,7 @@ export function manejar(accion, datos) {
       return;
     }
     const aQuitar = estado.borradorRuta.paradas[Number(datos.indice)];
-    if (!window.confirm(`¿Quitar la parada "${aQuitar?.nombre || Number(datos.indice) + 1}"? Se desactiva para no romper reservas existentes.`)) return;
+    if (!confirmado("quitar-parada", datos, { titulo: "Quitar parada", mensaje: `Se quitará la parada ${Number(datos.indice) + 1}${aQuitar?.nombre ? ` («${aQuitar.nombre}»)` : ""}. Se desactiva para no romper reservas existentes.`, etiqueta: "Quitar parada", peligro: true })) return;
     const [quitada] = estado.borradorRuta.paradas.splice(Number(datos.indice), 1);
     if (quitada.id) estado.borradorRuta.eliminadas.push(quitada.id);
     pintar();
@@ -438,7 +552,7 @@ export function manejar(accion, datos) {
     estado.procesando = true;
     pintar();
     const unidadSel = estado.unidades.find((u) => u.id === b.unidadId);
-    FB.guardarSalida({ id: b.id, rutaId: b.rutaId, operadorId: b.operadorId, fecha: new Date(`${b.fecha}T${b.hora}`), total: Number(b.capacidad), unidadId: b.unidadId, unidad: unidadSel ? nombreUnidad(unidadSel) : "" })
+    FB.guardarSalida({ id: b.id, rutaId: b.rutaId, operadorId: b.operadorId, operadorNombre: estado.operadores.find((o) => o.uid === b.operadorId)?.nombre || "", fecha: new Date(`${b.fecha}T${b.hora}`), total: Number(b.capacidad), unidadId: b.unidadId, unidad: unidadSel ? nombreUnidad(unidadSel) : "" })
       .then(async () => {
         estado.filtros.salidas.fecha = b.fecha;
         estado.borradorSalida = null;
@@ -451,7 +565,8 @@ export function manejar(accion, datos) {
     return;
   }
   if (accion === "cancelar-salida") {
-    if (estado.procesando || !window.confirm("¿Cancelar esta salida? Los estudiantes ya no podrán reservarla.")) return;
+    if (estado.procesando) return;
+    if (!confirmado("cancelar-salida", datos, { titulo: "Cancelar la salida", mensaje: "Los estudiantes ya no podrán reservarla.", etiqueta: "Cancelar salida", peligro: true })) return;
     estado.procesando = true;
     pintar();
     FB.cancelarSalida(datos.id)

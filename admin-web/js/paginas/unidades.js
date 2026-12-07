@@ -79,12 +79,34 @@ function formularioUnidad() {
     </form>`, "uni-cancelar");
 }
 
+/** Situación de los documentos de una unidad: vencidos, por vencer o al día. */
+function categoriaDocs(u) {
+  if (u.vencimientos?.vencidos?.length) return "vencidos";
+  if (u.vencimientos?.porVencer?.length) return "porVencer";
+  return "aldia";
+}
+
 export function paginaUnidades() {
-  const pag = paginar("unidades", estado.unidades);
+  const f = estado.filtros.unidades;
+  const q = f.texto.trim().toLowerCase();
+  const lista = estado.unidades.filter((u) => {
+    const texto = !q || `${u.numeroEconomico} ${u.placas} ${u.marca} ${u.modelo} ${u.anio}`.toLowerCase().includes(q);
+    const est = f.estado === "todas" || u.estado === f.estado;
+    const docs = f.docs === "todos" || categoriaDocs(u) === f.docs;
+    return texto && est && docs;
+  });
+  const cuenta = (e) => (e === "todas" ? estado.unidades.length : estado.unidades.filter((u) => u.estado === e).length);
+  const chips = [["todas", "Todas"], ...Object.entries(ESTADOS_UNIDAD)].map(([valor, texto]) => `<button class="chip ${f.estado === valor ? "activa" : ""}" data-accion="tab-uni-estado" data-valor="${valor}">${texto} · ${cuenta(valor)}</button>`).join("");
+  const pag = paginar("unidades", lista);
   const cuerpo = `
+    <div class="pastillas">${chips}</div>
+    <div class="herramientas">
+      <label class="buscar">Buscar <input id="busca-unidad" data-filtro="unidades" placeholder="Número económico, placas, marca o modelo" value="${esc(f.texto)}"></label>
+      <select class="campo" data-filtro="uni-docs" aria-label="Filtrar por documentos">${[["todos", "Todos los documentos"], ["aldia", "Documentos al día"], ["porVencer", "Vencen pronto"], ["vencidos", "Con vencidos"]].map(([v, t]) => `<option value="${v}" ${f.docs === v ? "selected" : ""}>${t}</option>`).join("")}</select>
+    </div>
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Unidad</th><th>Vehículo</th><th>Capacidad</th><th>Estado</th><th>Documentos</th></tr></thead>
-      <tbody>${pag.filas.map((u) => `<tr class="fila" data-accion="ir" data-href="#/unidades/${esc(u.id)}"><td>${celdaIcono("bus", nombreUnidad(u))}</td><td>${esc(`${u.marca || ""} ${u.modelo || ""}`.trim() || "—")}</td><td>${esc(u.capacidad)}</td><td>${punto(ESTADOS_UNIDAD[u.estado] || u.estado)}</td><td>${estadoDocs(u)}</td></tr>`).join("") || `<tr><td colspan="5">No hay unidades. Crea la primera con «Nuevo».</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((u) => `<tr class="fila" data-accion="ir" data-href="#/unidades/${esc(u.id)}"><td>${celdaIcono("bus", nombreUnidad(u))}</td><td>${esc(`${u.marca || ""} ${u.modelo || ""}`.trim() || "—")}</td><td>${esc(u.capacidad)}</td><td>${punto(ESTADOS_UNIDAD[u.estado] || u.estado)}</td><td>${estadoDocs(u)}</td></tr>`).join("") || `<tr><td colspan="5">${estado.unidades.length ? "No hay unidades con esos filtros." : "No hay unidades. Crea la primera con «Nuevo»."}</td></tr>`}</tbody>
     </table></div>
     ${pag.pie}
     ${formularioUnidad()}`;

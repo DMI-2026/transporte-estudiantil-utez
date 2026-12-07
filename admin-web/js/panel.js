@@ -70,6 +70,7 @@ document.getElementById("app").addEventListener("input", (evento) => {
   if (filtro === "salidas") estado.filtros.salidas.texto = valor;
   if (filtro === "incidencias") estado.filtros.incidencias.texto = valor;
   if (filtro === "usuarios") estado.filtros.usuarios.texto = valor;
+  if (filtro === "unidades") estado.filtros.unidades.texto = valor;
   if (filtro === "aud-texto") estado.auditoria.texto = valor;
   pintar();
 });
@@ -100,6 +101,7 @@ document.getElementById("app").addEventListener("change", (evento) => {
   if (filtro === "inc-estado") estado.filtros.incidencias.estado = valor;
   if (filtro === "inc-tipo") estado.filtros.incidencias.tipo = valor;
   if (filtro === "usr-rol") estado.filtros.usuarios.rol = valor;
+  if (filtro === "uni-docs") estado.filtros.unidades.docs = valor;
   if (filtro === "usr-ver") estado.filtros.usuarios.verificacion = valor;
   if (filtro === "sop-filtro") estado.soporte.filtro = valor;
   if (filtro === "aud-accion") estado.auditoria.accion = valor;
@@ -126,6 +128,7 @@ document.getElementById("app").addEventListener("submit", (evento) => {
   if (evento.target.id === "form-tarifas") manejar("guardar-tarifas", {});
   if (evento.target.id === "form-respuesta") manejar("caso-responder", {});
   if (evento.target.id === "form-soporte") manejar("crear-soporte", {});
+  if (evento.target.id === "form-usuario") manejar("usr-guardar", {});
   if (evento.target.id === "form-unidad") manejar("uni-guardar", {});
   if (evento.target.id === "form-doc-unidad") manejar("uni-doc", {});
   if (evento.target.id === "form-mant") manejar("uni-mant", {});
@@ -164,9 +167,36 @@ document.getElementById("app").addEventListener("focusin", (evento) => {
   }
 });
 
+/**
+ * Secciones que piden sus datos al abrirse (monitoreo, soporte, auditoría, tarifas).
+ * Se llama al cambiar de ruta y también al iniciar sesión, para que recargar la
+ * página estando ya en una de ellas no la deje vacía.
+ */
+function cargarSeccionBajoDemanda() {
+  if (!estado.sesion) return;
+  const { path } = parseRuta();
+  if (path === "/monitoreo") cargarMonitoreo().then(pintar);
+  if (path === "/soporte") cargarSoporte();
+  if (path === "/auditoria") {
+    estado.auditoria.cargando = true;
+    pintar();
+    cargarAuditoria().then(pintar);
+  }
+  if (path === "/tarifas") {
+    estado.tarifas.cargando = true;
+    pintar();
+    cargarTarifas().then(pintar);
+  }
+}
+
+document.addEventListener("fullscreenchange", () => pintar());
+
 window.addEventListener("hashchange", () => {
   estado.busqueda = { texto: "", abierta: false };
   estado.menuNuevo = false;
+  estado.confirmar = null;
+  estado.suspender = null;
+  if (!parseRuta().path.startsWith("/usuarios/")) estado.usuarioForm = null;
   estado.rechazo.abierto = false;
   estado.unidad.modal = null;
   estado.monitoreo.modalPasajeros = false;
@@ -192,19 +222,8 @@ window.addEventListener("hashchange", () => {
     pintar();
     cargarUsuarios().then(repintarSinPerder);
   }
-  if (estado.sesion && path === "/monitoreo") cargarMonitoreo().then(pintar);
-  if (estado.sesion && path === "/soporte") cargarSoporte();
-  if (estado.sesion && path === "/auditoria") {
-    estado.auditoria.cargando = true;
-    pintar();
-    cargarAuditoria().then(pintar);
-  }
   if (estado.sesion && (path.startsWith("/unidades") || path.startsWith("/salidas"))) cargarUnidades().then(repintarSinPerder);
-  if (estado.sesion && path === "/tarifas") {
-    estado.tarifas.cargando = true;
-    pintar();
-    cargarTarifas().then(pintar);
-  }
+  cargarSeccionBajoDemanda();
   cargarCredencial();
   cargarExpediente();
 });
@@ -220,8 +239,16 @@ FB.disponible().then((hay) => {
     return;
   }
   FB.alCambiarSesion(async (perfil, mensaje) => {
+    const habiaSesion = estado.sesion;
     estado.cargandoSesion = false;
     estado.sesion = Boolean(perfil);
+    // Al cerrar sesión se vuelve al inicio y se descarta lo que había en memoria
+    // (filtros, páginas, datos): quien entre después empieza en el dashboard.
+    if (!perfil && habiaSesion) {
+      location.hash = "#/";
+      location.reload();
+      return;
+    }
     estado.errorLogin = mensaje;
     if (perfil) {
       estado.perfil = { ...estado.perfil, ...perfil };
@@ -247,6 +274,7 @@ FB.disponible().then((hay) => {
       estado.credencial = { uid: "", estado: "", urls: [] };
     }
     pintar();
+    cargarSeccionBajoDemanda();
     cargarCredencial();
     cargarExpediente();
   });

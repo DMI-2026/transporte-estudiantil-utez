@@ -5,6 +5,32 @@ import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { celdaPersona, encabezado, esc, ficha, icono, modal, punto } from "../util.js";
 
+function modalEditar(usuario) {
+  const f = estado.usuarioForm;
+  if (!f || f.id !== usuario.id) return "";
+  const estudiante = usuario.rol === "Estudiante";
+  return modal("Editar datos", `
+    <form id="form-usuario">
+      <div class="fila-form">
+        <div class="grupo-campo" style="grid-column:1/-1"><label for="usr-nombre">Nombre completo</label><input id="usr-nombre" value="${esc(usuario.nombre)}" required></div>
+        <div class="grupo-campo"><label for="usr-tel">Teléfono</label><input id="usr-tel" inputmode="tel" value="${esc(usuario.telefono === "—" ? "" : usuario.telefono)}"></div>
+        ${estudiante ? `<div class="grupo-campo"><label for="usr-matricula">Matrícula</label><input id="usr-matricula" value="${esc(usuario.matricula)}"></div>
+        <div class="grupo-campo" style="grid-column:1/-1"><label for="usr-carrera">Carrera</label><input id="usr-carrera" value="${esc(usuario.carrera === "—" ? "" : usuario.carrera)}"></div>` : ""}
+      </div>
+      <p class="nota">El correo y el rol no se cambian desde aquí. Para restringir el acceso usa «Suspender acceso».</p>
+      <div class="modal-pie"><button type="button" class="boton-linea" data-accion="usr-editar-cerrar">Cancelar</button><button class="boton" type="submit" ${estado.procesando ? "disabled" : ""}>Guardar cambios</button></div>
+    </form>`, "usr-editar-cerrar");
+}
+
+function modalSuspender(usuario) {
+  const su = estado.suspender;
+  if (!su || su.id !== usuario.id) return "";
+  return modal("Suspender acceso", `
+    <p><strong>${esc(usuario.nombre)}</strong> no podrá iniciar sesión ni usar la app mientras esté suspendida. Sus sesiones abiertas se cerrarán en poco tiempo.</p>
+    <div class="grupo-campo" style="margin-top:12px"><label for="susp-motivo">Motivo (obligatorio)</label><textarea id="susp-motivo" maxlength="300" placeholder="Por qué se suspende la cuenta" required></textarea></div>
+    <div class="modal-pie"><button type="button" class="boton-linea" data-accion="usr-suspender-cerrar">Cancelar</button><button type="button" class="boton-rojo" data-accion="usr-suspender-confirmar" ${estado.procesando ? "disabled" : ""}>Suspender acceso</button></div>`, "usr-suspender-cerrar");
+}
+
 function modalSoporte() {
   const so = estado.soporte;
   if (!so.creando) return "";
@@ -35,7 +61,7 @@ export function paginaUsuarios() {
       || (f.tab === "Administradora" && usuario.rol === "Administradora")
       || (f.tab === "Soporte" && usuario.rol === "Soporte");
     const rol = f.rol === "todos" || usuario.rol === f.rol;
-    const ver = f.verificacion === "todas" || usuario.verificacion === f.verificacion;
+    const ver = f.verificacion === "todas" || (f.verificacion === "Suspendido" ? usuario.suspendido : usuario.verificacion === f.verificacion);
     const texto = `${usuario.nombre} ${usuario.correo} ${usuario.identificador}`.toLowerCase().includes(f.texto.toLowerCase());
     return tab && rol && ver && texto;
   });
@@ -57,11 +83,11 @@ export function paginaUsuarios() {
     <div class="herramientas">
       <label class="buscar">Buscar <input id="busca-usuario" data-filtro="usuarios" placeholder="Nombre, correo o identificador" value="${esc(f.texto)}"></label>
       <select class="campo" data-filtro="usr-rol"><option value="todos">Todos los roles</option><option ${f.rol === "Estudiante" ? "selected" : ""}>Estudiante</option><option ${f.rol === "Operador" ? "selected" : ""}>Operador</option><option ${f.rol === "Administradora" ? "selected" : ""}>Administradora</option></select>
-      <select class="campo" data-filtro="usr-ver"><option value="todas">Toda verificación</option><option ${f.verificacion === "Aprobada" ? "selected" : ""}>Aprobada</option><option ${f.verificacion === "Pendiente" ? "selected" : ""}>Pendiente</option><option ${f.verificacion === "Rechazada" ? "selected" : ""}>Rechazada</option></select>
+      <select class="campo" data-filtro="usr-ver"><option value="todas">Todos los estados</option><option ${f.verificacion === "Aprobada" ? "selected" : ""}>Aprobada</option><option ${f.verificacion === "Pendiente" ? "selected" : ""}>Pendiente</option><option ${f.verificacion === "Rechazada" ? "selected" : ""}>Rechazada</option><option ${f.verificacion === "Suspendido" ? "selected" : ""}>Suspendido</option></select>
     </div>
     <div class="tarjeta tabla-caja"><table>
-      <thead><tr><th>Nombre</th><th>Identificador</th><th>Correo</th><th>Rol</th><th>Acceso</th><th>Verificación</th></tr></thead>
-      <tbody>${pag.filas.map((usuario) => `<tr class="fila" data-accion="ir" data-href="#/usuarios/${encodeURIComponent(usuario.id)}"><td>${celdaPersona(usuario.nombre)}</td><td>${esc(usuario.identificador)}</td><td>${esc(usuario.correo)}</td><td>${esc(usuario.rol)}</td><td>${punto(usuario.acceso)}</td><td>${punto(usuario.verificacion)}</td></tr>`).join("") || `<tr><td colspan="6">Ningún usuario coincide.</td></tr>`}</tbody>
+      <thead><tr><th>Nombre</th><th>Identificador</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <tbody>${pag.filas.map((usuario) => `<tr class="fila" data-accion="ir" data-href="#/usuarios/${encodeURIComponent(usuario.id)}"><td>${celdaPersona(usuario.nombre)}</td><td>${esc(usuario.identificador)}</td><td>${esc(usuario.correo)}</td><td>${esc(usuario.rol)}</td><td>${punto(usuario.suspendido ? "Suspendido" : usuario.verificacion)}</td><td><a class="boton-icono" href="#/usuarios/${encodeURIComponent(usuario.id)}" data-accion="usr-editar" data-id="${esc(usuario.id)}" title="Editar datos" aria-label="Editar los datos de ${esc(usuario.nombre)}">${icono("editar")}</a></td></tr>`).join("") || `<tr><td colspan="6">Ningún usuario coincide.</td></tr>`}</tbody>
     </table></div>
     ${pag.pie}
     ${modalSoporte()}`;
@@ -77,6 +103,9 @@ export function paginaDetalleUsuario(id) {
       ${ficha(pares)}
     </section>`;
   const esEstudiante = usuario.rol === "Estudiante";
+  // Solo estudiantes y operadores pasan por verificación; mientras no se aprueba, el acceso es limitado.
+  const puedeSuspender = !["Administradora", "Administrador"].includes(usuario.rol) && usuario.id !== estado.perfil.uid;
+  const sinVerificar = ["Estudiante", "Operador"].includes(usuario.rol) && usuario.verificacion !== "Aprobada";
   const cuerpo = `
     <a class="volver" href="#/usuarios">‹ Usuarios</a>
     <section class="tarjeta perfil-cabecera">
@@ -84,15 +113,22 @@ export function paginaDetalleUsuario(id) {
       <div class="perfil-datos">
         <h2>${esc(usuario.nombre)}</h2>
         <p>${esc(usuario.correo)}</p>
-        <div class="perfil-etiquetas"><span class="chip">${esc(usuario.rol)}</span>${punto(usuario.verificacion)}${punto(usuario.acceso)}</div>
+        <div class="perfil-etiquetas"><span class="chip">${esc(usuario.rol)}</span>${punto(usuario.verificacion)}${usuario.suspendido ? punto("Suspendido") : ""}</div>
+      </div>
+      <div class="perfil-acciones">
+        <button class="boton-borde" data-accion="usr-editar" data-id="${esc(usuario.id)}">${icono("editar")} Editar datos</button>
+        ${puedeSuspender ? (usuario.suspendido ? `<button class="boton" data-accion="usr-restablecer" data-id="${esc(usuario.id)}">${icono("escudo")} Restablecer acceso</button>` : `<button class="boton-borde-rojo" data-accion="usr-suspender" data-id="${esc(usuario.id)}">${icono("cerrar")} Suspender acceso</button>`) : ""}
+      ${sinVerificar ? `<a class="${usuario.verificacion === "Pendiente" ? "boton" : "boton-borde"} perfil-accion" href="#/verificaciones/${encodeURIComponent(usuario.id)}">${icono("escudo")} ${usuario.verificacion === "Pendiente" ? "Revisar solicitud de verificación" : "Ver solicitud de verificación"}</a>` : ""}
       </div>
     </section>
     <div class="dos-iguales">
       ${seccion("user", "Datos personales", [["Identificador", esc(usuario.identificador)], [esEstudiante ? "Carrera" : "Puesto", esc(usuario.carrera)], ["Rol", esc(usuario.rol)], ["Teléfono", esc(usuario.telefono)]])}
-      ${seccion("escudo", "Cuenta", [["Estado de verificación", esc(usuario.verificacion)], ["Acceso", esc(usuario.acceso)], ["Registro", esc(usuario.registro)], ["Aprobación", esc(usuario.aprobacion)]])}
+      ${seccion("escudo", "Cuenta", [["Estado de verificación", esc(usuario.verificacion)], ["Acceso", esc(usuario.acceso)], ...(usuario.suspendido ? [["Motivo de la suspensión", esc(usuario.motivoSuspension)], ["Suspendida el", esc(usuario.suspendidoEn)]] : []), ["Registro", esc(usuario.registro)], ["Aprobación", esc(usuario.aprobacion)]])}
       ${seccion("correo", "Contacto", [["Correo institucional", esc(usuario.correo)], ["Teléfono", esc(usuario.telefono)]])}
       ${seccion("alerta", "Emergencia y documentos", [["Contacto de emergencia", esc(usuario.emergencia)], ["Documentación", esc(usuario.documento)]])}
-    </div>`;
+    </div>
+    ${modalEditar(usuario)}
+    ${modalSuspender(usuario)}`;
   return shell(usuario.nombre, "/usuarios", cuerpo);
 }
 

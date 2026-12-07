@@ -1,6 +1,6 @@
 import { estado } from "./estado.js";
 import { nombreUnidad } from "./paginas/unidades.js";
-import { esc } from "./util.js";
+import { esc, icono } from "./util.js";
 
 const MAX_POR_GRUPO = 5;
 
@@ -13,16 +13,16 @@ export function seccionesVisibles() {
   if (estado.perfil.esSoporte) return [["/soporte", "Soporte"]];
   return [
     ["/", "Dashboard"],
-    ["/verificaciones", "Verificaciones"],
-    ["/rutas", "Rutas y paradas"],
+    ["/monitoreo", "Monitoreo"],
     ["/salidas", "Salidas"],
+    ["/rutas", "Rutas y paradas"],
     ["/incidencias", "Incidencias"],
+    ["/soporte", "Soporte"],
+    ["/verificaciones", "Verificaciones"],
     ["/usuarios", "Usuarios"],
     ["/unidades", "Unidades"],
-    ["/auditoria", "Auditoría"],
-    ["/monitoreo", "Monitoreo"],
     ["/tarifas", "Tarifas"],
-    ["/soporte", "Soporte"],
+    ["/auditoria", "Auditoría"],
     ["/perfil", "Mi perfil"],
   ];
 }
@@ -82,6 +82,7 @@ export function htmlBusqueda() {
         ${g.items.map((i) => `<a class="resultado" role="option" href="${esc(i.href)}"><span>${esc(i.texto)}</span>${i.detalle ? `<small>${esc(i.detalle)}</small>` : ""}</a>`).join("")}`).join("") || `<p class="nota sin-resultados">Sin resultados para «${esc(b.texto)}».</p>`}</div>`;
   return `<div class="busqueda-global">
     <input id="busca-global" type="search" data-filtro="busca-global" placeholder="Buscar estudiantes, rutas, operadores…" value="${esc(b.texto)}" autocomplete="off" aria-label="Búsqueda global">
+    ${b.texto ? `<button type="button" class="busqueda-limpiar" data-accion="busqueda-limpiar" aria-label="Borrar la búsqueda" title="Borrar">${icono("cerrar")}</button>` : ""}
     ${panel}
   </div>`;
 }

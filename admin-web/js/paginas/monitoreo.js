@@ -7,6 +7,19 @@ import { shell } from "../layout.js";
 import { pintar } from "../render.js";
 import { celdaPersona, dinero, encabezado, esc, ficha, hora, icono, kpi, modal, parseRuta, porcentaje, punto } from "../util.js";
 
+/**
+ * Orden de la lista: primero lo que está pasando (en curso, con problema o sin señal),
+ * luego lo que aún no sale (la más próxima primero) y al final lo ya terminado, de la
+ * más reciente a la más antigua.
+ */
+export function compararSalidas(a, b) {
+  const grupo = (s) => (s.mapa === "finalizada" ? 2 : s.mapa === "programada" ? 1 : 0);
+  const hora = (s) => s.fecha?.getTime() ?? 0;
+  const g = grupo(a) - grupo(b);
+  if (g !== 0) return g;
+  return grupo(a) === 1 ? hora(a) - hora(b) : hora(b) - hora(a);
+}
+
 export function salidasMonitoreo() {
   const m = estado.monitoreo;
   const ahora = Date.now();
@@ -16,7 +29,7 @@ export function salidasMonitoreo() {
     .filter((s) => m.ruta === "todas" || s.rutaId === m.ruta)
     .filter((s) => m.operador === "todos" || s.operadorId === m.operador)
     .map((s) => ({ ...s, mapa: estadoEnMapa(s, ahora), ruta: nombreRuta[s.rutaId] || "Ruta", operador: nombreOperador[s.operadorId] || "—" }))
-    .sort((a, b) => (a.fecha?.getTime() ?? 0) - (b.fecha?.getTime() ?? 0));
+    .sort(compararSalidas);
 }
 
 export function paginaMonitoreo() {
@@ -61,16 +74,18 @@ export function paginaMonitoreo() {
   const pag = paginar("monitoreo", lista);
   const cuerpo = `
     ${encabezado("Monitoreo de viajes", "Salidas de hoy en vivo y KPIs de operación.")}
-    <div class="herramientas">
+    <div class="cabecera-monitoreo">
+    <div class="herramientas filtros-monitoreo">
       <select class="campo" data-filtro="mon-ruta"><option value="todas">Todas las rutas</option>${estado.rutas.map((r) => `<option value="${esc(r.id)}" ${m.ruta === r.id ? "selected" : ""}>${esc(r.nombre)}</option>`).join("")}</select>
       <select class="campo" data-filtro="mon-operador"><option value="todos">Todos los operadores</option>${estado.operadores.map((o) => `<option value="${esc(o.uid)}" ${m.operador === o.uid ? "selected" : ""}>${esc(o.nombre)}</option>`).join("")}</select>
     </div>
     <section class="kpis compactos">
       ${["enCurso", "programada", "problema", "sinSenal"].map((e) => kpi(null, "bus", ESTADOS_MAPA[e].texto, cuenta(e), "", ESTADOS_MAPA[e].color)).join("")}
     </section>
-    <div class="dos">
+    </div>
+    <div class="dos dos-monitoreo">
       <section class="tarjeta"><div id="lugar-mapa" style="height:420px"></div></section>
-      <aside class="lateral"><section class="tarjeta">${detalle}</section></aside>
+      <aside class="lateral"><section class="tarjeta detalle-mon">${detalle}</section></aside>
     </div>
     <div class="tarjeta tabla-caja" style="margin-top:16px"><table>
       <thead><tr><th>Hora / ruta</th><th>Operador</th><th>Ocupación</th><th>Estado</th></tr></thead>

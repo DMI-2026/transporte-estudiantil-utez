@@ -710,3 +710,96 @@ table.cambios td { padding: 6px 10px; font-size: 14px; border-bottom: 1px solid 
 .estado { white-space: nowrap; }
 .tabla-modal { background: transparent; margin-top: 6px; } .tabla-modal th { background: transparent; } .modal:has(.tabla-modal) { width: min(620px, 100%); }
 #lugar-mapa { position: relative; z-index: 0; isolation: isolate; }
+
+/* ===== Barra lateral minimizable ===== */
+.app { transition: grid-template-columns 0.2s ease; }
+.barra { position: sticky; }
+.barra .marca .logo-mini { display: none; }
+.nav a { white-space: nowrap; }
+.app.barra-min { grid-template-columns: 68px 1fr; }
+.app.barra-min .barra { padding-left: 8px; padding-right: 8px; }
+.app.barra-min .barra .marca .logo-completo, .app.barra-min .etq, .app.barra-min .quien { display: none; }
+.app.barra-min .barra .marca .logo-mini { display: block; width: 34px; height: 34px; margin: 0 auto; }
+.app.barra-min .barra .marca { padding-bottom: 18px; }
+.app.barra-min .nav a { justify-content: center; padding: 10px 0; }
+.app.barra-min .nav a svg { width: 20px; height: 20px; }
+
+/* Monitoreo: el detalle de la salida usa dos columnas y el mapa cede un poco de ancho. */
+.dos-monitoreo { grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr); }
+.detalle-mon .ficha, .lateral .detalle-mon .ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+@media (max-width: 1100px) { .dos-monitoreo { grid-template-columns: 1fr; } }
+
+/* Controles de la barra (minimizar, pantalla completa, cerrar sesión) */
+.barra-acciones { display: flex; gap: 6px; margin-bottom: 12px; }
+.barra-btn { flex: 1; height: 34px; border: 0; border-radius: 10px; background: var(--gris-campo); color: var(--suave); display: grid; place-items: center; }
+.barra-btn:hover { background: var(--menta-fuerte); color: var(--verde-oscuro); }
+.barra-btn.peligro:hover { background: var(--rojo-suave); color: var(--rojo); }
+.barra-btn svg { width: 18px; height: 18px; }
+.app.barra-min .barra-acciones { flex-direction: column; }
+.app.barra-min .pie-barra { padding-left: 0; padding-right: 0; }
+@media (max-width: 800px) { .barra-btn[data-accion="barra-min"] { display: none; } }
+.app.barra-min .barra-btn { flex: none; width: 100%; height: 36px; }
+.modal-pie .boton-rojo { padding: 9px 16px; }
+.acciones-fila { display: inline-flex; gap: 6px; }
+.boton-icono.peligro { color: var(--rojo); }
+.boton-icono.peligro:hover { background: var(--rojo-suave); color: var(--rojo); }
+.perfil-acciones { margin-left: auto; align-self: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; max-width: 460px; }
+.perfil-acciones > * { white-space: nowrap; }
+@media (max-width: 800px) { .perfil-cabecera { flex-wrap: wrap; } .perfil-acciones { margin-left: 0; justify-content: flex-start; } }
+
+/* Monitoreo: filtros y KPIs de estado en una sola fila. */
+.cabecera-monitoreo { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.cabecera-monitoreo .filtros-monitoreo { margin: 0; flex: none; flex-wrap: nowrap; }
+.cabecera-monitoreo .filtros-monitoreo select.campo { width: 170px; min-width: 0; }
+.cabecera-monitoreo .kpis { flex: 1; min-width: 0; margin: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cabecera-monitoreo .kpis.compactos .kpi { padding: 8px 12px; }
+.cabecera-monitoreo .kpi-txt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1250px) { .cabecera-monitoreo .kpis { flex-basis: 100%; } }
+.cabecera-monitoreo .filtros-monitoreo select.campo[data-filtro="mon-ruta"] { width: 160px; }
+.cabecera-monitoreo .filtros-monitoreo select.campo[data-filtro="mon-operador"] { width: 205px; }
+/* Soporte: el asunto largo se corta con puntos suspensivos en vez de ensanchar la tabla. */
+.dos-iguales .tabla-caja table { table-layout: fixed; }
+.dos-iguales .tabla-caja td .aviso-txt { min-width: 0; }
+.dos-iguales .tabla-caja td .aviso-txt strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dos-iguales .tabla-caja td .celda-ico { max-width: 100%; }
+.dos-iguales .tabla-caja th:nth-child(1) { width: 50%; }
+.dos-iguales .tabla-caja th:nth-child(2) { width: 27%; }
+.dos-iguales .tabla-caja th:nth-child(3) { width: 23%; }
+
+/* ===== Inicio de sesión ===== */
+.sesion { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; background: radial-gradient(900px 500px at 15% -10%, rgba(0, 122, 98, 0.13), transparent 60%), radial-gradient(800px 500px at 100% 110%, rgba(27, 47, 82, 0.12), transparent 60%), var(--fondo); }
+.login-tarjeta { width: min(420px, 100%); background: rgba(255, 255, 255, 0.92); border-radius: 22px; padding: 34px 32px 30px; box-shadow: 0 20px 60px rgba(27, 47, 82, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.03); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.login-tarjeta .logo-sesion { width: 190px; margin: 0 auto 22px; display: block; }
+.login-tarjeta h1 { margin: 0; text-align: center; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: var(--marino); }
+.login-sub { margin: 4px 0 24px; text-align: center; color: var(--suave); }
+.login-form { display: flex; flex-direction: column; gap: 14px; }
+.login-campo { display: flex; flex-direction: column; gap: 6px; }
+.login-etiqueta { font-size: 13px; font-weight: 600; color: var(--suave); }
+.login-entrada { display: flex; align-items: center; gap: 10px; background: var(--gris-campo); border-radius: 12px; padding: 0 14px; transition: box-shadow 0.15s ease, background 0.15s ease; }
+.login-entrada svg { color: var(--suave); }
+.login-entrada:focus-within { background: #fff; box-shadow: 0 0 0 2px var(--verde); }
+.login-entrada input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; padding: 13px 0; font-size: 16px; }
+.login-ojo { border: 0; background: transparent; color: var(--suave); width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; padding: 0; }
+.login-ojo:hover { background: rgba(0, 0, 0, 0.06); color: var(--tinta); }
+.login-error { display: flex; align-items: center; gap: 8px; background: var(--rojo-suave); color: #8d2424; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.login-boton { width: 100%; padding: 13px 16px; font-size: 16px; margin-top: 4px; border-radius: 12px; }
+.login-pie { margin: 0; color: var(--suave); font-size: 13px; }
+.login-cargando { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--suave); padding: 12px 0 4px; }
+.login-cargando p { margin: 0; }
+.login-spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--gris-campo); border-top-color: var(--verde); animation: giro 0.8s linear infinite; }
+@keyframes giro { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .login-spinner { animation: none; } }
+
+/* Barra minimizada: etiqueta corta bajo cada icono */
+.etq-min { display: none; }
+.app.barra-min .nav a { flex-direction: column; gap: 2px; padding: 8px 0 6px; }
+.app.barra-min .nav a .etq-min { display: block; font-size: 10px; font-weight: 600; line-height: 1.1; letter-spacing: 0; max-width: 100%; overflow: hidden; text-overflow: clip; }
+.app.barra-min .nav a.activa .etq-min { color: #fff; }
+
+/* Buscador global: botón para borrar en rojo (en lugar del ✕ nativo del navegador) y títulos de grupo en verde tenue */
+.busqueda-global input[type="search"]::-webkit-search-cancel-button, .busqueda-global input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.busqueda-global input { padding-right: 38px; }
+.busqueda-limpiar { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--rojo); display: grid; place-items: center; padding: 0; }
+.busqueda-limpiar:hover { background: var(--rojo-suave); }
+.busqueda-limpiar svg { width: 16px; height: 16px; }
+.grupo-resultados { color: #2f7f6b; }
