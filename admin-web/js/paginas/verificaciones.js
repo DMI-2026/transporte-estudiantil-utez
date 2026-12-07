@@ -1,6 +1,7 @@
 import { FB } from "../firebase.js";
 import { urlSegura } from "../seguro.js";
 import { estado } from "../estado.js";
+import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { pintar } from "../render.js";
 import { encabezado, esc, parseRuta, pendientes, punto } from "../util.js";
@@ -14,6 +15,7 @@ export function paginaVerificaciones() {
     const tab = item.estado === f.tab;
     return coincide && rol && tab;
   });
+  const pag = paginar("verificaciones", lista);
   const cuerpo = `
     ${encabezado("Verificaciones", "Valida documentos y habilita el acceso de estudiantes y operadores.")}
     <div class="pastillas">
@@ -31,11 +33,11 @@ export function paginaVerificaciones() {
     </div>
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Solicitud</th><th>Solicitante</th><th>Rol</th><th>Documento</th><th>Recibida</th><th>Estado</th></tr></thead>
-      <tbody>${lista.map((item) => `<tr class="fila" data-accion="ir" data-href="#/verificaciones/${item.id}"><td>${esc(item.folio ?? item.id)}</td><td>${esc(item.nombre)}</td><td>${esc(item.rol)}</td><td>${esc(item.documento)}</td><td>${esc(item.recibida)}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="6">Ninguna solicitud coincide con la búsqueda.</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((item) => `<tr class="fila" data-accion="ir" data-href="#/verificaciones/${item.id}"><td>${esc(item.folio ?? item.id)}</td><td>${esc(item.nombre)}</td><td>${esc(item.rol)}</td><td>${esc(item.documento)}</td><td>${esc(item.recibida)}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="6">Ninguna solicitud coincide con la búsqueda.</td></tr>`}</tbody>
     </table></div>
-    <p class="pie-tabla"><span>${lista.length} registros · Página 1 de 1</span></p>
+    ${pag.pie}
     <div class="aviso">Revisión individual. Abre una solicitud para comparar los datos, revisar el documento y registrar tu decisión.</div>`;
-  return shell("Transporte Exclusivo Estudiantil / Verificaciones", "/verificaciones", cuerpo);
+  return shell("Verificaciones", "/verificaciones", cuerpo);
 }
 
 export function bloqueCredencial(item) {
@@ -90,7 +92,8 @@ export function paginaDetalleVerificacion(id) {
   const esOperador = item.rol === "Operador";
   const puedeAprobar = pendiente && !estado.procesando && (!esOperador || expedienteCompleto());
   const cuerpo = `
-    <p class="sub"><a href="#/verificaciones">Verificaciones</a> / ${esc(item.nombre)} · Recibida el ${esc(item.recibida)}.</p>
+    <a class="volver" href="#/verificaciones">‹ Verificaciones</a>
+    <p class="nota">${esc(item.nombre)} · Recibida el ${esc(item.recibida)}.</p>
     ${encabezado(`Solicitud ${esc(item.folio ?? item.id)}`, "")}
     <div class="dos">
       <section class="tarjeta">
@@ -123,7 +126,7 @@ export function paginaDetalleVerificacion(id) {
         </section>
       </aside>
     </div>`;
-  return shell("Transporte Exclusivo Estudiantil / Verificaciones", "/verificaciones", cuerpo);
+  return shell(`Solicitud ${item.folio ?? item.id}`, "/verificaciones", cuerpo);
 }
 
 export async function cargarVerificaciones() {

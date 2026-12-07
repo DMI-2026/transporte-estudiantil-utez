@@ -65,3 +65,9 @@ Desde la app, la cuenta de administrador ve un resumen de lo pendiente y el bot�
 | `firebase.js`, `monitoreo.js`, `seguro.js` | Acceso a Firebase y utilidades puras |
 
 Todo texto de usuario que se inserta con `innerHTML` pasa por `esc()` de `util.js`.
+
+## Paginación y búsqueda global
+
+- `js/paginador.js`: todas las tablas usan `paginar(clave, lista)`; devuelve las filas de la página y el pie con el selector de registros por página (10, 25, 50, 100). Al filtrar, las tablas vuelven a la página 1.
+- `js/busqueda.js`: buscador del encabezado (atajo Ctrl/⌘ + K). Busca en secciones, estudiantes, operadores, rutas, salidas, unidades, verificaciones e incidencias con lo que el panel ya cargó. Enter abre el primer resultado y Esc lo cierra.
+- El título de cada vista va en el encabezado; el logo está en `img/` (el favicon sin el texto pequeño).

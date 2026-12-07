@@ -11,10 +11,16 @@ import { cargarTarifas } from "./paginas/tarifas.js";
 import { cargarUnidades } from "./paginas/unidades.js";
 import { cargarUsuarios } from "./paginas/usuarios.js";
 import { cargarCredencial, cargarExpediente, cargarVerificaciones } from "./paginas/verificaciones.js";
+import { primerResultado } from "./busqueda.js";
+import { cambiarTamano, reiniciarPaginas } from "./paginador.js";
 import { pintar, repintarSinPerder } from "./render.js";
 import { parseRuta } from "./util.js";
 
 document.getElementById("app").addEventListener("click", (evento) => {
+  if (estado.busqueda.abierta && !evento.target.closest(".busqueda-global")) {
+    estado.busqueda.abierta = false;
+    pintar();
+  }
   const nodo = evento.target.closest("[data-accion]");
   if (!nodo || nodo.dataset.accion === "descartar-ruta") {
     if (nodo?.dataset.accion === "descartar-ruta") estado.borradorRuta = null;
@@ -37,6 +43,12 @@ document.getElementById("app").addEventListener("input", (evento) => {
   }
   estado.foco = evento.target.id;
   const valor = evento.target.value;
+  reiniciarPaginas();
+  if (filtro === "busca-global") {
+    estado.busqueda = { texto: valor, abierta: true };
+    pintar();
+    return;
+  }
   if (filtro === "verificaciones") estado.filtros.verificaciones.texto = valor;
   if (filtro === "rutas") estado.filtros.rutas.texto = valor;
   if (filtro === "salidas") estado.filtros.salidas.texto = valor;
@@ -55,6 +67,12 @@ document.getElementById("app").addEventListener("change", (evento) => {
   }
   if (!filtro) return;
   const valor = evento.target.value;
+  if (filtro === "pag-tam") {
+    cambiarTamano(evento.target.dataset.clave, valor);
+    pintar();
+    return;
+  }
+  reiniciarPaginas();
   if (filtro === "ver-rol") estado.filtros.verificaciones.rol = valor;
   if (filtro === "sal-fecha") estado.filtros.salidas.fecha = valor;
   if (filtro === "sal-ruta") estado.filtros.salidas.ruta = valor;
@@ -92,7 +110,34 @@ document.getElementById("app").addEventListener("submit", (evento) => {
   if (evento.target.id === "form-mant") manejar("uni-mant", {});
 });
 
+document.addEventListener("keydown", (evento) => {
+  if ((evento.metaKey || evento.ctrlKey) && evento.key.toLowerCase() === "k") {
+    evento.preventDefault();
+    document.getElementById("busca-global")?.focus();
+    return;
+  }
+  if (evento.target.id !== "busca-global") return;
+  if (evento.key === "Escape") {
+    estado.busqueda = { texto: "", abierta: false };
+    estado.foco = "";
+    pintar();
+  }
+  if (evento.key === "Enter") {
+    const destino = primerResultado(evento.target.value);
+    if (destino) location.hash = destino;
+  }
+});
+
+document.getElementById("app").addEventListener("focusin", (evento) => {
+  if (evento.target.id === "busca-global" && estado.busqueda.texto && !estado.busqueda.abierta) {
+    estado.busqueda.abierta = true;
+    estado.foco = "busca-global";
+    pintar();
+  }
+});
+
 window.addEventListener("hashchange", () => {
+  estado.busqueda = { texto: "", abierta: false };
   estado.menu = false;
   estado.campana = false;
   estado.foco = "";

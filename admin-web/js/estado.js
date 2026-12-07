@@ -9,6 +9,8 @@ export const estado = {
   credencial: { uid: "", estado: "", urls: [] },
   expediente: { uid: "", estado: "", docs: [] },
   menu: false,
+  paginas: {},
+  busqueda: { texto: "", abierta: false },
   campana: false,
   aviso: "",
   conteos: { aprobadas: 0, rechazadas: 0 },

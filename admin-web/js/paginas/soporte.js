@@ -1,6 +1,7 @@
 import { FB } from "../firebase.js";
 import { urlSegura } from "../seguro.js";
 import { estado } from "../estado.js";
+import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { repintarSinPerder } from "../render.js";
 import { encabezado, esc, parseRuta, punto } from "../util.js";
@@ -36,17 +37,18 @@ export function paginaSoporte() {
       ${urlSegura(so.enlace) ? `<p class="nota">Cuenta creada. Envía este enlace a la persona para que ponga su contraseña:</p><p><a href="${esc(urlSegura(so.enlace))}" target="_blank" rel="noopener">Enlace para la contraseña</a></p>` : ""}
       <p class="nota">Soporte responde casos y puede cancelar salidas; no verifica cuentas ni ve ingresos.</p>
     </section>`;
+  const pag = paginar("soporte", lista);
   const cuerpo = `
     ${encabezado("Soporte", "Casos de estudiantes y operadores con su chat.")}
     <div class="herramientas"><select class="campo" data-filtro="sop-filtro"><option value="abiertos" ${so.filtro === "abiertos" ? "selected" : ""}>Abiertos y en atención</option><option value="todos" ${so.filtro === "todos" ? "selected" : ""}>Todos</option></select></div>
     <div class="dos">
       <section class="tarjeta tabla-caja"><table>
         <thead><tr><th>Caso</th><th>Tipo</th><th>Estado</th></tr></thead>
-        <tbody>${lista.map((c) => `<tr class="fila" data-accion="caso-sel" data-id="${esc(c.id)}"><td><strong>${esc(c.asunto)}</strong><br><small class="nota">${esc(c.ultimoMensaje || "")}</small></td><td>${esc(TIPOS_CASO[c.tipo] || c.tipo)}</td><td>${punto(ESTADOS_CASO[c.estado] || c.estado)}</td></tr>`).join("") || `<tr><td colspan="3">No hay casos.</td></tr>`}</tbody>
-      </table></section>
+        <tbody>${pag.filas.map((c) => `<tr class="fila" data-accion="caso-sel" data-id="${esc(c.id)}"><td><strong>${esc(c.asunto)}</strong><br><small class="nota">${esc(c.ultimoMensaje || "")}</small></td><td>${esc(TIPOS_CASO[c.tipo] || c.tipo)}</td><td>${punto(ESTADOS_CASO[c.estado] || c.estado)}</td></tr>`).join("") || `<tr><td colspan="3">No hay casos.</td></tr>`}</tbody>
+      </table>${pag.pie}</section>
       <aside class="lateral"><section class="tarjeta">${chat}</section></aside>
     </div>${crear}`;
-  return shell("Transporte Exclusivo Estudiantil / Soporte", "/soporte", cuerpo);
+  return shell("Soporte", "/soporte", cuerpo);
 }
 
 export async function cargarSoporte() {

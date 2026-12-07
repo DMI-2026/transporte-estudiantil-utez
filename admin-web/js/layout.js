@@ -1,4 +1,5 @@
 import { estado } from "./estado.js";
+import { htmlBusqueda } from "./busqueda.js";
 import { esc, icono, pendientes } from "./util.js";
 
 export function shell(titulo, seccion, cuerpo) {
@@ -15,7 +16,7 @@ export function shell(titulo, seccion, cuerpo) {
             <button class="boton" type="submit" style="margin-top:16px" ${estado.procesando ? "disabled" : ""}>Entrar</button>
           </form>`;
     return `<main class="sesion"><section class="tarjeta">
-      <p class="marca"><span></span> UTEZ</p>
+      <img class="logo-sesion" src="img/logo-utez.png" alt="UTEZ, Universidad Tecnológica Emiliano Zapata del Estado de Morelos">
       <h1>Panel de administración</h1>
       ${cuerpoSesion}
     </section></main>`;
@@ -44,9 +45,7 @@ export function shell(titulo, seccion, cuerpo) {
 
   return `<div class="app">
     <aside class="barra ${estado.menu ? "abierta" : ""}">
-      <div class="marca"><span></span> UTEZ</div>
-      <p class="kicker">Transporte estudiantil</p>
-      <p class="grupo">ADMINISTRACIÓN</p>
+      <a class="marca" href="#/" aria-label="Ir al inicio"><img src="img/logo-utez.png" alt="UTEZ"></a>
       <nav class="nav">${nav}</nav>
       <div class="pie-barra">
         <a href="#/ayuda">Ayuda</a>
@@ -56,9 +55,9 @@ export function shell(titulo, seccion, cuerpo) {
     <div class="principal">
       <header class="tope">
         <button class="menu-movil campana" data-accion="menu" aria-label="Abrir menú">☰</button>
-        <div class="miga">${esc(titulo)}</div>
+        <h1 class="titulo-tope">${esc(titulo)}</h1>
+        ${htmlBusqueda()}
         <div class="tope-der">
-          <span>Verificaciones con datos reales</span>
           <button class="campana" data-accion="campana" aria-label="Avisos">${icono("campana")}<i class="punto-aviso"></i></button>
           <a class="avatar" href="#/perfil">${esc(estado.perfil.iniciales)}</a>
         </div>

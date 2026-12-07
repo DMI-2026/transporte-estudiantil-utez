@@ -1,6 +1,7 @@
 import { FB } from "./firebase.js";
 import { mensajeError } from "./seguro.js";
 import { estado } from "./estado.js";
+import { cambiarPagina, reiniciarPaginas } from "./paginador.js";
 import { cargarIncidencias } from "./paginas/incidencias.js";
 import { cargarMonitoreo } from "./paginas/monitoreo.js";
 import { cargarCatalogo, errorDeRuta, leerBorradorRuta } from "./paginas/rutas.js";
@@ -10,6 +11,12 @@ import { cargarExpediente, cargarVerificaciones } from "./paginas/verificaciones
 import { pintar, repintarSinPerder } from "./render.js";
 
 export function manejar(accion, datos) {
+  if (accion === "pag") {
+    cambiarPagina(datos.clave, datos.delta);
+    pintar();
+    return;
+  }
+  if (accion.startsWith("tab-")) reiniciarPaginas();
   if (accion === "menu") {
     estado.menu = !estado.menu;
     pintar();

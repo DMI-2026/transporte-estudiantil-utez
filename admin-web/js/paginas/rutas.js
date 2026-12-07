@@ -1,5 +1,6 @@
 import { FB } from "../firebase.js";
 import { estado } from "../estado.js";
+import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { encabezado, esc, salidasDeHoy } from "../util.js";
 
@@ -12,19 +13,21 @@ export function paginaRutas() {
   const lista = estado.rutas.filter((ruta) => ruta.nombre.toLowerCase().includes(f.texto.toLowerCase()));
   const seleccion = estado.rutas.find((ruta) => ruta.id === f.seleccion) || lista[0];
   const salidasHoy = (id) => salidasDeHoy().filter((salida) => salida.rutaId === id).length;
+  const pag = paginar("rutas", lista);
   const cuerpo = `
     ${encabezado("Rutas y paradas", "Catálogo que ven los estudiantes al reservar.", `<a class="boton" href="#/rutas/nueva">+ Crear ruta</a>`)}
     <div class="rejilla">
       <section>
         <label class="buscar tarjeta" style="margin-bottom:12px">Buscar ruta <input id="busca-ruta" data-filtro="rutas" placeholder="Nombre" value="${esc(f.texto)}"></label>
         ${estado.catalogoCargando ? "<p class='nota'>Cargando rutas…</p>" : ""}
-        ${lista.map((ruta) => `<article class="tarjeta ${seleccion && seleccion.id === ruta.id ? "activa" : ""}" style="margin-bottom:12px">
+        ${pag.filas.map((ruta) => `<article class="tarjeta ${seleccion && seleccion.id === ruta.id ? "activa" : ""}" style="margin-bottom:12px">
           <div class="bloque-titulo"><strong>${esc(ruta.estado)}</strong></div>
           <h2>${esc(ruta.nombre)}</h2>
           <p class="nota">${ruta.paradas.length} paradas · Salidas de hoy: ${salidasHoy(ruta.id)}</p>
           <button class="boton-linea" data-accion="ver-ruta" data-id="${esc(ruta.id)}">Ver paradas</button>
           <a class="boton-linea" href="#/rutas/${esc(ruta.id)}">Editar ruta</a>
         </article>`).join("") || (estado.catalogoCargando ? "" : "<p>No hay rutas. Crea la primera.</p>")}
+        ${pag.pie}
         <p class="nota">${estado.rutas.filter((r) => r.estado === "Activa").length} rutas activas · ${estado.rutas.filter((r) => r.estado !== "Activa").length} inactivas</p>
       </section>
       <section>
@@ -33,7 +36,7 @@ export function paginaRutas() {
         <div class="tarjeta" style="margin-top:12px"><h2>Paradas en orden</h2>${listaParadas(seleccion)}</div>` : ""}
       </section>
     </div>`;
-  return shell("Transporte Exclusivo Estudiantil / Rutas y paradas", "/rutas", cuerpo);
+  return shell("Rutas y paradas", "/rutas", cuerpo);
 }
 
 export function borradorDesde(id) {
@@ -54,7 +57,7 @@ export function paginaEditarRuta(id) {
   if (!borrador) return shell("Rutas y paradas", "/rutas", estado.catalogoCargando ? "<p>Cargando ruta…</p>" : "<p>No está esa ruta.</p>");
   const titulo = id === "nueva" ? "Crear ruta" : `Editar ruta ${esc(borrador.nombre)}`;
   const cuerpo = `
-    <p class="sub"><a href="#/rutas">Rutas y paradas</a> / Configura el trayecto y sus puntos de abordaje.</p>
+    <a class="volver" href="#/rutas">‹ Rutas y paradas</a>
     ${encabezado(titulo, "")}
     <div class="rejilla">
       <div>
@@ -82,7 +85,7 @@ export function paginaEditarRuta(id) {
         <a class="boton-linea boton-ancho" href="#/rutas" data-accion="descartar-ruta">Descartar cambios</a>
       </aside>
     </div>`;
-  return shell("Transporte Exclusivo Estudiantil / Rutas y paradas", "/rutas", cuerpo);
+  return shell(titulo.replace(/&amp;|&lt;|&gt;|&quot;/g, (m) => ({ "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"' }[m])), "/rutas", cuerpo);
 }
 
 export function leerBorradorRuta() {

@@ -2,6 +2,7 @@ import { FB } from "../firebase.js";
 import { ESTADOS_MAPA, estadoEnMapa, sumarKpis } from "../monitoreo.js";
 import { manejar } from "../acciones.js";
 import { estado } from "../estado.js";
+import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { pintar } from "../render.js";
 import { dinero, encabezado, esc, hora, parseRuta, porcentaje, punto } from "../util.js";
@@ -39,6 +40,7 @@ export function paginaMonitoreo() {
          <ul>${m.detalle.pasajeros.map((p) => `<li>${esc(p.nombre)} · ${esc(p.estado)}</li>`).join("") || "<li>Sin reservas.</li>"}</ul>
          <h3>Alertas</h3>
          <ul>${m.detalle.alertas.map((a) => `<li>${esc(a.tipo)} · ${esc(a.estado)}${a.motivo ? ` · ${esc(a.motivo)}` : ""}</li>`).join("") || "<li>Sin alertas.</li>"}</ul>`}`;
+  const pag = paginar("monitoreo", lista);
   const cuerpo = `
     ${encabezado("Monitoreo de viajes", "Salidas de hoy en vivo y KPIs de operación.")}
     <div class="herramientas">
@@ -54,8 +56,9 @@ export function paginaMonitoreo() {
     </div>
     <div class="tarjeta tabla-caja" style="margin-top:16px"><table>
       <thead><tr><th>Hora / ruta</th><th>Operador</th><th>Ocupación</th><th>Estado</th></tr></thead>
-      <tbody>${lista.map((s) => `<tr class="fila" data-accion="mon-sel" data-id="${esc(s.id)}"><td>${esc(hora(s.fecha))} · ${esc(s.ruta)}</td><td>${esc(s.operador)}</td><td>${s.total - s.disponibles} / ${s.total}</td><td>${punto(ESTADOS_MAPA[s.mapa].texto)}</td></tr>`).join("") || `<tr><td colspan="4">No hay salidas hoy.</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((s) => `<tr class="fila" data-accion="mon-sel" data-id="${esc(s.id)}"><td>${esc(hora(s.fecha))} · ${esc(s.ruta)}</td><td>${esc(s.operador)}</td><td>${s.total - s.disponibles} / ${s.total}</td><td>${punto(ESTADOS_MAPA[s.mapa].texto)}</td></tr>`).join("") || `<tr><td colspan="4">No hay salidas hoy.</td></tr>`}</tbody>
     </table></div>
+    ${pag.pie}
     <div class="bloque-titulo" style="margin-top:24px"><h2>KPIs</h2>
       <span><select class="campo" data-filtro="mon-dias">${[7, 30, 90].map((d) => `<option value="${d}" ${m.dias === d ? "selected" : ""}>Últimos ${d} días</option>`).join("")}</select>
       <button class="boton-linea" data-accion="mon-recalcular" ${estado.procesando ? "disabled" : ""}>Calcular hoy</button></span></div>
@@ -68,7 +71,7 @@ export function paginaMonitoreo() {
       <article class="tarjeta" style="grid-column:span 3"><div class="etiqueta">Incidentes por tipo</div><p>${Object.entries(k.incidentes).map(([t, n]) => `${esc(t)} ${n}`).join(" · ") || "Sin incidentes"}</p></article>
     </section>
     <p class="nota">${k.dias ? `${k.dias} días calculados.` : "Aún no hay KPIs calculados: se generan cada noche o con \"Calcular hoy\"."}</p>`;
-  return shell("Transporte Exclusivo Estudiantil / Monitoreo", "/monitoreo", cuerpo);
+  return shell("Monitoreo", "/monitoreo", cuerpo);
 }
 
 /** El mapa vive fuera del HTML que se repinta y se vuelve a colocar. */

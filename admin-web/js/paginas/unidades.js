@@ -1,6 +1,7 @@
 import { FB } from "../firebase.js";
 import { urlSegura } from "../seguro.js";
 import { estado } from "../estado.js";
+import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { pintar } from "../render.js";
 import { dinero, encabezado, esc, punto } from "../util.js";
@@ -55,17 +56,18 @@ export function paginaUnidades() {
         <button class="boton" type="submit" style="margin-top:8px" ${estado.procesando ? "disabled" : ""}>Registrar mantenimiento</button>
       </form>`}
     </section>`;
+  const pag = paginar("unidades", estado.unidades);
   const cuerpo = `
     ${encabezado("Unidades", "Placas, capacidad, documentos con vencimiento y mantenimientos.", `<button class="boton" data-accion="uni-nueva">+ Nueva unidad</button>`)}
     <div class="dos">
       <section class="tarjeta tabla-caja"><table>
         <thead><tr><th>Unidad</th><th>Capacidad</th><th>Estado</th><th>Documentos</th></tr></thead>
-        <tbody>${estado.unidades.map((u) => `<tr class="fila" data-accion="uni-sel" data-id="${esc(u.id)}"><td>${esc(nombreUnidad(u))}</td><td>${esc(u.capacidad)}</td><td>${punto(ESTADOS_UNIDAD[u.estado] || u.estado)}</td><td>${u.vencimientos?.vencidos?.length ? `<span class="error">Vencido: ${u.vencimientos.vencidos.map((t) => DOCS_UNIDAD[t] || t).join(", ")}</span>` : u.vencimientos?.porVencer?.length ? `Vence pronto: ${u.vencimientos.porVencer.map((t) => DOCS_UNIDAD[t] || t).join(", ")}` : "Al día"}</td></tr>`).join("") || `<tr><td colspan="4">Aún no hay unidades.</td></tr>`}</tbody>
-      </table></section>
+        <tbody>${pag.filas.map((u) => `<tr class="fila" data-accion="uni-sel" data-id="${esc(u.id)}"><td>${esc(nombreUnidad(u))}</td><td>${esc(u.capacidad)}</td><td>${punto(ESTADOS_UNIDAD[u.estado] || u.estado)}</td><td>${u.vencimientos?.vencidos?.length ? `<span class="error">Vencido: ${u.vencimientos.vencidos.map((t) => DOCS_UNIDAD[t] || t).join(", ")}</span>` : u.vencimientos?.porVencer?.length ? `Vence pronto: ${u.vencimientos.porVencer.map((t) => DOCS_UNIDAD[t] || t).join(", ")}` : "Al día"}</td></tr>`).join("") || `<tr><td colspan="4">Aún no hay unidades.</td></tr>`}</tbody>
+      </table>${pag.pie}</section>
       <aside class="lateral">${formulario}${detalle}</aside>
     </div>
     <p class="nota">Una unidad en taller, de baja o con documentos vencidos no se puede asignar a una salida. Se avisa al administrador 30 días antes de cada vencimiento.</p>`;
-  return shell("Transporte Exclusivo Estudiantil / Unidades", "/unidades", cuerpo);
+  return shell("Unidades", "/unidades", cuerpo);
 }
 
 export async function cargarUnidades() {

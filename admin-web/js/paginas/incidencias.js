@@ -1,12 +1,13 @@
 import { FB } from "../firebase.js";
 import { urlSegura } from "../seguro.js";
 import { estado } from "../estado.js";
+import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { encabezado, esc, punto } from "../util.js";
 
 export function paginaIncidencias() {
   if (estado.incidenciasCargando) {
-    return shell("Transporte Exclusivo Estudiantil / Incidencias", "/incidencias", "<p class='nota'>Cargando incidencias…</p>");
+    return shell("Incidencias", "/incidencias", "<p class='nota'>Cargando incidencias…</p>");
   }
   const f = estado.filtros.incidencias;
   const abiertos = estado.incidencias.filter((i) => i.estado === "Abierto");
@@ -18,6 +19,7 @@ export function paginaIncidencias() {
     const tipo = f.tipo === "todos" || item.categoria === f.tipo;
     return texto && est && tipo;
   });
+  const pag = paginar("incidencias", lista);
   const tipos = [...new Set(estado.incidencias.map((i) => i.categoria))];
   const cuerpo = `
     ${encabezado("Incidencias", "Centraliza reportes y actualiza su estado en Firestore.")}
@@ -33,11 +35,11 @@ export function paginaIncidencias() {
     </div>
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Folio / fecha</th><th>Categoría</th><th>Ruta / unidad</th><th>Autor</th><th>Salida</th><th>Estado</th></tr></thead>
-      <tbody>${lista.map((item) => `<tr class="fila" data-accion="ir" data-href="#/incidencias/${item.id}"><td>${esc(item.id)} · ${esc(item.fecha)}</td><td>${esc(item.categoria)}</td><td>${esc(item.ruta)} / ${esc(item.unidad)}</td><td>${esc(item.autor)}</td><td>${esc(item.salida)}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="6">Ningún reporte coincide.</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((item) => `<tr class="fila" data-accion="ir" data-href="#/incidencias/${item.id}"><td>${esc(item.id)} · ${esc(item.fecha)}</td><td>${esc(item.categoria)}</td><td>${esc(item.ruta)} / ${esc(item.unidad)}</td><td>${esc(item.autor)}</td><td>${esc(item.salida)}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="6">Ningún reporte coincide.</td></tr>`}</tbody>
     </table></div>
-    <p class="pie-tabla"><span>${lista.length} registros · Página 1 de 1</span></p>
+    ${pag.pie}
     <div class="aviso">Acceso por rol: cada autor consulta sus propios reportes; administración puede revisar todos. No es un canal de emergencias.</div>`;
-  return shell("Transporte Exclusivo Estudiantil / Incidencias", "/incidencias", cuerpo);
+  return shell("Incidencias", "/incidencias", cuerpo);
 }
 
 export function paginaDetalleIncidencia(id) {
@@ -45,7 +47,8 @@ export function paginaDetalleIncidencia(id) {
   if (!item) return shell("Incidencias", "/incidencias", `<p>No está el folio ${esc(id)}.</p>`);
   const cerrado = item.estado === "Cerrado";
   const cuerpo = `
-    <p class="sub"><a href="#/incidencias">Incidencias</a> / ${esc(item.fechaLarga)} · Reportó: ${esc(item.autorLargo)}.</p>
+    <a class="volver" href="#/incidencias">‹ Incidencias</a>
+    <p class="nota">${esc(item.fechaLarga)} · Reportó: ${esc(item.autorLargo)}.</p>
     ${encabezado(`${esc(item.id)} · ${esc(item.categoria)}`, "")}
     <div class="dos">
       <div>
@@ -68,7 +71,7 @@ export function paginaDetalleIncidencia(id) {
         </section>
       </aside>
     </div>`;
-  return shell("Transporte Exclusivo Estudiantil / Incidencias", "/incidencias", cuerpo);
+  return shell(`${item.id} · ${item.categoria}`, "/incidencias", cuerpo);
 }
 
 export async function cargarIncidencias() {

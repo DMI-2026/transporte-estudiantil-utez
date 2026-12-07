@@ -1,4 +1,5 @@
 import { estado } from "../estado.js";
+import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { encabezado, esc, icono, pendientes, punto, salidasDeHoy } from "../util.js";
 
@@ -10,6 +11,7 @@ export function paginaDashboard() {
   const activas = estado.incidencias.filter((item) => item.estado !== "Cerrado");
   const abiertos = estado.incidencias.filter((item) => item.estado === "Abierto").length;
   const enRevision = estado.incidencias.filter((item) => item.estado === "En revisión").length;
+  const pag = paginar("dashboard", hoy);
   const cuerpo = `
     ${encabezado("Resumen del servicio", DATOS.actualizado, `<a class="boton" href="#/salidas/nueva">+ Crear salida</a>`)}
     <section class="metricas">
@@ -24,10 +26,10 @@ export function paginaDashboard() {
         <div class="tarjeta tabla-caja">
           <table>
             <thead><tr><th>Salida / ruta</th><th>Operador</th><th>Reservas</th><th>Estado</th></tr></thead>
-            <tbody>${hoy.map((item) => `<tr class="fila" data-accion="ir" data-href="#/salidas"><td>${esc(item.hora)} · ${esc(item.ruta)}</td><td>${esc(item.operador)}</td><td>${item.reservados} / ${item.capacidad}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="4">No hay salidas programadas hoy.</td></tr>`}</tbody>
+            <tbody>${pag.filas.map((item) => `<tr class="fila" data-accion="ir" data-href="#/salidas"><td>${esc(item.hora)} · ${esc(item.ruta)}</td><td>${esc(item.operador)}</td><td>${item.reservados} / ${item.capacidad}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="4">No hay salidas programadas hoy.</td></tr>`}</tbody>
           </table>
         </div>
-        <p class="pie-tabla"><span>${hoy.length} registros · Página 1 de 1</span></p>
+        ${pag.pie}
       </section>
       <aside class="lateral">
         <section class="tarjeta">
@@ -44,5 +46,5 @@ export function paginaDashboard() {
       </aside>
     </div>
     <p class="nota" style="margin-top:18px">Verificaciones, catálogo, incidencias y usuarios se leen desde Firebase.</p>`;
-  return shell("Transporte Exclusivo Estudiantil / Dashboard", "/", cuerpo);
+  return shell("Dashboard", "/", cuerpo);
 }

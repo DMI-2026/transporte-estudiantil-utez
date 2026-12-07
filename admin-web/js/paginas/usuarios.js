@@ -1,11 +1,12 @@
 import { FB } from "../firebase.js";
 import { estado } from "../estado.js";
+import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { encabezado, esc, punto } from "../util.js";
 
 export function paginaUsuarios() {
   if (estado.usuariosCargando) {
-    return shell("Transporte Exclusivo Estudiantil / Usuarios", "/usuarios", "<p class='nota'>Cargando usuarios…</p>");
+    return shell("Usuarios", "/usuarios", "<p class='nota'>Cargando usuarios…</p>");
   }
   const f = estado.filtros.usuarios;
   const lista = estado.usuarios.filter((usuario) => {
@@ -27,6 +28,7 @@ export function paginaUsuarios() {
     ["Operador", `Operadores · ${nOp}`],
     ["Administradora", `Administración · ${nAdm}`],
   ].map(([tab, etiqueta]) => `<button class="chip ${f.tab === tab ? "activa" : ""}" data-accion="tab-usuario" data-tab="${tab}">${etiqueta}</button>`).join("");
+  const pag = paginar("usuarios", lista);
   const cuerpo = `
     ${encabezado("Usuarios", "Consulta perfiles, roles y el estado de acceso al servicio.")}
     <div class="pastillas">${chips}</div>
@@ -37,17 +39,18 @@ export function paginaUsuarios() {
     </div>
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Nombre</th><th>Identificador</th><th>Correo</th><th>Rol</th><th>Acceso</th><th>Verificación</th></tr></thead>
-      <tbody>${lista.map((usuario) => `<tr class="fila" data-accion="ir" data-href="#/usuarios/${encodeURIComponent(usuario.id)}"><td>${esc(usuario.nombre)}</td><td>${esc(usuario.identificador)}</td><td>${esc(usuario.correo)}</td><td>${esc(usuario.rol)}</td><td>${punto(usuario.acceso)}</td><td>${punto(usuario.verificacion)}</td></tr>`).join("") || `<tr><td colspan="6">Ningún usuario coincide.</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((usuario) => `<tr class="fila" data-accion="ir" data-href="#/usuarios/${encodeURIComponent(usuario.id)}"><td>${esc(usuario.nombre)}</td><td>${esc(usuario.identificador)}</td><td>${esc(usuario.correo)}</td><td>${esc(usuario.rol)}</td><td>${punto(usuario.acceso)}</td><td>${punto(usuario.verificacion)}</td></tr>`).join("") || `<tr><td colspan="6">Ningún usuario coincide.</td></tr>`}</tbody>
     </table></div>
-    <p class="pie-tabla"><span>${lista.length} de ${estado.usuarios.length} usuarios</span></p>`;
-  return shell("Transporte Exclusivo Estudiantil / Usuarios", "/usuarios", cuerpo);
+    ${pag.pie}`;
+  return shell("Usuarios", "/usuarios", cuerpo);
 }
 
 export function paginaDetalleUsuario(id) {
   const usuario = estado.usuarios.find((item) => item.id === decodeURIComponent(id));
   if (!usuario) return shell("Usuarios", "/usuarios", "<p>No está ese usuario.</p>");
   const cuerpo = `
-    <p class="sub"><a href="#/usuarios">Usuarios</a> / ${esc(usuario.rol)} · ${esc(usuario.identificador)}</p>
+    <a class="volver" href="#/usuarios">‹ Usuarios</a>
+    <p class="nota">${esc(usuario.rol)} · ${esc(usuario.identificador)}</p>
     ${encabezado(esc(usuario.nombre), "")}
     <div class="dos">
       <section class="tarjeta">
@@ -66,7 +69,7 @@ export function paginaDetalleUsuario(id) {
         <a class="boton-linea" href="#/verificaciones">Ver verificaciones</a>
       </section>
     </div>`;
-  return shell("Transporte Exclusivo Estudiantil / Usuarios", "/usuarios", cuerpo);
+  return shell(usuario.nombre, "/usuarios", cuerpo);
 }
 
 export function paginaPerfil() {
@@ -110,7 +113,7 @@ export function paginaPerfil() {
         <button class="boton-linea boton-ancho" data-accion="salir">Cerrar sesión</button>
       </aside>
     </div>`;
-  return shell("Transporte Exclusivo Estudiantil / Perfil", "/perfil", cuerpo);
+  return shell("Perfil", "/perfil", cuerpo);
 }
 
 export async function cargarUsuarios() {

@@ -1,4 +1,5 @@
 import { estado } from "../estado.js";
+import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { nombreUnidad } from "./unidades.js";
 import { encabezado, esc, hoyISO, punto } from "../util.js";
@@ -17,10 +18,11 @@ export function paginaSalidas() {
   const seleccion = estado.salidas.find((s) => s.id === f.seleccion);
   const etiquetas = { todas: "Todas", Programada: "Programadas", "En curso": "En curso", Finalizada: "Finalizadas", Cancelada: "Canceladas" };
   const tabs = ["todas", ...estados].map((tab) => `<button class="chip ${f.tab === tab ? "activa" : ""}" data-accion="tab-salida" data-tab="${tab}">${etiquetas[tab]} · ${conteos[tab]}</button>`).join("");
+  const pag = paginar("salidas", lista);
   const cuerpoTabla = estado.catalogoCargando
     ? `<p class="nota">Cargando salidas…</p><table><tbody>${Array.from({ length: 6 }, () => `<tr class="fila-esqueleto"><td colspan="5"><div class="esqueleto"></div></td></tr>`).join("")}</tbody></table>`
     : `<table><thead><tr><th>Horario</th><th>Ruta</th><th>Operador</th><th>Reservas</th><th>Estado</th></tr></thead>
-      <tbody>${lista.map((salida) => `<tr class="fila ${f.seleccion === salida.id ? "sel" : ""}" data-accion="sel-salida" data-id="${esc(salida.id)}"><td>${esc(salida.hora)}</td><td>${esc(salida.ruta)}</td><td>${esc(salida.operador)}</td><td>${salida.reservados} / ${salida.capacidad}</td><td>${punto(salida.estado)}</td></tr>`).join("") || `<tr><td colspan="5">No hay salidas con esos filtros.</td></tr>`}</tbody></table>`;
+      <tbody>${pag.filas.map((salida) => `<tr class="fila ${f.seleccion === salida.id ? "sel" : ""}" data-accion="sel-salida" data-id="${esc(salida.id)}"><td>${esc(salida.hora)}</td><td>${esc(salida.ruta)}</td><td>${esc(salida.operador)}</td><td>${salida.reservados} / ${salida.capacidad}</td><td>${punto(salida.estado)}</td></tr>`).join("") || `<tr><td colspan="5">No hay salidas con esos filtros.</td></tr>`}</tbody></table>`;
   const detalle = !estado.catalogoCargando && seleccion ? `<section class="tarjeta"><div class="bloque-titulo"><h2>${esc(seleccion.ruta)} · ${esc(seleccion.hora)}</h2><span>${punto(seleccion.estado)}</span></div>
       <p class="nota">${seleccion.reservados} lugares reservados de ${seleccion.capacidad}; ${seleccion.capacidad - seleccion.reservados} disponibles. Operador: ${esc(seleccion.operador)}.</p>
       ${seleccion.estado === "Programada" ? `<a class="boton-linea" href="#/salidas/editar/${esc(seleccion.id)}">Editar salida</a> <button class="boton-rojo" data-accion="cancelar-salida" data-id="${esc(seleccion.id)}" ${estado.procesando ? "disabled" : ""}>Cancelar salida</button>` : ""}</section>` : "";
@@ -33,9 +35,9 @@ export function paginaSalidas() {
       <select class="campo" data-filtro="sal-ruta"><option value="todas">Todas las rutas</option>${estado.rutas.map((ruta) => `<option value="${esc(ruta.id)}" ${f.ruta === ruta.id ? "selected" : ""}>${esc(ruta.nombre)}</option>`).join("")}</select>
     </div>
     <div class="tarjeta tabla-caja">${cuerpoTabla}</div>
-    <p class="pie-tabla"><span>${estado.catalogoCargando ? "Consultando…" : `${lista.length} registros`}</span></p>
+    ${estado.catalogoCargando ? "" : pag.pie}
     ${detalle}`;
-  return shell("Transporte Exclusivo Estudiantil / Salidas", "/salidas", cuerpo);
+  return shell("Salidas", "/salidas", cuerpo);
 }
 
 export function borradorSalida(id) {
@@ -73,7 +75,7 @@ export function paginaCrearSalida(id) {
   const ruta = estado.rutas.find((item) => item.id === b.rutaId);
   const operador = estado.operadores.find((o) => o.uid === b.operadorId);
   const cuerpo = `
-    <p class="sub"><a href="#/salidas">Salidas</a> / ${id ? "Edita una salida programada." : "Programa una nueva salida."}</p>
+    <a class="volver" href="#/salidas">‹ Salidas</a>
     ${encabezado(id ? "Editar salida" : "Crear salida", "")}
     <div class="rejilla">
       <div>
@@ -106,7 +108,7 @@ export function paginaCrearSalida(id) {
         <a class="boton-linea boton-ancho" href="#/salidas">Cancelar</a>
       </aside>
     </div>`;
-  return shell("Transporte Exclusivo Estudiantil / Salidas", "/salidas", cuerpo);
+  return shell(id ? "Editar salida" : "Crear salida", "/salidas", cuerpo);
 }
 
 export function leerBorradorSalida() {

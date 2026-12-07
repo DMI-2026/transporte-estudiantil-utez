@@ -5,7 +5,7 @@ import { dinero, encabezado, esc } from "../util.js";
 
 export function paginaTarifas() {
   const t = estado.tarifas;
-  if (t.cargando) return shell("Transporte Exclusivo Estudiantil / Tarifas", "/tarifas", "<p class='nota'>Cargando tarifas…</p>");
+  if (t.cargando) return shell("Tarifas", "/tarifas", "<p class='nota'>Cargando tarifas…</p>");
   const r = t.regla || { base: 10, costoKm: 1.5, porcentajeOperador: 0.7 };
   const ejemplo = Math.round(r.base + 10 * r.costoKm);
   const ing = t.ingresos;
@@ -33,7 +33,7 @@ export function paginaTarifas() {
       <article class="tarjeta"><div class="etiqueta">Pagos</div><div class="numero">${ing ? ing.pagos : "—"}</div></article>
     </section>
     <div class="aviso">Los ingresos salen de los pagos aprobados que confirmaron su reserva; los marcados para reembolso no cuentan. La comisión de Mercado Pago no está descontada.</div>`;
-  return shell("Transporte Exclusivo Estudiantil / Tarifas", "/tarifas", cuerpo);
+  return shell("Tarifas", "/tarifas", cuerpo);
 }
 
 export async function cargarTarifas() {

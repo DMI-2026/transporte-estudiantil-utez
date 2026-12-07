@@ -1,5 +1,6 @@
 import { FB } from "../firebase.js";
 import { estado } from "../estado.js";
+import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { encabezado, esc } from "../util.js";
 
@@ -19,7 +20,7 @@ export function nombreAccion(a) {
 
 export function paginaAuditoria() {
   const au = estado.auditoria;
-  if (au.cargando) return shell("Transporte Exclusivo Estudiantil / Auditoría", "/auditoria", "<p class='nota'>Cargando bitácora…</p>");
+  if (au.cargando) return shell("Auditoría", "/auditoria", "<p class='nota'>Cargando bitácora…</p>");
   const nombres = Object.fromEntries(estado.usuarios.map((u) => [u.uid ?? u.id, u.nombre]));
   const quien = (uid) => (uid ? nombres[uid] || uid : "Sistema");
   const texto = au.texto.trim().toLowerCase();
@@ -30,6 +31,7 @@ export function paginaAuditoria() {
   });
   const fecha = (d) => (d ? d.toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
   const json = (o) => (o ? esc(JSON.stringify(o, null, 2)) : "—");
+  const pag = paginar("auditoria", lista);
   const cuerpo = `
     ${encabezado("Bitácora de auditoría", "Cambios de roles, verificaciones, rutas, salidas, tarifas y unidades, con quién los hizo. No se puede editar ni borrar.")}
     <div class="herramientas">
@@ -39,10 +41,10 @@ export function paginaAuditoria() {
     </div>
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Documento</th></tr></thead>
-      <tbody>${lista.map((e) => `<tr class="fila" data-accion="aud-abrir" data-id="${esc(e.id)}"><td>${esc(fecha(e.fecha))}</td><td>${esc(quien(e.usuarioId))}</td><td>${esc(nombreAccion(e.accion))}</td><td>${esc(e.entidad)} · ${esc(e.entidadId)}</td></tr>${au.abierto === e.id ? `<tr><td colspan="4"><div class="dos"><div><strong>Antes</strong><pre>${json(e.datosPrevios)}</pre></div><div><strong>Después</strong><pre>${json(e.datosNuevos)}</pre></div></div></td></tr>` : ""}`).join("") || `<tr><td colspan="4">No hay cambios registrados en este periodo.</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((e) => `<tr class="fila" data-accion="aud-abrir" data-id="${esc(e.id)}"><td>${esc(fecha(e.fecha))}</td><td>${esc(quien(e.usuarioId))}</td><td>${esc(nombreAccion(e.accion))}</td><td>${esc(e.entidad)} · ${esc(e.entidadId)}</td></tr>${au.abierto === e.id ? `<tr><td colspan="4"><div class="dos"><div><strong>Antes</strong><pre>${json(e.datosPrevios)}</pre></div><div><strong>Después</strong><pre>${json(e.datosNuevos)}</pre></div></div></td></tr>` : ""}`).join("") || `<tr><td colspan="4">No hay cambios registrados en este periodo.</td></tr>`}</tbody>
     </table></div>
-    <p class="pie-tabla"><span>${lista.length} registros</span></p>`;
-  return shell("Transporte Exclusivo Estudiantil / Auditoría", "/auditoria", cuerpo);
+    ${pag.pie}`;
+  return shell("Auditoría", "/auditoria", cuerpo);
 }
 
 export async function cargarAuditoria() {

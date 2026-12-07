@@ -68,8 +68,9 @@ export function salidasDeHoy() {
   return estado.salidas.filter((item) => item.fecha === hoyISO());
 }
 
-export function encabezado(titulo, sub, accion) {
-  return `<div class="encabezado"><div><h1>${titulo}</h1><p class="sub">${sub}</p></div>${accion || ""}</div>`;
+/** El título vive en el encabezado de la página (layout.js); aquí solo queda la acción. */
+export function encabezado(_titulo, _sub, accion) {
+  return accion ? `<div class="encabezado">${accion}</div>` : "";
 }
 
 export function dinero(n) {
