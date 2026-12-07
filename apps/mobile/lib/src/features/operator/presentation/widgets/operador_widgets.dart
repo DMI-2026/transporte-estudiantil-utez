@@ -111,7 +111,9 @@ class ContadorCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(
               etiqueta,
-              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.muted,
+              ),
             ),
           ],
         ),
@@ -170,13 +172,16 @@ class ProgresoParadas extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              actual ? '${parada.nombre} · Actual' : parada.nombre,
+                              actual
+                                  ? '${parada.nombre} · Actual'
+                                  : parada.nombre,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 color: pasada || actual
                                     ? AppColors.primary
                                     : AppColors.ink,
-                                fontWeight:
-                                    actual ? FontWeight.w700 : FontWeight.w500,
+                                fontWeight: actual
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
                               ),
                             ),
                             Text(
@@ -195,6 +200,50 @@ class ProgresoParadas extends StatelessWidget {
             },
           ),
       ],
+    );
+  }
+}
+
+/// Cuántos han abordado de los que apartaron: "10/20" y cuántos faltan.
+class ContadorAbordaje extends StatelessWidget {
+  const ContadorAbordaje({super.key, required this.salida});
+
+  final SalidaOperador salida;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final faltan = salida.porAbordar < 0 ? 0 : salida.porAbordar;
+    final leyenda = salida.reservas == 0
+        ? 'Aún no hay reservas confirmadas'
+        : faltan == 0
+        ? 'Todos abordaron'
+        : faltan == 1
+        ? 'Falta 1 por abordar'
+        : 'Faltan $faltan por abordar';
+    return Semantics(
+      label: '${salida.abordados} de ${salida.reservas} abordaron. $leyenda.',
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            '${salida.abordados}/${salida.reservas}',
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              'abordaron · $leyenda',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.muted,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
