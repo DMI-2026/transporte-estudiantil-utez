@@ -2,7 +2,7 @@ import { FB } from "../firebase.js";
 import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
-import { celdaIcono, encabezado, esc, ficha, icono, modal } from "../util.js";
+import { encabezado, esc, ficha, icono, modal } from "../util.js";
 
 export const ACCIONES_AUDITORIA = {
   cambiar_rol: "Cambio de rol",
@@ -54,7 +54,7 @@ export function paginaAuditoria() {
     </div>
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Documento</th><th>Ver</th></tr></thead>
-      <tbody>${pag.filas.map((e) => `<tr><td>${celdaIcono("lista", fecha(e.fecha))}</td><td>${esc(quien(e.usuarioId))}</td><td>${esc(nombreAccion(e.accion))}</td><td>${esc(e.entidad)} · ${esc(e.entidadId)}</td><td><button class="boton-icono" data-accion="aud-abrir" data-id="${esc(e.id)}" title="Ver detalle" aria-label="Ver detalle del cambio">${icono("ojo")}</button></td></tr>`).join("") || `<tr><td colspan="5">No hay cambios registrados en este periodo.</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((e) => `<tr><td>${esc(fecha(e.fecha))}</td><td>${esc(quien(e.usuarioId))}</td><td>${esc(nombreAccion(e.accion))}</td><td>${esc(e.entidad)} · ${esc(e.entidadId)}</td><td><button class="boton-icono" data-accion="aud-abrir" data-id="${esc(e.id)}" title="Ver detalle" aria-label="Ver detalle del cambio">${icono("ojo")}</button></td></tr>`).join("") || `<tr><td colspan="5">No hay cambios registrados en este periodo.</td></tr>`}</tbody>
     </table></div>
     ${pag.pie}
     ${modalDetalle}`;
