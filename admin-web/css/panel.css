@@ -710,3 +710,20 @@ table.cambios td { padding: 6px 10px; font-size: 14px; border-bottom: 1px solid 
 .estado { white-space: nowrap; }
 .tabla-modal { background: transparent; margin-top: 6px; } .tabla-modal th { background: transparent; } .modal:has(.tabla-modal) { width: min(620px, 100%); }
 #lugar-mapa { position: relative; z-index: 0; isolation: isolate; }
+
+/* ===== Barra lateral minimizable ===== */
+.app { transition: grid-template-columns 0.2s ease; }
+.barra-boton { position: absolute; top: 14px; right: -13px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--linea); background: #fff; color: var(--suave); display: grid; place-items: center; box-shadow: var(--sombra); z-index: 5; padding: 0; }
+.barra-boton:hover { color: var(--verde-oscuro); background: var(--menta); }
+.barra-boton svg { width: 15px; height: 15px; }
+.barra { position: sticky; }
+.logo-mini { display: none; }
+.nav a { white-space: nowrap; }
+.app.barra-min { grid-template-columns: 68px 1fr; }
+.app.barra-min .barra { padding-left: 8px; padding-right: 8px; }
+.app.barra-min .logo-completo, .app.barra-min .etq, .app.barra-min .quien { display: none; }
+.app.barra-min .logo-mini { display: block; width: 34px; height: 34px; margin: 0 auto; }
+.app.barra-min .barra .marca { padding-bottom: 18px; }
+.app.barra-min .nav a { justify-content: center; padding: 10px 0; }
+.app.barra-min .nav a svg { width: 20px; height: 20px; }
+@media (max-width: 800px) { .barra-boton { display: none; } }

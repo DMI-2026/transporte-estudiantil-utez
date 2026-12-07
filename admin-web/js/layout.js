@@ -47,7 +47,7 @@ export function shell(titulo, seccion, cuerpo) {
     ["/monitoreo", "Monitoreo", "mapa"],
     ["/tarifas", "Tarifas", "dinero"],
     ["/soporte", "Soporte", "chat"],
-  ]).map(([href, etiqueta, ico]) => `<a class="${seccion === href ? "activa" : ""}" href="#${href}">${icono(ico)} ${etiqueta}</a>`).join("");
+  ]).map(([href, etiqueta, ico]) => `<a class="${seccion === href ? "activa" : ""}" href="#${href}" title="${etiqueta}" aria-label="${etiqueta}">${icono(ico)}<span class="etq">${etiqueta}</span></a>`).join("");
 
   const verPendientes = pendientes();
   const incAbiertas = estado.incidencias.filter((x) => x.estado === "Abierto");
@@ -65,12 +65,13 @@ export function shell(titulo, seccion, cuerpo) {
     : "";
   const campana = `<div class="avisos-global"><button class="campana" data-accion="campana" aria-label="Notificaciones" aria-expanded="${estado.campana}">${icono("campana")}${totalAvisos ? '<i class="punto-aviso"></i>' : ""}</button>${panelAvisos}</div>`;
 
-  return `<div class="app">
+  return `<div class="app ${estado.barraMin ? "barra-min" : ""}">
     <aside class="barra ${estado.menu ? "abierta" : ""}">
-      <a class="marca" href="#/" aria-label="Ir al inicio"><img src="img/logo-utez.png" alt="UTEZ"></a>
+      <button class="barra-boton" data-accion="barra-min" aria-label="${estado.barraMin ? "Expandir el menú" : "Minimizar el menú"}" aria-expanded="${!estado.barraMin}" title="${estado.barraMin ? "Expandir menú" : "Minimizar menú"}">${icono(estado.barraMin ? "der" : "izq")}</button>
+      <a class="marca" href="#/" aria-label="Ir al inicio"><img class="logo-completo" src="img/logo-utez.png" alt="UTEZ"><img class="logo-mini" src="img/favicon-180.png" alt="UTEZ"></a>
       <nav class="nav">${nav}</nav>
       <div class="pie-barra">
-        <a class="quien" href="#/perfil">${esc(estado.perfil.corto)}<small>${esc(estado.perfil.rol)} · Mi perfil</small></a>
+        <a class="quien" href="#/perfil" title="Mi perfil">${esc(estado.perfil.corto)}<small>${esc(estado.perfil.rol)} · Mi perfil</small></a>
       </div>
     </aside>
     <div class="principal">

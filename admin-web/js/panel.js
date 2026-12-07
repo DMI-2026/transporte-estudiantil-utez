@@ -164,6 +164,28 @@ document.getElementById("app").addEventListener("focusin", (evento) => {
   }
 });
 
+/**
+ * Secciones que piden sus datos al abrirse (monitoreo, soporte, auditoría, tarifas).
+ * Se llama al cambiar de ruta y también al iniciar sesión, para que recargar la
+ * página estando ya en una de ellas no la deje vacía.
+ */
+function cargarSeccionBajoDemanda() {
+  if (!estado.sesion) return;
+  const { path } = parseRuta();
+  if (path === "/monitoreo") cargarMonitoreo().then(pintar);
+  if (path === "/soporte") cargarSoporte();
+  if (path === "/auditoria") {
+    estado.auditoria.cargando = true;
+    pintar();
+    cargarAuditoria().then(pintar);
+  }
+  if (path === "/tarifas") {
+    estado.tarifas.cargando = true;
+    pintar();
+    cargarTarifas().then(pintar);
+  }
+}
+
 window.addEventListener("hashchange", () => {
   estado.busqueda = { texto: "", abierta: false };
   estado.menuNuevo = false;
@@ -192,19 +214,8 @@ window.addEventListener("hashchange", () => {
     pintar();
     cargarUsuarios().then(repintarSinPerder);
   }
-  if (estado.sesion && path === "/monitoreo") cargarMonitoreo().then(pintar);
-  if (estado.sesion && path === "/soporte") cargarSoporte();
-  if (estado.sesion && path === "/auditoria") {
-    estado.auditoria.cargando = true;
-    pintar();
-    cargarAuditoria().then(pintar);
-  }
   if (estado.sesion && (path.startsWith("/unidades") || path.startsWith("/salidas"))) cargarUnidades().then(repintarSinPerder);
-  if (estado.sesion && path === "/tarifas") {
-    estado.tarifas.cargando = true;
-    pintar();
-    cargarTarifas().then(pintar);
-  }
+  cargarSeccionBajoDemanda();
   cargarCredencial();
   cargarExpediente();
 });
@@ -247,6 +258,7 @@ FB.disponible().then((hay) => {
       estado.credencial = { uid: "", estado: "", urls: [] };
     }
     pintar();
+    cargarSeccionBajoDemanda();
     cargarCredencial();
     cargarExpediente();
   });

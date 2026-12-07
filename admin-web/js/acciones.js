@@ -13,6 +13,14 @@ import { pintar, repintarSinPerder } from "./render.js";
 import { parseRuta } from "./util.js";
 
 export function manejar(accion, datos) {
+  if (accion === "barra-min") {
+    estado.barraMin = !estado.barraMin;
+    try { localStorage.setItem("panel.barraMin", estado.barraMin ? "1" : "0"); } catch { /* sin almacenamiento: solo dura la sesión */ }
+    pintar();
+    // El mapa de monitoreo cambia de ancho: se le avisa para que se redibuje.
+    window.setTimeout(() => estado.monitoreo.mapa?.invalidateSize(), 250);
+    return;
+  }
   if (accion === "nuevo-menu") {
     estado.menuNuevo = !estado.menuNuevo;
     pintar();
