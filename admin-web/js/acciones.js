@@ -4,7 +4,7 @@ import { estado } from "./estado.js";
 import { cambiarPagina, reiniciarPaginas } from "./paginador.js";
 import { cargarIncidencias } from "./paginas/incidencias.js";
 import { cargarMonitoreo } from "./paginas/monitoreo.js";
-import { cargarCatalogo, errorDeRuta, leerBorradorRuta } from "./paginas/rutas.js";
+import { borradorDeRegreso, cargarCatalogo, errorDeRuta, leerBorradorRuta } from "./paginas/rutas.js";
 import { errorDeSalida, leerBorradorSalida } from "./paginas/salidas.js";
 import { cargarDetalleUnidad, cargarUnidades, nombreUnidad } from "./paginas/unidades.js";
 import { cargarExpediente, cargarVerificaciones } from "./paginas/verificaciones.js";
@@ -44,6 +44,14 @@ export function manejar(accion, datos) {
   }
   if (accion === "salir") {
     FB.cerrarSesion();
+    return;
+  }
+  if (accion === "ruta-regreso") {
+    leerBorradorRuta();
+    if (!estado.borradorRuta || estado.borradorRuta.id === "nueva") return;
+    estado.borradorRuta = borradorDeRegreso(estado.borradorRuta);
+    estado.aviso = "Revisa el nombre y las paradas, y guarda la ruta de regreso.";
+    location.hash = "#/rutas/nueva";
     return;
   }
   if (accion === "ver-ruta") {

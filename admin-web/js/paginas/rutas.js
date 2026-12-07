@@ -88,10 +88,30 @@ export function paginaEditarRuta(id) {
         ${borrador.error ? `<p class="error" role="alert">${esc(borrador.error)}</p>` : ""}
         <p class="nota">Los cambios se aplicarán a futuras salidas. Las paradas quitadas se desactivan para no romper reservas existentes.</p>
         <button class="boton boton-ancho" data-accion="guardar-ruta" ${estado.procesando ? "disabled" : ""}>Guardar cambios</button>
+        ${id === "nueva" ? "" : `<button class="boton-linea boton-ancho" data-accion="ruta-regreso">Crear ruta de regreso</button>`}
         <a class="boton-linea boton-ancho" href="#/rutas" data-accion="descartar-ruta">Descartar cambios</a>
       </aside>
     </div>`;
   return shell(titulo.replace(/&amp;|&lt;|&gt;|&quot;/g, (m) => ({ "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"' }[m])), "/rutas", cuerpo);
+}
+
+/** "A → B" pasa a "B → A"; si el nombre no tiene flecha, "Regreso: nombre". */
+export function nombreDeRegreso(nombre) {
+  const partes = String(nombre).split(/\s*(?:→|->)\s*/).filter(Boolean);
+  return partes.length === 2 ? `${partes[1]} → ${partes[0]}` : `Regreso: ${nombre}`;
+}
+
+/** Borrador de una ruta nueva con las mismas paradas en orden inverso. */
+export function borradorDeRegreso(origen) {
+  return {
+    id: "nueva",
+    nombre: nombreDeRegreso(origen.nombre),
+    activa: origen.activa,
+    descripcion: `Regreso de ${origen.nombre}.`,
+    paradas: [...origen.paradas].reverse().map((p) => ({ nombre: p.nombre, lat: p.lat, lng: p.lng })),
+    eliminadas: [],
+    error: "",
+  };
 }
 
 export function leerBorradorRuta() {
