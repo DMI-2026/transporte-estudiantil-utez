@@ -40,6 +40,7 @@ export const estado = {
     incidencias: { texto: "", estado: "todos", tipo: "todos" },
     usuarios: { tab: "todos", texto: "", rol: "todos", verificacion: "todas" },
     rutas: { texto: "", seleccion: "" },
+    unidades: { texto: "", estado: "todas", docs: "todos" },
   },
   foco: "",
   borradorRuta: null,

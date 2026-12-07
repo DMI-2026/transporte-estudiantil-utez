@@ -129,6 +129,11 @@ export function manejar(accion, datos) {
     pintar();
     return;
   }
+  if (accion === "tab-uni-estado") {
+    estado.filtros.unidades.estado = datos.valor;
+    pintar();
+    return;
+  }
   if (accion === "tab-inc-estado") {
     estado.filtros.incidencias.estado = datos.valor;
     pintar();

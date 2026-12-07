@@ -70,6 +70,7 @@ document.getElementById("app").addEventListener("input", (evento) => {
   if (filtro === "salidas") estado.filtros.salidas.texto = valor;
   if (filtro === "incidencias") estado.filtros.incidencias.texto = valor;
   if (filtro === "usuarios") estado.filtros.usuarios.texto = valor;
+  if (filtro === "unidades") estado.filtros.unidades.texto = valor;
   if (filtro === "aud-texto") estado.auditoria.texto = valor;
   pintar();
 });
@@ -100,6 +101,7 @@ document.getElementById("app").addEventListener("change", (evento) => {
   if (filtro === "inc-estado") estado.filtros.incidencias.estado = valor;
   if (filtro === "inc-tipo") estado.filtros.incidencias.tipo = valor;
   if (filtro === "usr-rol") estado.filtros.usuarios.rol = valor;
+  if (filtro === "uni-docs") estado.filtros.unidades.docs = valor;
   if (filtro === "usr-ver") estado.filtros.usuarios.verificacion = valor;
   if (filtro === "sop-filtro") estado.soporte.filtro = valor;
   if (filtro === "aud-accion") estado.auditoria.accion = valor;
