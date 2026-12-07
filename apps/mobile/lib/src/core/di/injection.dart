@@ -83,12 +83,10 @@ Future<void> configureDependencies() async {
 }
 
 void _configureCore() {
-  getIt.registerLazySingleton<FirebaseFirestore>(() {
-    if (!FirebaseBootstrap.isReady) {
-      return UnavailableFirestore();
-    }
-    return FirebaseFirestore.instance;
-  });
+  _segunFirebase<FirebaseFirestore>(
+    demo: () => UnavailableFirestore(),
+    real: () => FirebaseFirestore.instance,
+  );
 }
 
 void _configureRoutes() {
@@ -102,70 +100,57 @@ void _configureRoutes() {
 /// Módulo estudiante: reservas usan Firestore si Firebase está listo;
 /// el resto sigue en fuentes de demostración hasta su issue de backend.
 void _configureEstudiante() {
-  getIt.registerLazySingleton<ReservationsDataSource>(() {
-    if (!FirebaseBootstrap.isReady) {
-      return DemoReservationsDataSource();
-    }
-    return FirestoreReservationsDataSource(
+  _segunFirebase<ReservationsDataSource>(
+    demo: () => DemoReservationsDataSource(),
+    real: () => FirestoreReservationsDataSource(
       firestore: getIt<FirebaseFirestore>(),
       currentUid: () => FirebaseAuth.instance.currentUser?.uid,
-    );
-  });
-  getIt.registerLazySingleton<PagosGateway>(() {
-    if (!FirebaseBootstrap.isReady) {
-      return const DemoPagosGateway();
-    }
-    return CallablePagosGateway(FirebaseFunctions.instance);
-  });
-  getIt.registerLazySingleton<PaseGateway>(() {
-    if (!FirebaseBootstrap.isReady) {
-      return const DemoPaseGateway();
-    }
+    ),
+  );
+  _segunFirebase<PagosGateway>(
+    demo: () => const DemoPagosGateway(),
+    real: () => CallablePagosGateway(FirebaseFunctions.instance),
+  );
+  _segunFirebase<PaseGateway>(
+    demo: () => const DemoPaseGateway(),
     // Guarda el último pase para mostrarlo sin conexión (#142).
-    return PaseConRespaldo(CallablePaseGateway(FirebaseFunctions.instance));
-  });
+    real: () =>
+        PaseConRespaldo(CallablePaseGateway(FirebaseFunctions.instance)),
+  );
   getIt.registerLazySingleton<ReservationsRepository>(
     () => ReservationsRepositoryImpl(getIt<ReservationsDataSource>()),
   );
-  getIt.registerLazySingleton<EtaGateway>(() {
-    if (!FirebaseBootstrap.isReady) {
-      return const DemoEtaGateway();
-    }
-    return CallableEtaGateway(FirebaseFunctions.instance);
-  });
-  getIt.registerLazySingleton<TripRepository>(() {
-    if (!FirebaseBootstrap.isReady) {
-      return DemoTripRepository(getIt<ReservationsDataSource>());
-    }
-    return FirestoreTripRepository(
+  _segunFirebase<EtaGateway>(
+    demo: () => const DemoEtaGateway(),
+    real: () => CallableEtaGateway(FirebaseFunctions.instance),
+  );
+  _segunFirebase<TripRepository>(
+    demo: () => DemoTripRepository(getIt<ReservationsDataSource>()),
+    real: () => FirestoreTripRepository(
       firestore: getIt<FirebaseFirestore>(),
       reservas: getIt<ReservationsDataSource>(),
       eta: getIt<EtaGateway>(),
       currentUid: () => FirebaseAuth.instance.currentUser?.uid,
-    );
-  });
-  getIt.registerLazySingleton<IncidentsDataSource>(() {
-    if (!FirebaseBootstrap.isReady) {
-      return DemoIncidentsDataSource();
-    }
-    return FirestoreIncidentsDataSource(
+    ),
+  );
+  _segunFirebase<IncidentsDataSource>(
+    demo: () => DemoIncidentsDataSource(),
+    real: () => FirestoreIncidentsDataSource(
       firestore: getIt<FirebaseFirestore>(),
       storage: FirebaseStorage.instance,
       currentUid: () => FirebaseAuth.instance.currentUser?.uid,
-    );
-  });
+    ),
+  );
   getIt.registerLazySingleton<IncidentsRepository>(
     () => IncidentsRepositoryImpl(getIt<IncidentsDataSource>()),
   );
-  getIt.registerLazySingleton<ProfileDataSource>(() {
-    if (!FirebaseBootstrap.isReady) {
-      return DemoProfileDataSource();
-    }
-    return FirestoreProfileDataSource(
+  _segunFirebase<ProfileDataSource>(
+    demo: () => DemoProfileDataSource(),
+    real: () => FirestoreProfileDataSource(
       firestore: getIt<FirebaseFirestore>(),
       currentUid: () => FirebaseAuth.instance.currentUser?.uid,
-    );
-  });
+    ),
+  );
   getIt.registerLazySingleton<ProfileRepository>(
     () => ProfileRepositoryImpl(getIt<ProfileDataSource>()),
   );
@@ -173,30 +158,23 @@ void _configureEstudiante() {
 
 /// Módulo operador: salidas en Firestore si Firebase está listo.
 void _configureOperador() {
-  getIt.registerLazySingleton<QrSalidaGateway>(() {
-    if (!FirebaseBootstrap.isReady) {
-      return const DemoQrSalidaGateway();
-    }
-    return CallableQrSalidaGateway(FirebaseFunctions.instance);
-  });
-  getIt.registerLazySingleton<GananciasGateway>(() {
-    if (!FirebaseBootstrap.isReady) {
-      return const DemoGananciasGateway();
-    }
-    return CallableGananciasGateway(FirebaseFunctions.instance);
-  });
+  _segunFirebase<QrSalidaGateway>(
+    demo: () => const DemoQrSalidaGateway(),
+    real: () => CallableQrSalidaGateway(FirebaseFunctions.instance),
+  );
+  _segunFirebase<GananciasGateway>(
+    demo: () => const DemoGananciasGateway(),
+    real: () => CallableGananciasGateway(FirebaseFunctions.instance),
+  );
   getIt.registerLazySingleton<ImpactoService>(
     () => const SensoresImpactoService(),
   );
   getIt.registerLazySingleton<UbicacionService>(GeolocatorUbicacionService.new);
   getIt.registerLazySingleton<ConectividadService>(ConnectivityPlusService.new);
   getIt.registerLazySingleton<ColaQrOffline>(ColaQrOffline.new);
-  getIt.registerLazySingleton<OperatorRepository>(() {
-    final demo = DemoOperatorDataSource();
-    if (!FirebaseBootstrap.isReady) {
-      return OperatorRepositoryImpl(demo);
-    }
-    return OperatorRepositoryImpl(
+  _segunFirebase<OperatorRepository>(
+    demo: () => OperatorRepositoryImpl(DemoOperatorDataSource()),
+    real: () => OperatorRepositoryImpl(
       FirestoreOperatorDataSource(
         firestore: getIt<FirebaseFirestore>(),
         storage: FirebaseStorage.instance,
@@ -205,9 +183,18 @@ void _configureOperador() {
         pasajeros: CallablePasajerosGateway(FirebaseFunctions.instance),
         llegadas: CallableLlegadaGateway(FirebaseFunctions.instance),
       ),
-    );
-  });
+    ),
+  );
 }
+
+/// Registra [T] con la implementación real cuando Firebase está listo y con la
+/// de demostración cuando no (#156): un solo lugar decide el modo.
+void _segunFirebase<T extends Object>({
+  required T Function() demo,
+  required T Function() real,
+}) => getIt.registerLazySingleton<T>(
+  () => FirebaseBootstrap.isReady ? real() : demo(),
+);
 
 Future<void> _configureAuth() async {
   getIt.registerLazySingleton<CamaraService>(ImagePickerCamaraService.new);
@@ -221,55 +208,51 @@ Future<void> _configureAuth() async {
     ),
   );
   getIt.registerLazySingleton<Compartidor>(() => const SharePlusCompartidor());
-  getIt.registerLazySingleton<AdminResumenGateway>(() {
-    if (!FirebaseBootstrap.isReady) return const DemoAdminResumenGateway();
-    return FirestoreAdminResumenGateway(getIt<FirebaseFirestore>());
-  });
-  getIt.registerLazySingleton<SoporteGateway>(() {
-    if (!FirebaseBootstrap.isReady) return DemoSoporteGateway();
-    return FirestoreSoporteGateway(getIt<FirebaseFirestore>());
-  });
-  getIt.registerLazySingleton<ReporteRapidoGateway>(() {
-    if (!FirebaseBootstrap.isReady) return const DemoReporteRapidoGateway();
-    return FirestoreReporteRapidoGateway(
+  _segunFirebase<AdminResumenGateway>(
+    demo: () => const DemoAdminResumenGateway(),
+    real: () => FirestoreAdminResumenGateway(getIt<FirebaseFirestore>()),
+  );
+  _segunFirebase<SoporteGateway>(
+    demo: () => DemoSoporteGateway(),
+    real: () => FirestoreSoporteGateway(getIt<FirebaseFirestore>()),
+  );
+  _segunFirebase<ReporteRapidoGateway>(
+    demo: () => const DemoReporteRapidoGateway(),
+    real: () => FirestoreReporteRapidoGateway(
       firestore: getIt<FirebaseFirestore>(),
       currentUid: () => FirebaseAuth.instance.currentUser?.uid,
-    );
-  });
-  getIt.registerLazySingleton<PanicoService>(() {
-    if (!FirebaseBootstrap.isReady) return const DemoPanicoService();
-    return CallablePanicoService(FirebaseFunctions.instance);
-  });
-  getIt.registerLazySingleton<CompartirViajeService>(() {
-    if (!FirebaseBootstrap.isReady) return const DemoCompartirViajeService();
-    return CallableCompartirViajeService(FirebaseFunctions.instance);
-  });
-  getIt.registerLazySingleton<ExpedienteGateway>(() {
-    if (!FirebaseBootstrap.isReady) return DemoExpedienteGateway();
-    return FirebaseExpedienteGateway(
+    ),
+  );
+  _segunFirebase<PanicoService>(
+    demo: () => const DemoPanicoService(),
+    real: () => CallablePanicoService(FirebaseFunctions.instance),
+  );
+  _segunFirebase<CompartirViajeService>(
+    demo: () => const DemoCompartirViajeService(),
+    real: () => CallableCompartirViajeService(FirebaseFunctions.instance),
+  );
+  _segunFirebase<ExpedienteGateway>(
+    demo: () => DemoExpedienteGateway(),
+    real: () => FirebaseExpedienteGateway(
       firestore: getIt<FirebaseFirestore>(),
       storage: FirebaseStorage.instance,
-    );
-  });
-  getIt.registerLazySingleton<AuthRepository>(() {
-    if (!FirebaseBootstrap.isReady) {
-      return UnavailableAuthRepository();
-    }
-    return AuthRepositoryImpl(
+    ),
+  );
+  _segunFirebase<AuthRepository>(
+    demo: () => UnavailableAuthRepository(),
+    real: () => AuthRepositoryImpl(
       authGateway: FirebaseAuthGateway(FirebaseAuth.instance),
       users: FirestoreUserRemoteDataSource(
         getIt<FirebaseFirestore>(),
         storage: FirebaseStorage.instance,
       ),
       cuenta: CallableCuentaGateway(FirebaseFunctions.instance),
-    );
-  });
-  getIt.registerLazySingleton<FcmTokenService>(() {
-    if (!FirebaseBootstrap.isReady) {
-      return const DemoFcmTokenService();
-    }
-    return FirebaseFcmTokenService(getIt<FirebaseFirestore>());
-  });
+    ),
+  );
+  _segunFirebase<FcmTokenService>(
+    demo: () => const DemoFcmTokenService(),
+    real: () => FirebaseFcmTokenService(getIt<FirebaseFirestore>()),
+  );
 
   final session = AuthSessionCubit(
     getIt<AuthRepository>(),
