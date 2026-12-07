@@ -15,6 +15,13 @@ function menuNuevo() {
   return `<div class="nuevo-global"><button class="boton" data-accion="nuevo-menu" aria-haspopup="menu" aria-expanded="${estado.menuNuevo}">+ Nuevo</button>${opciones}</div>`;
 }
 
+/** Etiqueta corta bajo el icono cuando la barra está minimizada (no caben los nombres completos). */
+const ABREVIATURAS = {
+  "/": "Inicio", "/monitoreo": "Monit.", "/salidas": "Salidas", "/rutas": "Rutas", "/incidencias": "Incid.",
+  "/soporte": "Soporte", "/verificaciones": "Verif.", "/usuarios": "Usuarios", "/unidades": "Unid.",
+  "/tarifas": "Tarifas", "/auditoria": "Audit.",
+};
+
 export function shell(titulo, seccion, cuerpo) {
   if (!estado.sesion) {
     const cuerpoSesion = estado.cargandoSesion
@@ -57,7 +64,7 @@ export function shell(titulo, seccion, cuerpo) {
     ["/unidades", "Unidades", "bus"],
     ["/tarifas", "Tarifas", "dinero"],
     ["/auditoria", "Auditoría", "lista"],
-  ]).map(([href, etiqueta, ico]) => `<a class="${seccion === href ? "activa" : ""}" href="#${href}" title="${etiqueta}" aria-label="${etiqueta}">${icono(ico)}<span class="etq">${etiqueta}</span></a>`).join("");
+  ]).map(([href, etiqueta, ico]) => `<a class="${seccion === href ? "activa" : ""}" href="#${href}" title="${etiqueta}" aria-label="${etiqueta}">${icono(ico)}<span class="etq">${etiqueta}</span><span class="etq-min" aria-hidden="true">${ABREVIATURAS[href] || etiqueta}</span></a>`).join("");
 
   const verPendientes = pendientes();
   const incAbiertas = estado.incidencias.filter((x) => x.estado === "Abierto");

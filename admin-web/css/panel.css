@@ -789,3 +789,9 @@ table.cambios td { padding: 6px 10px; font-size: 14px; border-bottom: 1px solid 
 .login-spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--gris-campo); border-top-color: var(--verde); animation: giro 0.8s linear infinite; }
 @keyframes giro { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .login-spinner { animation: none; } }
+
+/* Barra minimizada: etiqueta corta bajo cada icono */
+.etq-min { display: none; }
+.app.barra-min .nav a { flex-direction: column; gap: 2px; padding: 8px 0 6px; }
+.app.barra-min .nav a .etq-min { display: block; font-size: 10px; font-weight: 600; line-height: 1.1; letter-spacing: 0; max-width: 100%; overflow: hidden; text-overflow: clip; }
+.app.barra-min .nav a.activa .etq-min { color: #fff; }
