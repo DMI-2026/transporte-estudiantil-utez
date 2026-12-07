@@ -15,12 +15,12 @@ class LoginCubit extends Cubit<LoginState> {
     // Se valida en el orden del formulario: primero correo (#170).
     final emailError = RegistrationValidator.loginEmailError(email);
     if (emailError != null) {
-      emit(LoginState.failure(emailError));
+      emit(LoginState.failure(emailError, campo: LoginCampo.correo));
       return;
     }
     final passwordError = RegistrationValidator.passwordError(password);
     if (passwordError != null) {
-      emit(LoginState.failure(passwordError));
+      emit(LoginState.failure(passwordError, campo: LoginCampo.contrasena));
       return;
     }
 

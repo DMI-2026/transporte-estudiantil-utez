@@ -29,6 +29,7 @@ void main() {
 
       expect(cubit.state.status, LoginStatus.failure);
       expect(cubit.state.message, contains('8 caracteres'));
+      expect(cubit.state.campo, LoginCampo.contrasena);
       expect(repo.signInCalls, 0);
     });
 
@@ -40,6 +41,7 @@ void main() {
 
       expect(cubit.state.status, LoginStatus.failure);
       expect(cubit.state.message, 'Correo no válido.');
+      expect(cubit.state.campo, LoginCampo.correo);
       expect(repo.signInCalls, 0);
     });
 
