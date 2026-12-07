@@ -28,8 +28,8 @@ export const estado = {
   tarifas: { cargando: false, regla: null, ingresos: null, dias: 7, error: "" },
   unidades: [],
   auditoria: { eventos: [], cargando: false, dias: 7, texto: "", accion: "todas", abierto: "" },
-  unidad: { seleccion: "", detalle: null, borrador: null },
-  soporte: { casos: [], dejar: null, seleccion: "", mensajes: [], dejarChat: null, filtro: "abiertos", enlace: "" },
+  unidad: { seleccion: "", detalle: null, borrador: null, modal: null },
+  soporte: { creando: false, casos: [], dejar: null, seleccion: "", mensajes: [], dejarChat: null, filtro: "abiertos", enlace: "" },
   monitoreo: { salidas: [], dejar: null, seleccion: "", detalle: null, ruta: "todas", operador: "todos", kpis: [], dias: 7, mapa: null, capa: null, nodo: null },
   perfil: { ...DATOS.perfil },
   filtros: {

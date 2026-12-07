@@ -1,5 +1,4 @@
 import { FB } from "../firebase.js";
-import { urlSegura } from "../seguro.js";
 import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
@@ -27,28 +26,17 @@ export function paginaSoporte() {
          ${sel.tipo === "unidadDescompuesta" && sel.salidaId ? `<button class="boton-rojo" data-accion="caso-cancelar-salida" data-id="${esc(sel.salidaId)}">Cancelar la salida</button>` : ""}
        </div>
        ${sel.tipo === "unidadDescompuesta" ? `<p class="nota">Asigna otra unidad u operador editando la salida, o cancélala si no hay reemplazo; avisa la nueva hora en este chat.</p>` : ""}`;
-  const crear = estado.perfil.esSoporte ? "" : `
-    <section class="tarjeta" style="margin-top:16px"><h2>Cuentas de soporte</h2>
-      <form id="form-soporte">
-        <div class="fila-form">
-          <div class="grupo-campo"><label for="sop-nombre">Nombre</label><input id="sop-nombre" required></div>
-          <div class="grupo-campo"><label for="sop-correo">Correo</label><input id="sop-correo" type="email" required></div>
-        </div>
-        <button class="boton" type="submit" ${estado.procesando ? "disabled" : ""}>Crear cuenta de soporte</button>
-      </form>
-      ${urlSegura(so.enlace) ? `<p class="nota">Cuenta creada. Envía este enlace a la persona para que ponga su contraseña:</p><p><a href="${esc(urlSegura(so.enlace))}" target="_blank" rel="noopener">Enlace para la contraseña</a></p>` : ""}
-    </section>`;
   const pag = paginar("soporte", lista);
   const cuerpo = `
     ${encabezado("Soporte", "Casos de estudiantes y operadores con su chat.")}
     <div class="herramientas"><select class="campo" data-filtro="sop-filtro"><option value="abiertos" ${so.filtro === "abiertos" ? "selected" : ""}>Abiertos y en atención</option><option value="todos" ${so.filtro === "todos" ? "selected" : ""}>Todos</option></select></div>
-    <div class="dos">
+    <div class="dos-iguales">
       <section class="tarjeta tabla-caja"><table>
         <thead><tr><th>Caso</th><th>Tipo</th><th>Estado</th></tr></thead>
         <tbody>${pag.filas.map((c) => `<tr class="fila" data-accion="caso-sel" data-id="${esc(c.id)}"><td>${celdaIcono("chat", c.asunto, c.ultimoMensaje || "")}</td><td>${esc(TIPOS_CASO[c.tipo] || c.tipo)}</td><td>${punto(ESTADOS_CASO[c.estado] || c.estado)}</td></tr>`).join("") || `<tr><td colspan="3">No hay casos.</td></tr>`}</tbody>
       </table>${pag.pie}</section>
       <aside class="lateral"><section class="tarjeta">${chat}</section></aside>
-    </div>${crear}`;
+    </div>`;
   return shell("Soporte", "/soporte", cuerpo);
 }
 

@@ -57,7 +57,7 @@ export function paginaMonitoreo() {
       <select class="campo" data-filtro="mon-ruta"><option value="todas">Todas las rutas</option>${estado.rutas.map((r) => `<option value="${esc(r.id)}" ${m.ruta === r.id ? "selected" : ""}>${esc(r.nombre)}</option>`).join("")}</select>
       <select class="campo" data-filtro="mon-operador"><option value="todos">Todos los operadores</option>${estado.operadores.map((o) => `<option value="${esc(o.uid)}" ${m.operador === o.uid ? "selected" : ""}>${esc(o.nombre)}</option>`).join("")}</select>
     </div>
-    <section class="kpis">
+    <section class="kpis compactos">
       ${["enCurso", "programada", "problema", "sinSenal"].map((e) => kpi(null, "bus", ESTADOS_MAPA[e].texto, cuenta(e), "", ESTADOS_MAPA[e].color)).join("")}
     </section>
     <div class="dos">

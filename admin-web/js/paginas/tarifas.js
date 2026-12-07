@@ -12,6 +12,15 @@ export function paginaTarifas() {
   const cuerpo = `
     ${encabezado("Tarifas e ingresos", "Precio = base + km × costo por km, redondeado al peso. Km = distancia en línea recta de la parada a la última parada de la ruta.")}
     ${t.regla ? "" : `<div class="aviso">Aún no hay fórmula guardada: se cobra un precio fijo de $20. Guarda una para activar las tarifas por distancia.</div>`}
+    <div class="herramientas" style="margin-bottom:14px">
+      <select class="campo" data-filtro="tar-dias">${[7, 30, 90].map((d) => `<option value="${d}" ${t.dias === d ? "selected" : ""}>Últimos ${d} días</option>`).join("")}</select>
+    </div>
+    <section class="kpis">
+      ${kpi(null, "dinero", "Cobrado", ing ? dinero(ing.cobrado) : "—", ing ? `${ing.pagos} pagos aprobados` : "Sin datos")}
+      ${kpi(null, "user", "Para operadores", ing ? dinero(ing.paraOperadores) : "—")}
+      ${kpi(null, "check", "Comisión", ing ? dinero(ing.comision) : "—")}
+      ${kpi(null, "lista", "Pagos", ing ? ing.pagos : "—")}
+    </section>
     <section class="tarjeta">
       <h2>Fórmula</h2>
       <form id="form-tarifas">
@@ -24,15 +33,6 @@ export function paginaTarifas() {
         <p class="nota" style="margin-top:8px">Ejemplo: una parada a 10 km cuesta ${dinero(ejemplo)}; el operador recibe ${dinero(ejemplo * r.porcentajeOperador)}.</p>
         <button class="boton" type="submit" style="margin-top:16px" ${estado.procesando ? "disabled" : ""}>Guardar fórmula</button>
       </form>
-    </section>
-    <div class="herramientas" style="margin-top:16px">
-      <select class="campo" data-filtro="tar-dias">${[7, 30, 90].map((d) => `<option value="${d}" ${t.dias === d ? "selected" : ""}>Últimos ${d} días</option>`).join("")}</select>
-    </div>
-    <section class="kpis">
-      ${kpi(null, "dinero", "Cobrado", ing ? dinero(ing.cobrado) : "—", ing ? `${ing.pagos} pagos aprobados` : "Sin datos")}
-      ${kpi(null, "user", "Para operadores", ing ? dinero(ing.paraOperadores) : "—")}
-      ${kpi(null, "check", "Comisión", ing ? dinero(ing.comision) : "—")}
-      ${kpi(null, "lista", "Pagos", ing ? ing.pagos : "—")}
     </section>`;
   return shell("Tarifas", "/tarifas", cuerpo);
 }

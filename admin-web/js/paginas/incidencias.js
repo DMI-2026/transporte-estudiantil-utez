@@ -3,7 +3,7 @@ import { urlSegura } from "../seguro.js";
 import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
-import { celdaIcono, encabezado, esc, ficha, punto } from "../util.js";
+import { celdaIcono, encabezado, esc, ficha, icono, punto } from "../util.js";
 
 export function paginaIncidencias() {
   if (estado.incidenciasCargando) {
@@ -48,10 +48,11 @@ export function paginaDetalleIncidencia(id) {
     <div class="dos">
       <div>
         <section class="tarjeta">
-          <span class="chip activa">${esc(item.estado)}</span> <span class="chip">${esc(item.categoria)}</span>
+          <div class="perfil-etiquetas">${punto(item.estado)}<span class="chip">${esc(item.categoria)}</span></div>
+          <div class="meta-reporte"><span>${icono("reloj")} ${esc(item.fechaLarga)}</span><span>${icono("user")} Reportó: ${esc(item.autorLargo)}</span></div>
           <h2>Descripción del reporte</h2>
           <p>${esc(item.descripcion)}</p>
-          ${ficha([["Ruta", esc(item.ruta)], ["Salida", esc(item.salida)], ["Fecha", esc(item.fechaLarga)], ["Reportó", esc(item.autorLargo)]])}
+          ${ficha([["Ruta", esc(item.ruta)], ["Salida", esc(item.salida)], ["Unidad", esc(item.unidad)]])}
           ${urlSegura(item.fotoUrl) ? `<p><a href="${esc(urlSegura(item.fotoUrl))}" target="_blank" rel="noopener">Ver evidencia</a></p>` : "<p class='nota'>Sin archivos adjuntos.</p>"}
         </section>
       </div>

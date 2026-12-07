@@ -1,8 +1,27 @@
 import { FB } from "../firebase.js";
+import { urlSegura } from "../seguro.js";
 import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
-import { celdaPersona, encabezado, esc, ficha, punto } from "../util.js";
+import { celdaPersona, encabezado, esc, ficha, icono, modal, punto } from "../util.js";
+
+function modalSoporte() {
+  const so = estado.soporte;
+  if (!so.creando) return "";
+  const enlace = urlSegura(so.enlace);
+  return modal("Nueva cuenta de soporte", enlace
+    ? `<p>La cuenta se creó. Envía este enlace a la persona para que ponga su contraseña:</p>
+       <p><a class="boton-borde" href="${esc(enlace)}" target="_blank" rel="noopener">Enlace para la contraseña</a></p>
+       <div class="modal-pie"><button type="button" class="boton" data-accion="soporte-cerrar">Listo</button></div>`
+    : `<form id="form-soporte">
+         <div class="fila-form">
+           <div class="grupo-campo"><label for="sop-nombre">Nombre</label><input id="sop-nombre" required></div>
+           <div class="grupo-campo"><label for="sop-correo">Correo</label><input id="sop-correo" type="email" required></div>
+         </div>
+         <p class="nota">Soporte responde casos y puede cancelar salidas; no verifica cuentas ni ve ingresos.</p>
+         <div class="modal-pie"><button type="button" class="boton-linea" data-accion="soporte-cerrar">Cancelar</button><button class="boton" type="submit" ${estado.procesando ? "disabled" : ""}>Crear cuenta</button></div>
+       </form>`, "soporte-cerrar");
+}
 
 export function paginaUsuarios() {
   if (estado.usuariosCargando) {
@@ -13,7 +32,8 @@ export function paginaUsuarios() {
     const tab = f.tab === "todos"
       || (f.tab === "Estudiante" && usuario.rol === "Estudiante")
       || (f.tab === "Operador" && usuario.rol === "Operador")
-      || (f.tab === "Administradora" && usuario.rol === "Administradora");
+      || (f.tab === "Administradora" && usuario.rol === "Administradora")
+      || (f.tab === "Soporte" && usuario.rol === "Soporte");
     const rol = f.rol === "todos" || usuario.rol === f.rol;
     const ver = f.verificacion === "todas" || usuario.verificacion === f.verificacion;
     const texto = `${usuario.nombre} ${usuario.correo} ${usuario.identificador}`.toLowerCase().includes(f.texto.toLowerCase());
@@ -22,11 +42,13 @@ export function paginaUsuarios() {
   const nEst = estado.usuarios.filter((u) => u.rol === "Estudiante").length;
   const nOp = estado.usuarios.filter((u) => u.rol === "Operador").length;
   const nAdm = estado.usuarios.filter((u) => u.rol === "Administradora").length;
+  const nSop = estado.usuarios.filter((u) => u.rol === "Soporte").length;
   const chips = [
     ["todos", `Todos · ${estado.usuarios.length}`],
     ["Estudiante", `Estudiantes · ${nEst}`],
     ["Operador", `Operadores · ${nOp}`],
     ["Administradora", `Administración · ${nAdm}`],
+    ["Soporte", `Soporte · ${nSop}`],
   ].map(([tab, etiqueta]) => `<button class="chip ${f.tab === tab ? "activa" : ""}" data-accion="tab-usuario" data-tab="${tab}">${etiqueta}</button>`).join("");
   const pag = paginar("usuarios", lista);
   const cuerpo = `
@@ -41,24 +63,35 @@ export function paginaUsuarios() {
       <thead><tr><th>Nombre</th><th>Identificador</th><th>Correo</th><th>Rol</th><th>Acceso</th><th>Verificación</th></tr></thead>
       <tbody>${pag.filas.map((usuario) => `<tr class="fila" data-accion="ir" data-href="#/usuarios/${encodeURIComponent(usuario.id)}"><td>${celdaPersona(usuario.nombre)}</td><td>${esc(usuario.identificador)}</td><td>${esc(usuario.correo)}</td><td>${esc(usuario.rol)}</td><td>${punto(usuario.acceso)}</td><td>${punto(usuario.verificacion)}</td></tr>`).join("") || `<tr><td colspan="6">Ningún usuario coincide.</td></tr>`}</tbody>
     </table></div>
-    ${pag.pie}`;
+    ${pag.pie}
+    ${modalSoporte()}`;
   return shell("Usuarios", "/usuarios", cuerpo);
 }
 
 export function paginaDetalleUsuario(id) {
   const usuario = estado.usuarios.find((item) => item.id === decodeURIComponent(id));
   if (!usuario) return shell("Usuarios", "/usuarios", "<p>No está ese usuario.</p>");
+  const iniciales = usuario.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+  const seccion = (ico, titulo, pares) => `<section class="tarjeta seccion-usuario">
+      <div class="seccion-cab"><span class="aviso-ico chico">${icono(ico)}</span><h2>${titulo}</h2></div>
+      ${ficha(pares)}
+    </section>`;
+  const esEstudiante = usuario.rol === "Estudiante";
   const cuerpo = `
     <a class="volver" href="#/usuarios">‹ Usuarios</a>
-    <p class="nota">${esc(usuario.rol)} · ${esc(usuario.identificador)}</p>
-    ${encabezado(esc(usuario.nombre), "")}
-    <div class="dos">
-      <section class="tarjeta">
-        <span class="chip activa">Cuenta ${esc(usuario.verificacion.toLowerCase())}</span>
-        <h2>Información general</h2>
-        ${ficha([["Identificador", esc(usuario.identificador)], ["Correo institucional", esc(usuario.correo)], ["Carrera", esc(usuario.carrera)], ["Teléfono", esc(usuario.telefono)], ["Rol", esc(usuario.rol)], ["Estado", esc(usuario.verificacion)], ["Documentación", esc(usuario.documento)], ["Contacto de emergencia", esc(usuario.emergencia)], ["Registro", esc(usuario.registro)], ["Aprobación", esc(usuario.aprobacion)]])}
-        <a class="boton-linea" href="#/verificaciones">Ver verificaciones</a>
-      </section>
+    <section class="tarjeta perfil-cabecera">
+      <span class="avatar-grande">${esc(iniciales)}</span>
+      <div class="perfil-datos">
+        <h2>${esc(usuario.nombre)}</h2>
+        <p>${esc(usuario.correo)}</p>
+        <div class="perfil-etiquetas"><span class="chip">${esc(usuario.rol)}</span>${punto(usuario.verificacion)}${punto(usuario.acceso)}</div>
+      </div>
+    </section>
+    <div class="dos-iguales">
+      ${seccion("user", "Datos personales", [["Identificador", esc(usuario.identificador)], [esEstudiante ? "Carrera" : "Puesto", esc(usuario.carrera)], ["Rol", esc(usuario.rol)], ["Teléfono", esc(usuario.telefono)]])}
+      ${seccion("escudo", "Cuenta", [["Estado de verificación", esc(usuario.verificacion)], ["Acceso", esc(usuario.acceso)], ["Registro", esc(usuario.registro)], ["Aprobación", esc(usuario.aprobacion)]])}
+      ${seccion("correo", "Contacto", [["Correo institucional", esc(usuario.correo)], ["Teléfono", esc(usuario.telefono)]])}
+      ${seccion("alerta", "Emergencia y documentos", [["Contacto de emergencia", esc(usuario.emergencia)], ["Documentación", esc(usuario.documento)]])}
     </div>`;
   return shell(usuario.nombre, "/usuarios", cuerpo);
 }

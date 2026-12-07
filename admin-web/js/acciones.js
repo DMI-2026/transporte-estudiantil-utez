@@ -7,6 +7,7 @@ import { cargarMonitoreo } from "./paginas/monitoreo.js";
 import { borradorDeRegreso, cargarCatalogo, errorDeRuta, leerBorradorRuta } from "./paginas/rutas.js";
 import { errorDeSalida, leerBorradorSalida } from "./paginas/salidas.js";
 import { cargarDetalleUnidad, cargarUnidades, nombreUnidad } from "./paginas/unidades.js";
+import { cargarUsuarios } from "./paginas/usuarios.js";
 import { cargarExpediente, cargarVerificaciones } from "./paginas/verificaciones.js";
 import { pintar, repintarSinPerder } from "./render.js";
 import { parseRuta } from "./util.js";
@@ -21,6 +22,20 @@ export function manejar(accion, datos) {
     estado.menuNuevo = false;
     if (location.hash === datos.href) pintar();
     else location.hash = datos.href;
+    return;
+  }
+  if (accion === "nuevo-soporte") {
+    estado.menuNuevo = false;
+    estado.soporte.creando = true;
+    estado.soporte.enlace = "";
+    if (parseRuta().path === "/usuarios") pintar();
+    else location.hash = "#/usuarios";
+    return;
+  }
+  if (accion === "soporte-cerrar") {
+    estado.soporte.creando = false;
+    estado.soporte.enlace = "";
+    pintar();
     return;
   }
   if (accion === "nuevo-unidad") {
@@ -150,13 +165,28 @@ export function manejar(accion, datos) {
     return;
   }
   if (accion === "aud-abrir") {
-    estado.auditoria.abierto = estado.auditoria.abierto === datos.id ? "" : datos.id;
+    estado.auditoria.abierto = datos.id;
+    pintar();
+    return;
+  }
+  if (accion === "aud-cerrar") {
+    estado.auditoria.abierto = "";
     pintar();
     return;
   }
   if (accion === "uni-nueva") {
     estado.unidad.seleccion = "";
     estado.unidad.borrador = { id: "", estado: "activa" };
+    pintar();
+    return;
+  }
+  if (accion === "uni-modal-doc" || accion === "uni-modal-mant") {
+    estado.unidad.modal = accion === "uni-modal-doc" ? "doc" : "mant";
+    pintar();
+    return;
+  }
+  if (accion === "uni-modal-cerrar") {
+    estado.unidad.modal = null;
     pintar();
     return;
   }
@@ -205,7 +235,7 @@ export function manejar(accion, datos) {
     estado.procesando = true;
     pintar();
     FB.guardarDocumentoUnidad(id, tipo, archivo, new Date(`${vence}T12:00`))
-      .then(() => { estado.aviso = "Documento subido."; cargarDetalleUnidad(id); })
+      .then(() => { estado.aviso = "Documento subido."; estado.unidad.modal = null; cargarDetalleUnidad(id); })
       .catch(() => { estado.aviso = "No se pudo subir el documento (imagen o PDF de menos de 10 MB)."; })
       .finally(() => { estado.procesando = false; cargarUnidades().then(pintar); });
     return;
@@ -224,7 +254,7 @@ export function manejar(accion, datos) {
       kilometraje: Number(leer("mant-km")) || null,
       costo: Number(leer("mant-costo")) || null,
     }, archivos)
-      .then(() => { estado.aviso = "Mantenimiento registrado."; cargarDetalleUnidad(id); })
+      .then(() => { estado.aviso = "Mantenimiento registrado."; estado.unidad.modal = null; cargarDetalleUnidad(id); })
       .catch(() => { estado.aviso = "No se pudo registrar el mantenimiento."; })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
@@ -275,7 +305,7 @@ export function manejar(accion, datos) {
     estado.procesando = true;
     pintar();
     FB.crearCuentaSoporte(correo, nombre)
-      .then((r) => { estado.soporte.enlace = r.enlace; estado.aviso = "Cuenta de soporte creada."; })
+      .then(async (r) => { estado.soporte.enlace = r.enlace; estado.aviso = "Cuenta de soporte creada."; await cargarUsuarios(); })
       .catch((error) => { estado.aviso = mensajeError(error); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;

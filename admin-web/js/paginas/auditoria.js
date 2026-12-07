@@ -2,7 +2,7 @@ import { FB } from "../firebase.js";
 import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
-import { celdaIcono, encabezado, esc } from "../util.js";
+import { celdaIcono, encabezado, esc, ficha, icono, modal } from "../util.js";
 
 export const ACCIONES_AUDITORIA = {
   cambiar_rol: "Cambio de rol",
@@ -36,6 +36,14 @@ export function paginaAuditoria() {
     if (!campos.length) return `<p class="nota">Sin detalle.</p>`;
     return `<table class="cambios"><thead><tr><th>Campo</th><th>Antes</th><th>Después</th></tr></thead><tbody>${campos.map((c) => `<tr><td>${esc(c)}</td><td>${esc(valorTexto(antes?.[c]))}</td><td><strong>${esc(valorTexto(despues?.[c]))}</strong></td></tr>`).join("")}</tbody></table>`;
   };
+  const abierto = au.eventos.find((e) => e.id === au.abierto);
+  const modalDetalle = abierto
+    ? modal("Detalle del cambio", `
+        ${ficha([["Cuándo", esc(fecha(abierto.fecha))], ["Quién", esc(quien(abierto.usuarioId))], ["Acción", esc(nombreAccion(abierto.accion))], ["Documento", `${esc(abierto.entidad)} · ${esc(abierto.entidadId)}`]])}
+        <h3>Cambios</h3>
+        ${tablaCambios(abierto.datosPrevios, abierto.datosNuevos)}
+        <div class="modal-pie"><button type="button" class="boton-linea" data-accion="aud-cerrar">Cerrar</button></div>`, "aud-cerrar")
+    : "";
   const pag = paginar("auditoria", lista);
   const cuerpo = `
     ${encabezado("Bitácora de auditoría", "Cambios de roles, verificaciones, rutas, salidas, tarifas y unidades, con quién los hizo. No se puede editar ni borrar.")}
@@ -45,10 +53,11 @@ export function paginaAuditoria() {
       <select class="campo" data-filtro="aud-dias">${[1, 7, 30, 90].map((d) => `<option value="${d}" ${au.dias === d ? "selected" : ""}>Últimos ${d} ${d === 1 ? "día" : "días"}</option>`).join("")}</select>
     </div>
     <div class="tarjeta tabla-caja"><table>
-      <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Documento</th></tr></thead>
-      <tbody>${pag.filas.map((e) => `<tr class="fila" data-accion="aud-abrir" data-id="${esc(e.id)}"><td>${celdaIcono("lista", fecha(e.fecha))}</td><td>${esc(quien(e.usuarioId))}</td><td>${esc(nombreAccion(e.accion))}</td><td>${esc(e.entidad)} · ${esc(e.entidadId)}</td></tr>${au.abierto === e.id ? `<tr class="detalle-fila"><td colspan="4">${tablaCambios(e.datosPrevios, e.datosNuevos)}</td></tr>` : ""}`).join("") || `<tr><td colspan="4">No hay cambios registrados en este periodo.</td></tr>`}</tbody>
+      <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Documento</th><th>Ver</th></tr></thead>
+      <tbody>${pag.filas.map((e) => `<tr><td>${celdaIcono("lista", fecha(e.fecha))}</td><td>${esc(quien(e.usuarioId))}</td><td>${esc(nombreAccion(e.accion))}</td><td>${esc(e.entidad)} · ${esc(e.entidadId)}</td><td><button class="boton-icono" data-accion="aud-abrir" data-id="${esc(e.id)}" title="Ver detalle" aria-label="Ver detalle del cambio">${icono("ojo")}</button></td></tr>`).join("") || `<tr><td colspan="5">No hay cambios registrados en este periodo.</td></tr>`}</tbody>
     </table></div>
-    ${pag.pie}`;
+    ${pag.pie}
+    ${modalDetalle}`;
   return shell("Auditoría", "/auditoria", cuerpo);
 }
 

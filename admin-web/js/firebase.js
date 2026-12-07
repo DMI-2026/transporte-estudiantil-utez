@@ -638,6 +638,7 @@ export const FB = {
       estudiante: "Estudiante",
       operador: "Operador",
       administrador: "Administradora",
+      soporte: "Soporte",
     };
     const verUi = {
       pendiente: "Pendiente",

@@ -26,6 +26,41 @@ function estadoDocumento(doc) {
   return { texto: "Vigente", clase: "aprobada" };
 }
 
+function estadoDocs(u) {
+  const v = u.vencimientos || {};
+  const nombres = (l) => l.map((t) => DOCS_UNIDAD[t] || t).join(", ");
+  if (v.vencidos?.length) return `<span class="estado rechazada" title="${esc(nombres(v.vencidos))}"><i class="punto rechazada"></i>Vencido · ${v.vencidos.length}</span>`;
+  if (v.porVencer?.length) return `<span class="estado pendiente" title="${esc(nombres(v.porVencer))}"><i class="punto pendiente"></i>Vence pronto · ${v.porVencer.length}</span>`;
+  return `<span class="estado aprobada"><i class="punto aprobada"></i>Al día</span>`;
+}
+
+function modalDocumento() {
+  return modal("Agregar documento", `
+    <form id="form-doc-unidad">
+      <div class="fila-form">
+        <div class="grupo-campo"><label for="doc-tipo">Documento</label><select id="doc-tipo">${Object.entries(DOCS_UNIDAD).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>
+        <div class="grupo-campo"><label for="doc-vence">Vence</label><input id="doc-vence" type="date" required></div>
+        <div class="grupo-campo" style="grid-column:1/-1"><label for="doc-archivo">Archivo (imagen o PDF)</label><input id="doc-archivo" type="file" accept="image/*,application/pdf" required></div>
+      </div>
+      <div class="modal-pie"><button type="button" class="boton-linea" data-accion="uni-modal-cerrar">Cancelar</button><button class="boton" type="submit" ${estado.procesando ? "disabled" : ""}>Subir documento</button></div>
+    </form>`, "uni-modal-cerrar");
+}
+
+function modalMantenimiento() {
+  return modal("Registrar mantenimiento", `
+    <form id="form-mant">
+      <div class="fila-form">
+        <div class="grupo-campo"><label for="mant-fecha">Fecha</label><input id="mant-fecha" type="date" required></div>
+        <div class="grupo-campo"><label for="mant-taller">Taller</label><input id="mant-taller" required></div>
+        <div class="grupo-campo"><label for="mant-tipo">Servicio</label><input id="mant-tipo" placeholder="Afinación, frenos…" required></div>
+        <div class="grupo-campo"><label for="mant-km">Kilometraje</label><input id="mant-km" inputmode="numeric"></div>
+        <div class="grupo-campo"><label for="mant-costo">Costo (MXN)</label><input id="mant-costo" inputmode="decimal"></div>
+        <div class="grupo-campo"><label for="mant-evid">Evidencias</label><input id="mant-evid" type="file" accept="image/*,application/pdf" multiple></div>
+      </div>
+      <div class="modal-pie"><button type="button" class="boton-linea" data-accion="uni-modal-cerrar">Cancelar</button><button class="boton" type="submit" ${estado.procesando ? "disabled" : ""}>Registrar mantenimiento</button></div>
+    </form>`, "uni-modal-cerrar");
+}
+
 function formularioUnidad() {
   const b = estado.unidad.borrador;
   if (!b) return "";
@@ -49,7 +84,7 @@ export function paginaUnidades() {
   const cuerpo = `
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Unidad</th><th>Vehículo</th><th>Capacidad</th><th>Estado</th><th>Documentos</th></tr></thead>
-      <tbody>${pag.filas.map((u) => `<tr class="fila" data-accion="ir" data-href="#/unidades/${esc(u.id)}"><td>${celdaIcono("bus", nombreUnidad(u))}</td><td>${esc(`${u.marca || ""} ${u.modelo || ""}`.trim() || "—")}</td><td>${esc(u.capacidad)}</td><td>${punto(ESTADOS_UNIDAD[u.estado] || u.estado)}</td><td>${u.vencimientos?.vencidos?.length ? `<span class="error">Vencido: ${u.vencimientos.vencidos.map((t) => DOCS_UNIDAD[t] || t).join(", ")}</span>` : u.vencimientos?.porVencer?.length ? `Vence pronto: ${u.vencimientos.porVencer.map((t) => DOCS_UNIDAD[t] || t).join(", ")}` : "Al día"}</td></tr>`).join("") || `<tr><td colspan="5">No hay unidades. Crea la primera con «Nuevo».</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((u) => `<tr class="fila" data-accion="ir" data-href="#/unidades/${esc(u.id)}"><td>${celdaIcono("bus", nombreUnidad(u))}</td><td>${esc(`${u.marca || ""} ${u.modelo || ""}`.trim() || "—")}</td><td>${esc(u.capacidad)}</td><td>${punto(ESTADOS_UNIDAD[u.estado] || u.estado)}</td><td>${estadoDocs(u)}</td></tr>`).join("") || `<tr><td colspan="5">No hay unidades. Crea la primera con «Nuevo».</td></tr>`}</tbody>
     </table></div>
     ${pag.pie}
     ${formularioUnidad()}`;
@@ -74,23 +109,10 @@ export function paginaDetalleUnidad(id) {
   const documentos = !d ? "<p class='nota'>Cargando…</p>" : `
     <table><thead><tr><th>Documento</th><th>Estado</th><th>Vence</th><th></th></tr></thead><tbody>${Object.entries(DOCS_UNIDAD).map(filaDoc).join("")}</tbody></table>
     <p class="nota" style="margin-top:8px">Al subir un documento se guarda su fecha de vencimiento. Cada día a las 07:00 se revisan; 30 días antes se avisa a la administración y una unidad con un documento vencido no se puede asignar a salidas.</p>
-    <form id="form-doc-unidad" class="fila-form" style="margin-top:12px">
-      <div class="grupo-campo"><label for="doc-tipo">Documento</label><select id="doc-tipo">${Object.entries(DOCS_UNIDAD).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>
-      <div class="grupo-campo"><label for="doc-vence">Vence</label><input id="doc-vence" type="date" required></div>
-      <div class="grupo-campo" style="grid-column:1/-1"><label for="doc-archivo">Archivo (imagen o PDF)</label><input id="doc-archivo" type="file" accept="image/*,application/pdf" required></div>
-      <button class="boton" type="submit" ${estado.procesando ? "disabled" : ""}>Subir documento</button>
-    </form>`;
+`;
   const mantenimientos = !d ? "<p class='nota'>Cargando…</p>" : `
     ${d.mantenimientos.length ? `<ul class="lista-simple">${d.mantenimientos.map((m) => `<li><strong>${esc(m.tipo)}</strong> · ${esc(fechaCorta(m.fecha))}<br><span class="nota">${esc(m.taller)}${m.kilometraje ? ` · ${esc(m.kilometraje)} km` : ""}${m.costo ? ` · ${dinero(m.costo)}` : ""}${m.evidencias.map(urlSegura).filter(Boolean).map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">Evidencia ${i + 1}</a>`).join("")}</span></li>`).join("")}</ul>` : "<p class='nota'>Aún no hay mantenimientos.</p>"}
-    <form id="form-mant" class="fila-form" style="margin-top:12px">
-      <div class="grupo-campo"><label for="mant-fecha">Fecha</label><input id="mant-fecha" type="date" required></div>
-      <div class="grupo-campo"><label for="mant-taller">Taller</label><input id="mant-taller" required></div>
-      <div class="grupo-campo"><label for="mant-tipo">Servicio</label><input id="mant-tipo" placeholder="Afinación, frenos…" required></div>
-      <div class="grupo-campo"><label for="mant-km">Kilometraje</label><input id="mant-km" inputmode="numeric"></div>
-      <div class="grupo-campo"><label for="mant-costo">Costo (MXN)</label><input id="mant-costo" inputmode="decimal"></div>
-      <div class="grupo-campo"><label for="mant-evid">Evidencias</label><input id="mant-evid" type="file" accept="image/*,application/pdf" multiple></div>
-      <button class="boton" type="submit" ${estado.procesando ? "disabled" : ""}>Registrar mantenimiento</button>
-    </form>`;
+`;
   const cuerpo = `
     <a class="volver" href="#/unidades">‹ Unidades</a>
     <section class="tarjeta">
@@ -104,10 +126,11 @@ export function paginaDetalleUnidad(id) {
       ${sel.asignable ? "" : "<p class='error'>No se puede asignar: está en taller, de baja o con documentos vencidos.</p>"}
     </section>
     <div class="dos-cards">
-      <section class="tarjeta"><h2>Documentos</h2>${documentos}</section>
-      <section class="tarjeta"><h2>Mantenimientos</h2>${mantenimientos}</section>
+      <section class="tarjeta"><div class="bloque-titulo"><h2>Documentos</h2><button class="boton-linea" data-accion="uni-modal-doc">${icono("mas")} Agregar documento</button></div>${documentos}</section>
+      <section class="tarjeta"><div class="bloque-titulo"><h2>Mantenimientos</h2><button class="boton-linea" data-accion="uni-modal-mant">${icono("mas")} Agregar mantenimiento</button></div>${mantenimientos}</section>
     </div>
-    ${formularioUnidad()}`;
+    ${formularioUnidad()}
+    ${un.modal === "doc" ? modalDocumento() : un.modal === "mant" ? modalMantenimiento() : ""}`;
   return shell(nombreUnidad(sel), "/unidades", cuerpo);
 }
 
