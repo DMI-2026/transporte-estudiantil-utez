@@ -37,16 +37,16 @@ export function shell(titulo, seccion, cuerpo) {
   const soloSoporte = estado.perfil.esSoporte;
   const nav = (soloSoporte ? [["/soporte", "Soporte", "chat"]] : [
     ["/", "Dashboard", "grid"],
+    ["/monitoreo", "Monitoreo", "mapa"],
     ["/verificaciones", "Verificaciones", "check"],
     ["/rutas", "Rutas y paradas", "ruta"],
     ["/salidas", "Salidas", "cal"],
     ["/incidencias", "Incidencias", "alerta"],
+    ["/tarifas", "Tarifas", "dinero"],
+    ["/soporte", "Soporte", "chat"],
     ["/usuarios", "Usuarios", "user"],
     ["/unidades", "Unidades", "bus"],
     ["/auditoria", "Auditoría", "lista"],
-    ["/monitoreo", "Monitoreo", "mapa"],
-    ["/tarifas", "Tarifas", "dinero"],
-    ["/soporte", "Soporte", "chat"],
   ]).map(([href, etiqueta, ico]) => `<a class="${seccion === href ? "activa" : ""}" href="#${href}" title="${etiqueta}" aria-label="${etiqueta}">${icono(ico)}<span class="etq">${etiqueta}</span></a>`).join("");
 
   const verPendientes = pendientes();

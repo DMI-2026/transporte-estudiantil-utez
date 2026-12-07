@@ -13,16 +13,16 @@ export function seccionesVisibles() {
   if (estado.perfil.esSoporte) return [["/soporte", "Soporte"]];
   return [
     ["/", "Dashboard"],
+    ["/monitoreo", "Monitoreo"],
     ["/verificaciones", "Verificaciones"],
     ["/rutas", "Rutas y paradas"],
     ["/salidas", "Salidas"],
     ["/incidencias", "Incidencias"],
+    ["/tarifas", "Tarifas"],
+    ["/soporte", "Soporte"],
     ["/usuarios", "Usuarios"],
     ["/unidades", "Unidades"],
     ["/auditoria", "Auditoría"],
-    ["/monitoreo", "Monitoreo"],
-    ["/tarifas", "Tarifas"],
-    ["/soporte", "Soporte"],
     ["/perfil", "Mi perfil"],
   ];
 }
