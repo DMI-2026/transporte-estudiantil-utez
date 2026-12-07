@@ -12,13 +12,14 @@ export function paginaDashboard() {
   const abiertos = estado.incidencias.filter((item) => item.estado === "Abierto").length;
   const enRevision = estado.incidencias.filter((item) => item.estado === "En revisión").length;
   const pag = paginar("dashboard", hoy);
+  const pend = pendientes();
+  const kpi = (href, ico, etiqueta, numero, nota) => `<a class="kpi" href="${href}"><span class="kpi-ico">${icono(ico)}</span><span class="kpi-txt"><small>${etiqueta}</small><strong>${numero}</strong><em>${nota}</em></span></a>`;
   const cuerpo = `
-    
-    <section class="metricas">
-      <article class="tarjeta"><div class="etiqueta">Salidas de hoy ${icono("cal")}</div><div class="numero">${hoy.length}</div><p class="nota">${new Set(hoy.map((s) => s.rutaId)).size} rutas · ${enCurso} en curso</p></article>
-      <article class="tarjeta"><div class="etiqueta">Lugares reservados</div><div class="numero">${reservados}</div><p class="nota">De ${cupo} asientos · ${cupo ? Math.round((reservados / cupo) * 1000) / 10 : 0}%</p></article>
-      <article class="tarjeta"><div class="etiqueta">Verificaciones pendientes ${icono("check")}</div><div class="numero">${pendientes().length}</div><p class="nota">${pendientes().filter((v) => v.rol === "Estudiante").length} estudiantes · ${pendientes().filter((v) => v.rol === "Operador").length} operadores</p></article>
-      <article class="tarjeta"><div class="etiqueta">Incidencias activas ${icono("alerta")}</div><div class="numero">${activas.length}</div><p class="nota">${abiertos} abiertos · ${enRevision} en revisión</p></article>
+    <section class="kpis">
+      ${kpi("#/salidas", "cal", "Salidas de hoy", hoy.length, `${new Set(hoy.map((s) => s.rutaId)).size} rutas · ${enCurso} en curso`)}
+      ${kpi("#/salidas", "user", "Lugares reservados", reservados, `De ${cupo} asientos · ${cupo ? Math.round((reservados / cupo) * 1000) / 10 : 0}%`)}
+      ${kpi("#/verificaciones", "check", "Verificaciones pendientes", pend.length, `${pend.filter((v) => v.rol === "Estudiante").length} estudiantes · ${pend.filter((v) => v.rol === "Operador").length} operadores`)}
+      ${kpi("#/incidencias", "alerta", "Incidencias activas", activas.length, `${abiertos} abiertos · ${enRevision} en revisión`)}
     </section>
     <div>
       <section>
@@ -32,16 +33,15 @@ export function paginaDashboard() {
         ${pag.pie}
       </section>
       <div class="dos-cards">
-        <section class="tarjeta">
-          <h2>Requiere tu atención</h2>
-          <p class="nota">${pendientes().length} pendientes</p>
-          ${pendientes().slice(0, 2).map((item) => `<div class="item-atencion"><strong>Revisión de documentos</strong><span>${esc(item.nombre)} · ${esc(item.rol)}</span></div>`).join("")}
-          <a class="boton-linea boton-ancho" href="#/verificaciones">Ver solicitudes</a>
+        <section class="tarjeta lista-avisos">
+          <div class="lista-avisos-cab"><h2>Requiere tu atención</h2><span>${pend.length ? `${pend.length} pendientes` : "Al día"}</span></div>
+          ${pend.slice(0, 4).map((item) => `<a class="aviso-fila" href="#/verificaciones/${esc(item.id)}"><span class="aviso-ico">${icono("check")}</span><span class="aviso-txt"><strong>Verificar a ${esc(item.nombre)}</strong><small>${esc(item.rol)} · solicitud ${esc(item.folio ?? item.id)}</small></span></a>`).join("") || `<p class="aviso-vacio">No hay verificaciones pendientes.</p>`}
+          <a class="aviso-mas" href="#/verificaciones">Ver todas las solicitudes</a>
         </section>
-        <section class="tarjeta">
-          <h2>Incidencias recientes</h2>
-          ${activas.slice(0, 2).map((item) => `<div class="item-atencion"><strong>${esc(item.id)} · ${esc(item.categoria)}</strong><span>${esc(item.salida)} · ${esc(item.autor)} · ${esc(item.estado)}</span></div>`).join("")}
-          <a class="boton-linea boton-ancho" href="#/incidencias">Ver incidencias</a>
+        <section class="tarjeta lista-avisos">
+          <div class="lista-avisos-cab"><h2>Incidencias recientes</h2><span>${activas.length ? `${activas.length} activas` : "Sin activas"}</span></div>
+          ${activas.slice(0, 4).map((item) => `<a class="aviso-fila" href="#/incidencias/${esc(item.id)}"><span class="aviso-ico">${icono("alerta")}</span><span class="aviso-txt"><strong>${esc(item.categoria)} · ${esc(item.id)}</strong><small>${esc(item.ruta || "Sin ruta")} · ${esc(item.autor)} · ${esc(item.estado)}</small></span></a>`).join("") || `<p class="aviso-vacio">No hay incidencias activas.</p>`}
+          <a class="aviso-mas" href="#/incidencias">Ver todas las incidencias</a>
         </section>
       </div>
     </div>`;
