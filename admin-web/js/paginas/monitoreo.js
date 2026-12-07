@@ -7,6 +7,19 @@ import { shell } from "../layout.js";
 import { pintar } from "../render.js";
 import { celdaPersona, dinero, encabezado, esc, ficha, hora, icono, kpi, modal, parseRuta, porcentaje, punto } from "../util.js";
 
+/**
+ * Orden de la lista: primero lo que está pasando (en curso, con problema o sin señal),
+ * luego lo que aún no sale (la más próxima primero) y al final lo ya terminado, de la
+ * más reciente a la más antigua.
+ */
+export function compararSalidas(a, b) {
+  const grupo = (s) => (s.mapa === "finalizada" ? 2 : s.mapa === "programada" ? 1 : 0);
+  const hora = (s) => s.fecha?.getTime() ?? 0;
+  const g = grupo(a) - grupo(b);
+  if (g !== 0) return g;
+  return grupo(a) === 1 ? hora(a) - hora(b) : hora(b) - hora(a);
+}
+
 export function salidasMonitoreo() {
   const m = estado.monitoreo;
   const ahora = Date.now();
@@ -16,7 +29,7 @@ export function salidasMonitoreo() {
     .filter((s) => m.ruta === "todas" || s.rutaId === m.ruta)
     .filter((s) => m.operador === "todos" || s.operadorId === m.operador)
     .map((s) => ({ ...s, mapa: estadoEnMapa(s, ahora), ruta: nombreRuta[s.rutaId] || "Ruta", operador: nombreOperador[s.operadorId] || "—" }))
-    .sort((a, b) => (a.fecha?.getTime() ?? 0) - (b.fecha?.getTime() ?? 0));
+    .sort(compararSalidas);
 }
 
 export function paginaMonitoreo() {
