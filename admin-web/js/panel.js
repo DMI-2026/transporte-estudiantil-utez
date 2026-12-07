@@ -186,6 +186,8 @@ function cargarSeccionBajoDemanda() {
   }
 }
 
+document.addEventListener("fullscreenchange", () => pintar());
+
 window.addEventListener("hashchange", () => {
   estado.busqueda = { texto: "", abierta: false };
   estado.menuNuevo = false;

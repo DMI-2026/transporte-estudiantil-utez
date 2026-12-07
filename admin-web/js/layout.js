@@ -67,10 +67,14 @@ export function shell(titulo, seccion, cuerpo) {
 
   return `<div class="app ${estado.barraMin ? "barra-min" : ""}">
     <aside class="barra ${estado.menu ? "abierta" : ""}">
-      <button class="barra-boton" data-accion="barra-min" aria-label="${estado.barraMin ? "Expandir el menú" : "Minimizar el menú"}" aria-expanded="${!estado.barraMin}" title="${estado.barraMin ? "Expandir menú" : "Minimizar menú"}">${icono(estado.barraMin ? "der" : "izq")}</button>
       <a class="marca" href="#/" aria-label="Ir al inicio"><img class="logo-completo" src="img/logo-utez.png" alt="UTEZ"><img class="logo-mini" src="img/favicon-180.png" alt="UTEZ"></a>
       <nav class="nav">${nav}</nav>
       <div class="pie-barra">
+        <div class="barra-acciones">
+          <button class="barra-btn" data-accion="barra-min" title="${estado.barraMin ? "Expandir menú" : "Minimizar menú"}" aria-label="${estado.barraMin ? "Expandir el menú" : "Minimizar el menú"}" aria-expanded="${!estado.barraMin}">${icono(estado.barraMin ? "dobleDer" : "dobleIzq")}</button>
+          <button class="barra-btn" data-accion="pantalla-completa" title="${document.fullscreenElement ? "Salir de pantalla completa" : "Pantalla completa"}" aria-label="${document.fullscreenElement ? "Salir de pantalla completa" : "Pantalla completa"}">${icono(document.fullscreenElement ? "pantallaSalir" : "pantalla")}</button>
+          <button class="barra-btn peligro" data-accion="salir" title="Cerrar sesión" aria-label="Cerrar sesión">${icono("cerrarSesion")}</button>
+        </div>
         <a class="quien" href="#/perfil" title="Mi perfil">${esc(estado.perfil.corto)}<small>${esc(estado.perfil.rol)} · Mi perfil</small></a>
       </div>
     </aside>

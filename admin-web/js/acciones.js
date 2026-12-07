@@ -13,6 +13,11 @@ import { pintar, repintarSinPerder } from "./render.js";
 import { parseRuta } from "./util.js";
 
 export function manejar(accion, datos) {
+  if (accion === "pantalla-completa") {
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else document.documentElement.requestFullscreen?.().catch(() => { estado.aviso = "El navegador no permitió la pantalla completa."; pintar(); });
+    return;
+  }
   if (accion === "barra-min") {
     estado.barraMin = !estado.barraMin;
     try { localStorage.setItem("panel.barraMin", estado.barraMin ? "1" : "0"); } catch { /* sin almacenamiento: solo dura la sesión */ }

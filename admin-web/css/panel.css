@@ -713,9 +713,6 @@ table.cambios td { padding: 6px 10px; font-size: 14px; border-bottom: 1px solid 
 
 /* ===== Barra lateral minimizable ===== */
 .app { transition: grid-template-columns 0.2s ease; }
-.barra-boton { position: absolute; top: 14px; right: -13px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--linea); background: #fff; color: var(--suave); display: grid; place-items: center; box-shadow: var(--sombra); z-index: 5; padding: 0; }
-.barra-boton:hover { color: var(--verde-oscuro); background: var(--menta); }
-.barra-boton svg { width: 15px; height: 15px; }
 .barra { position: sticky; }
 .barra .marca .logo-mini { display: none; }
 .nav a { white-space: nowrap; }
@@ -726,9 +723,19 @@ table.cambios td { padding: 6px 10px; font-size: 14px; border-bottom: 1px solid 
 .app.barra-min .barra .marca { padding-bottom: 18px; }
 .app.barra-min .nav a { justify-content: center; padding: 10px 0; }
 .app.barra-min .nav a svg { width: 20px; height: 20px; }
-@media (max-width: 800px) { .barra-boton { display: none; } }
 
 /* Monitoreo: el detalle de la salida usa dos columnas y el mapa cede un poco de ancho. */
 .dos-monitoreo { grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr); }
 .detalle-mon .ficha, .lateral .detalle-mon .ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
 @media (max-width: 1100px) { .dos-monitoreo { grid-template-columns: 1fr; } }
+
+/* Controles de la barra (minimizar, pantalla completa, cerrar sesión) */
+.barra-acciones { display: flex; gap: 6px; margin-bottom: 12px; }
+.barra-btn { flex: 1; height: 34px; border: 0; border-radius: 10px; background: var(--gris-campo); color: var(--suave); display: grid; place-items: center; }
+.barra-btn:hover { background: var(--menta-fuerte); color: var(--verde-oscuro); }
+.barra-btn.peligro:hover { background: var(--rojo-suave); color: var(--rojo); }
+.barra-btn svg { width: 18px; height: 18px; }
+.app.barra-min .barra-acciones { flex-direction: column; }
+.app.barra-min .pie-barra { padding-left: 0; padding-right: 0; }
+@media (max-width: 800px) { .barra-btn[data-accion="barra-min"] { display: none; } }
+.app.barra-min .barra-btn { flex: none; width: 100%; height: 36px; }
