@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -106,59 +107,62 @@ class _VerificationBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          children: [
-            const AuthScreenHeader(
-              title: 'Verifica tu cuenta',
-              heroHeadline: 'Estamos revisando tu solicitud.',
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AppAlert(
-              tone: isRejected ? AppAlertTone.danger : AppAlertTone.info,
-              title: isRejected ? 'Cuenta no aprobada' : 'Cuenta en revisión',
-              message: isRejected
-                  ? 'Tu solicitud fue rechazada. Contacta al administrador del transporte.'
-                  : esOperador
-                  ? 'Sube tus documentos. Podrás recibir salidas cuando un administrador apruebe tu expediente.'
-                  : 'Estamos verificando tu credencial. Recibirás acceso cuando un administrador apruebe tu cuenta.',
-            ),
-            if (esOperador) ...[
-              const SizedBox(height: AppSpacing.lg),
-              const ExpedienteSection(),
-            ],
-            if (!isRejected && mostrarCredencial) ...[
-              const SizedBox(height: AppSpacing.lg),
-              BlocBuilder<VerificationCubit, VerificationState>(
-                builder: (context, state) => _CredencialSection(state: state),
+      body: AuthBackground(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
+              const AuthScreenHeader(
+                title: 'Verifica tu cuenta',
+                heroHeadline: 'Estamos revisando tu solicitud.',
               ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            SizedBox(
-              height: 180,
-              child: MensajeEstado(
-                icono: isRejected
-                    ? Icons.block_outlined
-                    : Icons.hourglass_empty_outlined,
-                titulo: isRejected
-                    ? 'Acceso pendiente'
-                    : 'Gracias por registrarte',
-                detalle: isRejected
-                    ? 'Puedes cerrar sesión e intentar con otra cuenta o contactar soporte.'
-                    : 'Te avisaremos cuando tu cuenta quede habilitada para reservar.',
+              const SizedBox(height: AppSpacing.lg),
+              AppAlert(
+                tone: isRejected ? AppAlertTone.danger : AppAlertTone.info,
+                title: isRejected ? 'Cuenta no aprobada' : 'Cuenta en revisión',
+                message: isRejected
+                    ? 'Tu solicitud fue rechazada. Contacta al administrador del transporte.'
+                    : esOperador
+                    ? 'Sube tus documentos. Podrás recibir salidas cuando un administrador apruebe tu expediente.'
+                    : 'Estamos verificando tu credencial. Recibirás acceso cuando un administrador apruebe tu cuenta.',
               ),
-            ),
-            AppButton(
-              label: 'Cerrar sesión',
-              variant: AppButtonVariant.secondary,
-              expand: true,
-              onPressed:
-                  onSignOut ?? () => context.read<AuthSessionCubit>().signOut(),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            const AuthScreenFooter(),
-          ],
+              if (esOperador) ...[
+                const SizedBox(height: AppSpacing.lg),
+                const ExpedienteSection(),
+              ],
+              if (!isRejected && mostrarCredencial) ...[
+                const SizedBox(height: AppSpacing.lg),
+                BlocBuilder<VerificationCubit, VerificationState>(
+                  builder: (context, state) => _CredencialSection(state: state),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              SizedBox(
+                height: 180,
+                child: MensajeEstado(
+                  icono: isRejected
+                      ? Icons.block_outlined
+                      : Icons.hourglass_empty_outlined,
+                  titulo: isRejected
+                      ? 'Acceso pendiente'
+                      : 'Gracias por registrarte',
+                  detalle: isRejected
+                      ? 'Puedes cerrar sesión e intentar con otra cuenta o contactar soporte.'
+                      : 'Te avisaremos cuando tu cuenta quede habilitada para reservar.',
+                ),
+              ),
+              AppButton(
+                label: 'Cerrar sesión',
+                variant: AppButtonVariant.secondary,
+                expand: true,
+                onPressed:
+                    onSignOut ??
+                    () => context.read<AuthSessionCubit>().signOut(),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              const AuthScreenFooter(),
+            ],
+          ),
         ),
       ),
     );
@@ -192,8 +196,10 @@ class _CredencialSection extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadii.md),
-            child: Image.file(
-              File(state.previewPath!),
+            child: Image(
+              image: kIsWeb
+                  ? NetworkImage(state.previewPath!) as ImageProvider
+                  : FileImage(File(state.previewPath!)),
               height: 160,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => const SizedBox(
