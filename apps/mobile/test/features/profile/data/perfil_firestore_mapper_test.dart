@@ -54,10 +54,7 @@ void main() {
     });
 
     test('contactoDesde ignora mapas incompletos', () {
-      expect(
-        PerfilFirestoreMapper.contactoDesde({'nombre': 'Ana'}),
-        isNull,
-      );
+      expect(PerfilFirestoreMapper.contactoDesde({'nombre': 'Ana'}), isNull);
     });
   });
 }
