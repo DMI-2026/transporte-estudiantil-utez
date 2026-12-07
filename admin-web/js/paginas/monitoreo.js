@@ -5,7 +5,7 @@ import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { pintar } from "../render.js";
-import { celdaPersona, dinero, encabezado, esc, ficha, hora, kpi, parseRuta, porcentaje, punto } from "../util.js";
+import { celdaPersona, dinero, encabezado, esc, ficha, hora, icono, kpi, modal, parseRuta, porcentaje, punto } from "../util.js";
 
 export function salidasMonitoreo() {
   const m = estado.monitoreo;
@@ -46,10 +46,18 @@ export function paginaMonitoreo() {
        ${!m.detalle ? `<p class="nota">Cargando pasajeros…</p>` : `
          <h3>Pasajeros</h3>
          <div class="resumen-chips">${[["abordada", "Abordaron"], ["reservada", "Por abordar"], ["noShow", "No se presentaron"], ["pendientePago", "Sin pagar"], ["cancelada", "Canceladas"]].filter(([e]) => conteoPasajeros(e)).map(([e, t]) => `<span class="chip">${t} · ${conteoPasajeros(e)}</span>`).join("") || "<span class='nota'>Sin reservas.</span>"}</div>
-         <ul class="lista-simple">${m.detalle.pasajeros.slice(0, 12).map((p) => `<li class="fila-persona">${celdaPersona(p.nombre)}<span class="nota">${esc(p.estado)}</span></li>`).join("")}</ul>
-         ${m.detalle.pasajeros.length > 12 ? `<p class="nota">y ${m.detalle.pasajeros.length - 12} más</p>` : ""}
+         ${m.detalle.pasajeros.length ? `<button class="boton-linea boton-ancho" data-accion="mon-pasajeros">${icono("user")} Ver pasajeros (${m.detalle.pasajeros.length})</button>` : ""}
          <h3>Alertas</h3>
          ${m.detalle.alertas.length ? `<ul class="lista-simple">${m.detalle.alertas.map((a) => `<li><strong>${esc(a.tipo)}</strong> · ${esc(a.estado)}${a.motivo ? `<br><span class="nota">${esc(a.motivo)}</span>` : ""}</li>`).join("")}</ul>` : "<p class='nota'>Sin alertas.</p>"}`}`;
+  const ESTADO_PASAJERO = { abordada: ["Abordó", "aprobada"], reservada: ["Por abordar", "pendiente"], noShow: ["No se presentó", "rechazada"], pendientePago: ["Sin pagar", "limitado"], cancelada: ["Cancelada", "cancelada"] };
+  const modalPasajeros = sel && m.modalPasajeros && m.detalle
+    ? modal(`Pasajeros · ${sel.ruta} · ${hora(sel.fecha)}`, `
+        <div class="resumen-chips">${["abordada", "reservada", "noShow", "pendientePago", "cancelada"].filter(conteoPasajeros).map((e) => `<span class="chip">${ESTADO_PASAJERO[e][0]} · ${conteoPasajeros(e)}</span>`).join("")}</div>
+        <table class="tabla-modal"><thead><tr><th>Pasajero</th><th>Estado</th></tr></thead><tbody>
+          ${m.detalle.pasajeros.map((p) => { const [texto, clase] = ESTADO_PASAJERO[p.estado] || [p.estado, "limitado"]; return `<tr><td>${celdaPersona(p.nombre)}</td><td><span class="estado ${clase}"><i class="punto ${clase}"></i>${esc(texto)}</span></td></tr>`; }).join("")}
+        </tbody></table>
+        <div class="modal-pie"><button type="button" class="boton-linea" data-accion="mon-pasajeros-cerrar">Cerrar</button></div>`, "mon-pasajeros-cerrar")
+    : "";
   const pag = paginar("monitoreo", lista);
   const cuerpo = `
     ${encabezado("Monitoreo de viajes", "Salidas de hoy en vivo y KPIs de operación.")}
@@ -79,7 +87,7 @@ export function paginaMonitoreo() {
       ${kpi(null, "dinero", "Ingresos", dinero(k.cobrado), `Operadores ${dinero(k.paraOperadores)} · Comisión ${dinero(k.comision)}`)}
     </section>
     <p class="nota">${k.dias ? `${k.dias} días calculados.` : "Aún no hay KPIs calculados: se generan cada noche o con \"Calcular hoy\"."}</p>`;
-  return shell("Monitoreo", "/monitoreo", cuerpo);
+  return shell("Monitoreo", "/monitoreo", cuerpo + modalPasajeros);
 }
 
 /** El mapa vive fuera del HTML que se repinta y se vuelve a colocar. */

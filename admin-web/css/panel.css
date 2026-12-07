@@ -708,3 +708,5 @@ table.cambios td { padding: 6px 10px; font-size: 14px; border-bottom: 1px solid 
 .meta-reporte svg { width: 16px; height: 16px; }
 .datos-unidad > div { align-items: flex-start; }
 .estado { white-space: nowrap; }
+.tabla-modal { background: transparent; margin-top: 6px; } .tabla-modal th { background: transparent; } .modal:has(.tabla-modal) { width: min(620px, 100%); }
+#lugar-mapa { position: relative; z-index: 0; isolation: isolate; }

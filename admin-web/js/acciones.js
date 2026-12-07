@@ -310,8 +310,14 @@ export function manejar(accion, datos) {
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
+  if (accion === "mon-pasajeros" || accion === "mon-pasajeros-cerrar") {
+    estado.monitoreo.modalPasajeros = accion === "mon-pasajeros";
+    pintar();
+    return;
+  }
   if (accion === "mon-sel") {
     const m = estado.monitoreo;
+    m.modalPasajeros = false;
     m.seleccion = datos.id;
     m.detalle = null;
     pintar();

@@ -30,7 +30,7 @@ export const estado = {
   auditoria: { eventos: [], cargando: false, dias: 7, texto: "", accion: "todas", abierto: "" },
   unidad: { seleccion: "", detalle: null, borrador: null, modal: null },
   soporte: { creando: false, casos: [], dejar: null, seleccion: "", mensajes: [], dejarChat: null, filtro: "abiertos", enlace: "" },
-  monitoreo: { salidas: [], dejar: null, seleccion: "", detalle: null, ruta: "todas", operador: "todos", kpis: [], dias: 7, mapa: null, capa: null, nodo: null },
+  monitoreo: { salidas: [], dejar: null, seleccion: "", detalle: null, modalPasajeros: false, ruta: "todas", operador: "todos", kpis: [], dias: 7, mapa: null, capa: null, nodo: null },
   perfil: { ...DATOS.perfil },
   filtros: {
     verificaciones: { texto: "", rol: "todos", tab: "Pendiente" },

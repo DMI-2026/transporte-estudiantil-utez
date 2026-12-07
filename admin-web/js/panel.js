@@ -169,6 +169,7 @@ window.addEventListener("hashchange", () => {
   estado.menuNuevo = false;
   estado.rechazo.abierto = false;
   estado.unidad.modal = null;
+  estado.monitoreo.modalPasajeros = false;
   estado.auditoria.abierto = "";
   estado.menu = false;
   estado.campana = false;
