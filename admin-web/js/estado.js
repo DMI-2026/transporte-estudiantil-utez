@@ -10,6 +10,7 @@ export const estado = {
   expediente: { uid: "", estado: "", docs: [] },
   menu: false,
   menuNuevo: false,
+  confirmar: null,
   barraMin: (() => { try { return localStorage.getItem("panel.barraMin") === "1"; } catch { return false; } })(),
   rechazo: { abierto: false, id: "", motivo: "", otro: "" },
   paginas: {},

@@ -1,6 +1,6 @@
 import { estado } from "./estado.js";
 import { htmlBusqueda } from "./busqueda.js";
-import { esc, icono, pendientes } from "./util.js";
+import { esc, icono, modal, pendientes } from "./util.js";
 
 /** Botón global "Nuevo": ofrece todo lo que se puede crear desde el panel. */
 function menuNuevo() {
@@ -65,6 +65,14 @@ export function shell(titulo, seccion, cuerpo) {
     : "";
   const campana = `<div class="avisos-global"><button class="campana" data-accion="campana" aria-label="Notificaciones" aria-expanded="${estado.campana}">${icono("campana")}${totalAvisos ? '<i class="punto-aviso"></i>' : ""}</button>${panelAvisos}</div>`;
 
+  const c = estado.confirmar;
+  const confirmacion = c
+    ? modal(c.titulo, `<p>${esc(c.mensaje)}</p>
+        <div class="modal-pie">
+          <button type="button" class="boton-linea" data-accion="confirmar-no">Cancelar</button>
+          <button type="button" class="${c.peligro ? "boton-rojo" : "boton"}" data-accion="confirmar-si">${esc(c.etiqueta || "Aceptar")}</button>
+        </div>`, "confirmar-no")
+    : "";
   return `<div class="app ${estado.barraMin ? "barra-min" : ""}">
     <aside class="barra ${estado.menu ? "abierta" : ""}">
       <a class="marca" href="#/" aria-label="Ir al inicio"><img class="logo-completo" src="img/logo-utez.png" alt="UTEZ"><img class="logo-mini" src="img/favicon-180.png" alt="UTEZ"></a>
@@ -91,5 +99,5 @@ export function shell(titulo, seccion, cuerpo) {
       </header>
       <div class="contenido">${cuerpo}</div>
     </div>
-  </div>${estado.aviso ? `<div class="aviso-flotante" role="status">${esc(estado.aviso)}</div>` : ""}`;
+  </div>${confirmacion}${estado.aviso ? `<div class="aviso-flotante" role="status">${esc(estado.aviso)}</div>` : ""}`;
 }

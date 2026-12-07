@@ -191,6 +191,7 @@ document.addEventListener("fullscreenchange", () => pintar());
 window.addEventListener("hashchange", () => {
   estado.busqueda = { texto: "", abierta: false };
   estado.menuNuevo = false;
+  estado.confirmar = null;
   estado.rechazo.abierto = false;
   estado.unidad.modal = null;
   estado.monitoreo.modalPasajeros = false;
