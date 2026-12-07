@@ -58,7 +58,7 @@ class AppTripCard extends StatelessWidget {
             '$origin — $destination',
             style: theme.textTheme.titleMedium?.copyWith(
               color: AppColors.ink,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),

@@ -72,12 +72,13 @@ class AppButton extends StatelessWidget {
       ),
       AppButtonVariant.secondary => OutlinedButton(
         onPressed: enabled ? onPressed : null,
+        // Secundario: relleno suave verde y sin borde, como los botones del panel.
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
-          minimumSize: const Size(0, 48),
-          side: BorderSide(
-            color: enabled ? AppColors.primary : AppColors.outline,
-          ),
+          backgroundColor: enabled ? AppColors.primarySoft : AppColors.field,
+          minimumSize: const Size(0, 50),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          side: BorderSide.none,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.sm),
           ),
@@ -93,9 +94,11 @@ class AppButton extends StatelessWidget {
     return FilledButton.styleFrom(
       backgroundColor: background,
       foregroundColor: AppColors.onPrimary,
-      disabledBackgroundColor: AppColors.outline,
+      disabledBackgroundColor: AppColors.field,
       disabledForegroundColor: AppColors.muted,
-      minimumSize: const Size(0, 48),
+      minimumSize: const Size(0, 50),
+      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+      elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.sm),
       ),

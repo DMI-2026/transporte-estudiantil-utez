@@ -117,7 +117,7 @@ class ViajeAnteriorTile extends StatelessWidget {
                   '${s.rutaCodigo} · ${Formatos.fechaCortaAnio(s.fecha)}',
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),

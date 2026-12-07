@@ -119,7 +119,7 @@ class _ReporteCard extends StatelessWidget {
                   reporte.folio,
                   style: theme.textTheme.labelLarge?.copyWith(
                     color: AppColors.primary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -131,7 +131,7 @@ class _ReporteCard extends StatelessWidget {
             reporte.tipo,
             style: theme.textTheme.titleSmall?.copyWith(
               color: AppColors.ink,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),

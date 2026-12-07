@@ -95,7 +95,7 @@ class _ReporteCard extends StatelessWidget {
                   '${reporte.folio} · ${reporte.tipo}',
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
