@@ -61,6 +61,7 @@ Que los estudiantes de la UTEZ reserven un asiento en la combi del transporte ex
 4. El abordaje con QR responde válido o inválido en menos de 3 segundos con conexión.
 5. El recordatorio local llega 15 minutos antes de la salida reservada.
 6. `scripts/check.sh` pasa con al menos 10 pruebas unitarias, 5 de widget y 1 de integración.
+7. Cada historia del [PRD](02-prd.md) lleva sus criterios en formato «Dado / cuando / entonces» con el caso correcto y el de error (sin asientos, pago rechazado, QR inválido, sin conexión), y cuando existe, la prueba que lo verifica (#51).
 
 ## Fuera de alcance
 

@@ -80,6 +80,29 @@ Módulo del SOW: Pagos y avisos · fase 4 · Prioridad: media.
 
 - Dado que pagué y volví a la app, cuando el servidor aún no confirma el pago, entonces mi reserva aparece como «pendiente de pago».
 - Dado que el pago fue rechazado, entonces la reserva no se confirma y veo un mensaje para intentar de nuevo.
+- Dado que elijo mi parada, cuando veo el resumen, entonces veo el importe de esa parada según las tarifas vigentes antes de pagar (#45).
+- Dado que el pago fue aprobado, cuando el servidor lo confirma, entonces la reserva pasa de «pendiente de pago» a «reservada» y recibo mi QR de abordaje; solo el servidor hace este cambio (NFR-01).
+- Dado que cancelo una reserva ya pagada, entonces el cupo se libera y el pago queda marcado para reembolso que gestiona administración.
+- Estados del pago: pendiente, aprobado, reembolsado. Estados de la reserva: pendiente de pago, reservada, abordada, cancelada, no se presentó. El pago se realiza con Mercado Pago en modo de prueba; la simulación interna se descartó (D-05).
+
+### H-09 · Seguir la combi en el recorrido
+
+Como estudiante con reserva quiero ver dónde va la combi y cuánto falta para mi parada para no esperar de más.
+Módulo del SOW: Viaje e incidencias · fase 3 · Prioridad: alta.
+
+- Dado que mi salida está en curso, cuando abro el seguimiento, entonces veo la posición real de la combi en el mapa, la parada actual y la siguiente; la posición se actualiza al menos cada 15 segundos.
+- Dado que la salida aún no inicia o ya finalizó, cuando abro el seguimiento, entonces veo un aviso claro en lugar de un mapa vacío.
+- Dado que se pierde la conexión, cuando sigo en el seguimiento, entonces conservo la última posición con la hora de la última actualización y puedo reintentar.
+- La ubicación que se muestra es la del operador; nunca se guarda ni se comparte la del estudiante (NFR-02, P-05).
+
+### H-10 · Ver cuántos han abordado
+
+Como operador quiero ver cuántos estudiantes han abordado de los que apartaron para saber a quién esperar antes de salir.
+Módulo del SOW: Abordaje · fase 3 · Prioridad: media.
+
+- Dado que mi salida tiene 20 reservas confirmadas y 10 ya abordaron, cuando abro el recorrido, entonces veo «10/20» y «Faltan 10 por abordar».
+- Dado que valido un QR, entonces el contador se actualiza con ese abordaje.
+- Dado que todos abordaron, entonces veo «Todos abordaron». Las reservas pendientes de pago o canceladas no cuentan como apartadas. Prueba: `contador_abordaje_test.dart`.
 
 ## Requisitos no funcionales (NFR)
 
