@@ -5,6 +5,7 @@ import * as logger from "firebase-functions/logger";
 import { reservasNoPresentadas, toleranciaDeRuta } from "../utils/tolerancia";
 import { avisar } from "../utils/avisos";
 import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
+import { tokensDe } from "../utils/avisos";
 
 const db = getFirestore();
 const messaging = getMessaging();
@@ -96,7 +97,9 @@ export const onSalidaUpdated = onDocumentUpdated("salidas/{salidaId}", async (ev
     ];
 
     // Un token inválido ya no corta el envío al resto (#150).
-    await avisar(userIds, title, body, { salidaId, tipo: "salida_estado" });
+    await avisar(userIds, title, body, { salidaId, tipo: "salida_estado" }, {
+      preferencia: "recordatoriosSalida",
+    });
   }
 
   if (typeof operadorId === "string") {
@@ -147,14 +150,9 @@ export const onParadaAvanzada = onDocumentUpdated("salidas/{salidaId}", async (e
     .filter((r) => (r as { paradaId?: unknown }).paradaId === paradaId && (r as { estado?: unknown }).estado === "reservada")
     .map((r) => (r as { estudianteId?: unknown }).estudianteId)
     .filter((uid): uid is string => typeof uid === "string");
-  const tokens: string[] = [];
-  for (const uid of new Set(estudiantes)) {
-    const dispositivos = await db.collection("usuarios").doc(uid).collection("dispositivos").get();
-    for (const d of dispositivos.docs) {
-      const token = d.data().fcmToken ?? d.data().token;
-      if (token) tokens.push(token);
-    }
-  }
+  const tokens = await tokensDe(estudiantes, {
+    preferencia: "recordatoriosSalida",
+  });
   if (tokens.length > 0) {
     await messaging.sendEachForMulticast({
       notification: {

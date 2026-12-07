@@ -7,6 +7,7 @@ import 'package:transporte_estudiantil/src/features/auth/domain/entities/verific
 import 'package:transporte_estudiantil/src/features/auth/presentation/session/auth_session_cubit.dart';
 
 import '../../../fakes/fake_auth_repository.dart';
+import '../../../fakes/fake_fcm_token_service.dart';
 
 class _RepoConStream extends FakeAuthRepository {
   final controller = StreamController<AppUser?>();
@@ -84,6 +85,22 @@ void main() {
     test('signOut delega en el repositorio', () async {
       await cubit.signOut();
       expect(repo.signOutCalls, 1);
+    });
+
+    test('registra FCM al autenticar y borra al cerrar sesión', () async {
+      final repoFcm = _RepoConStream();
+      final fcm = FakeFcmTokenService();
+      final conFcm = AuthSessionCubit(repoFcm, fcmTokens: fcm)..start();
+
+      repoFcm.controller.add(_usuario(VerificationStatus.aprobada));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(fcm.registros, ['u1']);
+      await conFcm.signOut();
+      expect(fcm.eliminaciones, ['u1']);
+      expect(repoFcm.signOutCalls, 1);
+      await conFcm.close();
+      await repoFcm.controller.close();
     });
 
     test('backendAvailable refleja el repositorio', () {

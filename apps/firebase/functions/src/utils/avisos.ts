@@ -5,6 +5,26 @@ import * as logger from "firebase-functions/logger";
 
 type Destino = { token: string; ref: DocumentReference };
 
+export type PreferenciaNotificacion =
+  | "recordatoriosSalida"
+  | "avisosGenerales"
+  | "estadoReportes";
+
+export type TokensDeOptions = {
+  /** Omite usuarios con esa preferencia en `false` (ausente = activo). */
+  preferencia?: PreferenciaNotificacion;
+};
+
+export async function aceptaPush(
+  uid: string,
+  preferencia: PreferenciaNotificacion,
+): Promise<boolean> {
+  const snap = await getFirestore().collection("usuarios").doc(uid).get();
+  const prefs = snap.data()?.preferenciasNotificacion as Record<string, unknown> | undefined;
+  if (!prefs) return true;
+  return prefs[preferencia] !== false;
+}
+
 /** Códigos de FCM que indican un token que ya no sirve. */
 const TOKEN_MUERTO = new Set([
   "messaging/registration-token-not-registered",
@@ -15,11 +35,15 @@ export function esTokenMuerto(codigo: unknown): boolean {
   return typeof codigo === "string" && TOKEN_MUERTO.has(codigo);
 }
 
-async function destinosDe(uids: Iterable<string>): Promise<Destino[]> {
+async function destinosDe(
+  uids: Iterable<string>,
+  options?: TokensDeOptions,
+): Promise<Destino[]> {
   const db = getFirestore();
   const destinos: Destino[] = [];
   for (const uid of new Set(uids)) {
     if (typeof uid !== "string" || !uid) continue;
+    if (options?.preferencia && !(await aceptaPush(uid, options.preferencia))) continue;
     const snap = await db.collection("usuarios").doc(uid).collection("dispositivos").get();
     for (const d of snap.docs) {
       const token = d.data().fcmToken ?? d.data().token;
@@ -29,14 +53,19 @@ async function destinosDe(uids: Iterable<string>): Promise<Destino[]> {
   return destinos;
 }
 
-export async function tokensDe(uids: Iterable<string>): Promise<string[]> {
-  return (await destinosDe(uids)).map((d) => d.token);
+export async function tokensDe(
+  uids: Iterable<string>,
+  options?: TokensDeOptions,
+): Promise<string[]> {
+  return (await destinosDe(uids, options)).map((d) => d.token);
 }
 
 export async function uidsAdministradores(): Promise<string[]> {
   const snap = await getFirestore().collection("usuarios").where("rol", "==", "administrador").get();
   return snap.docs.map((d) => d.id);
 }
+
+export type AvisarOptions = TokensDeOptions;
 
 /**
  * Envía en lotes de 500. Un lote o un token que falla no corta el resto
@@ -47,8 +76,9 @@ export async function avisar(
   titulo: string,
   cuerpo: string,
   datos: Record<string, string>,
+  options?: AvisarOptions,
 ): Promise<void> {
-  const destinos = await destinosDe(uids);
+  const destinos = await destinosDe(uids, options);
   const lotes: Destino[][] = [];
   for (let i = 0; i < destinos.length; i += 500) lotes.push(destinos.slice(i, i + 500));
 
