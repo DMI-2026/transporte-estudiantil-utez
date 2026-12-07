@@ -108,7 +108,7 @@ function distanciaKm(a, b) {
 // Catálogo
 
 const TARIFAS = { base: 10, costoKm: 1.5, porcentajeOperador: 0.7 };
-const UTEZ = { nombre: 'UTEZ (entrada principal)', lat: 18.8507, lng: -99.2009 };
+const UTEZ = { nombre: 'UTEZ', lat: 18.8507, lng: -99.2009 };
 
 const IDA = [
   {
