@@ -8,6 +8,7 @@
  *
  *   node seed-datos-completos.mjs                    # crea o actualiza (idempotente)
  *   node seed-datos-completos.mjs --borrar           # borra todo lo sembrado
+ *   node seed-datos-completos.mjs --solo-cuentas     # solo recrea las cuentas de acceso (cambia la contraseña)
  *   node seed-datos-completos.mjs --borrar-anterior  # borra lo que sembró la versión
  *                                                    # anterior de este script (prefijo demo-)
  *
@@ -15,11 +16,11 @@
  * Credenciales: apps/firebase/env/firebase-admin-sa.json (llave de cuenta de servicio,
  * ignorada por git), GOOGLE_APPLICATION_CREDENTIALS o `gcloud auth application-default login`.
  *
- * Solo tres cuentas pueden iniciar sesión (contraseña SEED_PASSWORD):
+ * Solo tres cuentas pueden iniciar sesión (contraseña en SEED_PASSWORD, nunca en el repo):
  * ana.sofia@utez.edu.mx (estudiante), luis.ramirez@utez.edu.mx (operador) y
  * soporte@utez.edu.mx. El resto de usuarios existen solo en Firestore, para poblar las listas.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,9 +32,25 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 
 const projectId = process.env.FIREBASE_PROJECT_ID ?? 'utebus-4435b';
-const password = process.env.SEED_PASSWORD ?? process.env.SEED_DEMO_PASSWORD ?? 'Pass123!';
+// La contraseña de las cuentas de acceso no vive en el repositorio: sale de la variable
+// SEED_PASSWORD o de apps/firebase/env/seed.env (carpeta ignorada por git). Ver seed.env.example.
+function leerEnv(archivo) {
+  if (!existsSync(archivo)) return;
+  for (const linea of readFileSync(archivo, 'utf8').split('\n')) {
+    const m = linea.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
+    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+  }
+}
+leerEnv(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'env', 'seed.env'));
+const password = process.env.SEED_PASSWORD;
 const borrar = process.argv.includes('--borrar');
 const borrarAnterior = process.argv.includes('--borrar-anterior');
+const soloCuentas = process.argv.includes('--solo-cuentas');
+
+if (!password && !borrar && !borrarAnterior) {
+  console.error('Falta SEED_PASSWORD (variable de entorno o apps/firebase/env/seed.env). Mira tools/seed.env.example.');
+  process.exit(1);
+}
 
 if (!process.env.FIRESTORE_EMULATOR_HOST && process.env.SEED_CONFIRMAR_PROYECTO !== projectId) {
   console.error(
@@ -596,10 +613,13 @@ async function sembrar() {
   );
   console.log(`Listo en ${projectId}: ${RUTAS.length} rutas, ${UNIDADES.length} unidades, ${OPERADORES.length} operadores, ` +
     `${ESTUDIANTES.length} estudiantes, ${totales.salidas} salidas, ${totales.reservas} reservas, ${totales.pagos} pagos.`);
-  console.log('Acceso: ana.sofia@utez.edu.mx, luis.ramirez@utez.edu.mx y soporte@utez.edu.mx (contraseña SEED_PASSWORD).');
+  console.log('Acceso: ana.sofia@utez.edu.mx, luis.ramirez@utez.edu.mx y soporte@utez.edu.mx (contraseña: SEED_PASSWORD).');
 }
 
-(borrarAnterior ? borrarAnteriorSembrado() : borrar ? borrarTodo() : sembrar()).catch((e) => {
+(borrarAnterior ? borrarAnteriorSembrado()
+  : borrar ? borrarTodo()
+  : soloCuentas ? Promise.all(CUENTAS().map(cuentaDeAcceso)).then(() => console.log('Contraseñas de las cuentas de acceso actualizadas.'))
+  : sembrar()).catch((e) => {
   console.error(e.message ?? e);
   process.exit(1);
 });
