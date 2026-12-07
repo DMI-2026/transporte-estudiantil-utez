@@ -4,7 +4,7 @@ import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { repintarSinPerder } from "../render.js";
-import { encabezado, esc, parseRuta, punto } from "../util.js";
+import { celdaIcono, encabezado, esc, parseRuta, punto } from "../util.js";
 
 export const TIPOS_CASO = { ayuda: "Ayuda", reporteUnidad: "Unidad en mal estado", reporteOperador: "Reporte de operador", unidadDescompuesta: "Unidad descompuesta" };
 
@@ -43,7 +43,7 @@ export function paginaSoporte() {
     <div class="dos">
       <section class="tarjeta tabla-caja"><table>
         <thead><tr><th>Caso</th><th>Tipo</th><th>Estado</th></tr></thead>
-        <tbody>${pag.filas.map((c) => `<tr class="fila" data-accion="caso-sel" data-id="${esc(c.id)}"><td><strong>${esc(c.asunto)}</strong><br><small class="nota">${esc(c.ultimoMensaje || "")}</small></td><td>${esc(TIPOS_CASO[c.tipo] || c.tipo)}</td><td>${punto(ESTADOS_CASO[c.estado] || c.estado)}</td></tr>`).join("") || `<tr><td colspan="3">No hay casos.</td></tr>`}</tbody>
+        <tbody>${pag.filas.map((c) => `<tr class="fila" data-accion="caso-sel" data-id="${esc(c.id)}"><td>${celdaIcono("chat", c.asunto, c.ultimoMensaje || "")}</td><td>${esc(TIPOS_CASO[c.tipo] || c.tipo)}</td><td>${punto(ESTADOS_CASO[c.estado] || c.estado)}</td></tr>`).join("") || `<tr><td colspan="3">No hay casos.</td></tr>`}</tbody>
       </table>${pag.pie}</section>
       <aside class="lateral"><section class="tarjeta">${chat}</section></aside>
     </div>${crear}`;

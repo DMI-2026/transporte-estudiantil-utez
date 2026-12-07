@@ -4,7 +4,7 @@ import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { pintar } from "../render.js";
-import { encabezado, esc, modal, parseRuta, pendientes, punto } from "../util.js";
+import { celdaPersona, encabezado, esc, ficha, modal, parseRuta, pendientes, punto } from "../util.js";
 
 export function paginaVerificaciones() {
   const f = estado.filtros.verificaciones;
@@ -28,7 +28,7 @@ export function paginaVerificaciones() {
     </div>
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Solicitud</th><th>Solicitante</th><th>Rol</th><th>Documento</th><th>Recibida</th><th>Estado</th></tr></thead>
-      <tbody>${pag.filas.map((item) => `<tr class="fila" data-accion="ir" data-href="#/verificaciones/${item.id}"><td>${esc(item.folio ?? item.id)}</td><td>${esc(item.nombre)}</td><td>${esc(item.rol)}</td><td>${esc(item.documento)}</td><td>${esc(item.recibida)}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="6">Ninguna solicitud coincide con la búsqueda.</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((item) => `<tr class="fila" data-accion="ir" data-href="#/verificaciones/${item.id}"><td>${esc(item.folio ?? item.id)}</td><td>${celdaPersona(item.nombre)}</td><td>${esc(item.rol)}</td><td>${esc(item.documento)}</td><td>${esc(item.recibida)}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="6">Ninguna solicitud coincide con la búsqueda.</td></tr>`}</tbody>
     </table></div>
     ${pag.pie}`;
   return shell("Verificaciones", "/verificaciones", cuerpo);
@@ -120,9 +120,7 @@ export function paginaDetalleVerificacion(id) {
         <section class="tarjeta">
           ${punto(item.estado)}
           <h2>Datos de la solicitud</h2>
-          <p>Rol · ${esc(item.rol)}</p>
-          <p>Matrícula · ${esc(item.matricula)}</p>
-          <p>${esc(item.correo)}</p>
+          ${ficha([["Rol", esc(item.rol)], ["Matrícula", esc(item.matricula)], ["Correo", esc(item.correo)]])}
           ${item.motivo ? `<p class="nota">Motivo de rechazo · ${esc(item.motivo)}</p>` : ""}
         </section>
         <section class="tarjeta">

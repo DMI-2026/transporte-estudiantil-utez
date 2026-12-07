@@ -5,7 +5,7 @@ import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { pintar } from "../render.js";
-import { dinero, encabezado, esc, hora, parseRuta, porcentaje, punto } from "../util.js";
+import { dinero, kpi, encabezado, esc, hora, parseRuta, porcentaje, punto } from "../util.js";
 
 export function salidasMonitoreo() {
   const m = estado.monitoreo;
@@ -47,8 +47,8 @@ export function paginaMonitoreo() {
       <select class="campo" data-filtro="mon-ruta"><option value="todas">Todas las rutas</option>${estado.rutas.map((r) => `<option value="${esc(r.id)}" ${m.ruta === r.id ? "selected" : ""}>${esc(r.nombre)}</option>`).join("")}</select>
       <select class="campo" data-filtro="mon-operador"><option value="todos">Todos los operadores</option>${estado.operadores.map((o) => `<option value="${esc(o.uid)}" ${m.operador === o.uid ? "selected" : ""}>${esc(o.nombre)}</option>`).join("")}</select>
     </div>
-    <section class="metricas" style="grid-template-columns:repeat(4,1fr)">
-      ${["enCurso", "programada", "problema", "sinSenal"].map((e) => `<article class="tarjeta"><div class="etiqueta"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${ESTADOS_MAPA[e].color}"></span> ${ESTADOS_MAPA[e].texto}</div><div class="numero">${cuenta(e)}</div></article>`).join("")}
+    <section class="kpis">
+      ${["enCurso", "programada", "problema", "sinSenal"].map((e) => kpi(null, "bus", ESTADOS_MAPA[e].texto, cuenta(e), "", ESTADOS_MAPA[e].color)).join("")}
     </section>
     <div class="dos">
       <section class="tarjeta"><div id="lugar-mapa" style="height:420px"></div></section>
@@ -62,13 +62,11 @@ export function paginaMonitoreo() {
     <div class="bloque-titulo" style="margin-top:24px"><h2>KPIs</h2>
       <span><select class="campo" data-filtro="mon-dias">${[7, 30, 90].map((d) => `<option value="${d}" ${m.dias === d ? "selected" : ""}>Últimos ${d} días</option>`).join("")}</select>
       <button class="boton-linea" data-accion="mon-recalcular" ${estado.procesando ? "disabled" : ""}>Calcular hoy</button></span></div>
-    <section class="metricas" style="grid-template-columns:repeat(4,1fr)">
-      <article class="tarjeta"><div class="etiqueta">Puntualidad</div><div class="numero">${porcentaje(k.puntualidad)}</div><p class="nota">Inició a más tardar 5 min después de lo programado</p></article>
-      <article class="tarjeta"><div class="etiqueta">Ocupación</div><div class="numero">${porcentaje(k.ocupacion)}</div><p class="nota">${k.abordados} pasajeros abordaron</p></article>
-      <article class="tarjeta"><div class="etiqueta">No presentados</div><div class="numero">${porcentaje(k.noShow)}</div><p class="nota">De las reservas pagadas</p></article>
-      <article class="tarjeta"><div class="etiqueta">Ingresos</div><div class="numero">${dinero(k.cobrado)}</div><p class="nota">Operadores ${dinero(k.paraOperadores)} · Comisión ${dinero(k.comision)}</p></article>
-      <article class="tarjeta"><div class="etiqueta">Salidas</div><div class="numero">${k.salidas}</div><p class="nota">${k.finalizadas} finalizadas · ${k.canceladas} canceladas</p></article>
-      <article class="tarjeta" style="grid-column:span 3"><div class="etiqueta">Incidentes por tipo</div><p>${Object.entries(k.incidentes).map(([t, n]) => `${esc(t)} ${n}`).join(" · ") || "Sin incidentes"}</p></article>
+    <section class="kpis">
+      ${kpi(null, "check", "Puntualidad", porcentaje(k.puntualidad), "Inició a más tardar 5 min después de lo programado")}
+      ${kpi(null, "user", "Ocupación", porcentaje(k.ocupacion), `${k.abordados} pasajeros abordaron`)}
+      ${kpi(null, "alerta", "No presentados", porcentaje(k.noShow), "De las reservas pagadas")}
+      ${kpi(null, "dinero", "Ingresos", dinero(k.cobrado), `Operadores ${dinero(k.paraOperadores)} · Comisión ${dinero(k.comision)}`)}
     </section>
     <p class="nota">${k.dias ? `${k.dias} días calculados.` : "Aún no hay KPIs calculados: se generan cada noche o con \"Calcular hoy\"."}</p>`;
   return shell("Monitoreo", "/monitoreo", cuerpo);

@@ -2,7 +2,7 @@ import { FB } from "../firebase.js";
 import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
-import { encabezado, esc, punto } from "../util.js";
+import { celdaPersona, encabezado, esc, ficha, punto } from "../util.js";
 
 export function paginaUsuarios() {
   if (estado.usuariosCargando) {
@@ -39,7 +39,7 @@ export function paginaUsuarios() {
     </div>
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Nombre</th><th>Identificador</th><th>Correo</th><th>Rol</th><th>Acceso</th><th>Verificación</th></tr></thead>
-      <tbody>${pag.filas.map((usuario) => `<tr class="fila" data-accion="ir" data-href="#/usuarios/${encodeURIComponent(usuario.id)}"><td>${esc(usuario.nombre)}</td><td>${esc(usuario.identificador)}</td><td>${esc(usuario.correo)}</td><td>${esc(usuario.rol)}</td><td>${punto(usuario.acceso)}</td><td>${punto(usuario.verificacion)}</td></tr>`).join("") || `<tr><td colspan="6">Ningún usuario coincide.</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((usuario) => `<tr class="fila" data-accion="ir" data-href="#/usuarios/${encodeURIComponent(usuario.id)}"><td>${celdaPersona(usuario.nombre)}</td><td>${esc(usuario.identificador)}</td><td>${esc(usuario.correo)}</td><td>${esc(usuario.rol)}</td><td>${punto(usuario.acceso)}</td><td>${punto(usuario.verificacion)}</td></tr>`).join("") || `<tr><td colspan="6">Ningún usuario coincide.</td></tr>`}</tbody>
     </table></div>
     ${pag.pie}`;
   return shell("Usuarios", "/usuarios", cuerpo);
@@ -56,16 +56,7 @@ export function paginaDetalleUsuario(id) {
       <section class="tarjeta">
         <span class="chip activa">Cuenta ${esc(usuario.verificacion.toLowerCase())}</span>
         <h2>Información general</h2>
-        <p>Identificador · ${esc(usuario.identificador)}</p>
-        <p>Correo institucional<br>${esc(usuario.correo)}</p>
-        <p>Carrera<br>${esc(usuario.carrera)}</p>
-        <p class="nota">Registro · ${esc(usuario.registro)}</p>
-        <p class="nota">Aprobación · ${esc(usuario.aprobacion)}</p>
-        <p>Teléfono<br>${esc(usuario.telefono)}</p>
-        <p>Rol<br>${esc(usuario.rol)}</p>
-        <p>Estado<br>${esc(usuario.verificacion)}</p>
-        <p>Documentación<br>${esc(usuario.documento)}</p>
-        <p>Contacto de emergencia<br>${esc(usuario.emergencia)}</p>
+        ${ficha([["Identificador", esc(usuario.identificador)], ["Correo institucional", esc(usuario.correo)], ["Carrera", esc(usuario.carrera)], ["Teléfono", esc(usuario.telefono)], ["Rol", esc(usuario.rol)], ["Estado", esc(usuario.verificacion)], ["Documentación", esc(usuario.documento)], ["Contacto de emergencia", esc(usuario.emergencia)], ["Registro", esc(usuario.registro)], ["Aprobación", esc(usuario.aprobacion)]])}
         <a class="boton-linea" href="#/verificaciones">Ver verificaciones</a>
       </section>
     </div>`;

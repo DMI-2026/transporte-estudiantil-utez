@@ -1,7 +1,7 @@
 import { FB } from "../firebase.js";
 import { estado } from "../estado.js";
 import { shell } from "../layout.js";
-import { dinero, encabezado, esc } from "../util.js";
+import { dinero, encabezado, esc, kpi } from "../util.js";
 
 export function paginaTarifas() {
   const t = estado.tarifas;
@@ -26,11 +26,11 @@ export function paginaTarifas() {
     <div class="herramientas" style="margin-top:16px">
       <select class="campo" data-filtro="tar-dias">${[7, 30, 90].map((d) => `<option value="${d}" ${t.dias === d ? "selected" : ""}>Últimos ${d} días</option>`).join("")}</select>
     </div>
-    <section class="metricas" style="grid-template-columns:repeat(4,1fr)">
-      <article class="tarjeta"><div class="etiqueta">Cobrado</div><div class="numero">${ing ? dinero(ing.cobrado) : "—"}</div><p class="nota">${ing ? `${ing.pagos} pagos aprobados` : "Sin datos"}</p></article>
-      <article class="tarjeta"><div class="etiqueta">Para operadores</div><div class="numero">${ing ? dinero(ing.paraOperadores) : "—"}</div></article>
-      <article class="tarjeta"><div class="etiqueta">Comisión</div><div class="numero">${ing ? dinero(ing.comision) : "—"}</div></article>
-      <article class="tarjeta"><div class="etiqueta">Pagos</div><div class="numero">${ing ? ing.pagos : "—"}</div></article>
+    <section class="kpis">
+      ${kpi(null, "dinero", "Cobrado", ing ? dinero(ing.cobrado) : "—", ing ? `${ing.pagos} pagos aprobados` : "Sin datos")}
+      ${kpi(null, "user", "Para operadores", ing ? dinero(ing.paraOperadores) : "—")}
+      ${kpi(null, "check", "Comisión", ing ? dinero(ing.comision) : "—")}
+      ${kpi(null, "lista", "Pagos", ing ? ing.pagos : "—")}
     </section>`;
   return shell("Tarifas", "/tarifas", cuerpo);
 }

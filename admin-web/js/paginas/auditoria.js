@@ -2,7 +2,7 @@ import { FB } from "../firebase.js";
 import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
-import { encabezado, esc } from "../util.js";
+import { celdaIcono, encabezado, esc } from "../util.js";
 
 export const ACCIONES_AUDITORIA = {
   cambiar_rol: "Cambio de rol",
@@ -41,7 +41,7 @@ export function paginaAuditoria() {
     </div>
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Documento</th></tr></thead>
-      <tbody>${pag.filas.map((e) => `<tr class="fila" data-accion="aud-abrir" data-id="${esc(e.id)}"><td>${esc(fecha(e.fecha))}</td><td>${esc(quien(e.usuarioId))}</td><td>${esc(nombreAccion(e.accion))}</td><td>${esc(e.entidad)} · ${esc(e.entidadId)}</td></tr>${au.abierto === e.id ? `<tr><td colspan="4"><div class="dos"><div><strong>Antes</strong><pre>${json(e.datosPrevios)}</pre></div><div><strong>Después</strong><pre>${json(e.datosNuevos)}</pre></div></div></td></tr>` : ""}`).join("") || `<tr><td colspan="4">No hay cambios registrados en este periodo.</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((e) => `<tr class="fila" data-accion="aud-abrir" data-id="${esc(e.id)}"><td>${celdaIcono("lista", fecha(e.fecha))}</td><td>${esc(quien(e.usuarioId))}</td><td>${esc(nombreAccion(e.accion))}</td><td>${esc(e.entidad)} · ${esc(e.entidadId)}</td></tr>${au.abierto === e.id ? `<tr><td colspan="4"><div class="dos"><div><strong>Antes</strong><pre>${json(e.datosPrevios)}</pre></div><div><strong>Después</strong><pre>${json(e.datosNuevos)}</pre></div></div></td></tr>` : ""}`).join("") || `<tr><td colspan="4">No hay cambios registrados en este periodo.</td></tr>`}</tbody>
     </table></div>
     ${pag.pie}`;
   return shell("Auditoría", "/auditoria", cuerpo);

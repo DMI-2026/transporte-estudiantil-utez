@@ -4,7 +4,7 @@ import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { pintar } from "../render.js";
-import { dinero, esc, icono, modal, punto } from "../util.js";
+import { celdaIcono, dinero, esc, icono, modal, punto } from "../util.js";
 
 export const DOCS_UNIDAD = { tarjetaCirculacion: "Tarjeta de circulación", refrendo: "Refrendo", seguro: "Seguro", verificacion: "Verificación vehicular", permiso: "Permiso de transporte" };
 
@@ -49,7 +49,7 @@ export function paginaUnidades() {
   const cuerpo = `
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Unidad</th><th>Vehículo</th><th>Capacidad</th><th>Estado</th><th>Documentos</th></tr></thead>
-      <tbody>${pag.filas.map((u) => `<tr class="fila" data-accion="ir" data-href="#/unidades/${esc(u.id)}"><td>${esc(nombreUnidad(u))}</td><td>${esc(`${u.marca || ""} ${u.modelo || ""}`.trim() || "—")}</td><td>${esc(u.capacidad)}</td><td>${punto(ESTADOS_UNIDAD[u.estado] || u.estado)}</td><td>${u.vencimientos?.vencidos?.length ? `<span class="error">Vencido: ${u.vencimientos.vencidos.map((t) => DOCS_UNIDAD[t] || t).join(", ")}</span>` : u.vencimientos?.porVencer?.length ? `Vence pronto: ${u.vencimientos.porVencer.map((t) => DOCS_UNIDAD[t] || t).join(", ")}` : "Al día"}</td></tr>`).join("") || `<tr><td colspan="5">No hay unidades. Crea la primera con «Nuevo».</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((u) => `<tr class="fila" data-accion="ir" data-href="#/unidades/${esc(u.id)}"><td>${celdaIcono("bus", nombreUnidad(u))}</td><td>${esc(`${u.marca || ""} ${u.modelo || ""}`.trim() || "—")}</td><td>${esc(u.capacidad)}</td><td>${punto(ESTADOS_UNIDAD[u.estado] || u.estado)}</td><td>${u.vencimientos?.vencidos?.length ? `<span class="error">Vencido: ${u.vencimientos.vencidos.map((t) => DOCS_UNIDAD[t] || t).join(", ")}</span>` : u.vencimientos?.porVencer?.length ? `Vence pronto: ${u.vencimientos.porVencer.map((t) => DOCS_UNIDAD[t] || t).join(", ")}` : "Al día"}</td></tr>`).join("") || `<tr><td colspan="5">No hay unidades. Crea la primera con «Nuevo».</td></tr>`}</tbody>
     </table></div>
     ${pag.pie}
     ${formularioUnidad()}`;

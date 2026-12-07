@@ -3,7 +3,7 @@ import { urlSegura } from "../seguro.js";
 import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
-import { encabezado, esc, punto } from "../util.js";
+import { celdaIcono, encabezado, esc, ficha, punto } from "../util.js";
 
 export function paginaIncidencias() {
   if (estado.incidenciasCargando) {
@@ -32,7 +32,7 @@ export function paginaIncidencias() {
     </div>
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Folio / fecha</th><th>Categoría</th><th>Ruta / unidad</th><th>Autor</th><th>Salida</th><th>Estado</th></tr></thead>
-      <tbody>${pag.filas.map((item) => `<tr class="fila" data-accion="ir" data-href="#/incidencias/${item.id}"><td>${esc(item.id)} · ${esc(item.fecha)}</td><td>${esc(item.categoria)}</td><td>${esc(item.ruta)} / ${esc(item.unidad)}</td><td>${esc(item.autor)}</td><td>${esc(item.salida)}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="6">Ningún reporte coincide.</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((item) => `<tr class="fila" data-accion="ir" data-href="#/incidencias/${item.id}"><td>${celdaIcono("alerta", item.id, item.fecha)}</td><td>${esc(item.categoria)}</td><td>${esc(item.ruta)} / ${esc(item.unidad)}</td><td>${esc(item.autor)}</td><td>${esc(item.salida)}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="6">Ningún reporte coincide.</td></tr>`}</tbody>
     </table></div>
     ${pag.pie}`;
   return shell("Incidencias", "/incidencias", cuerpo);
@@ -44,7 +44,6 @@ export function paginaDetalleIncidencia(id) {
   const cerrado = item.estado === "Cerrado";
   const cuerpo = `
     <a class="volver" href="#/incidencias">‹ Incidencias</a>
-    <p class="nota">${esc(item.fechaLarga)} · Reportó: ${esc(item.autorLargo)}.</p>
     ${encabezado(`${esc(item.id)} · ${esc(item.categoria)}`, "")}
     <div class="dos">
       <div>
@@ -52,8 +51,7 @@ export function paginaDetalleIncidencia(id) {
           <span class="chip activa">${esc(item.estado)}</span> <span class="chip">${esc(item.categoria)}</span>
           <h2>Descripción del reporte</h2>
           <p>${esc(item.descripcion)}</p>
-          <p class="nota">Ruta · ${esc(item.ruta)} &nbsp; Salida · ${esc(item.salida)}</p>
-          <p class="nota">Fecha · ${esc(item.fechaLarga)}</p>
+          ${ficha([["Ruta", esc(item.ruta)], ["Salida", esc(item.salida)], ["Fecha", esc(item.fechaLarga)], ["Reportó", esc(item.autorLargo)]])}
           ${urlSegura(item.fotoUrl) ? `<p><a href="${esc(urlSegura(item.fotoUrl))}" target="_blank" rel="noopener">Ver evidencia</a></p>` : "<p class='nota'>Sin archivos adjuntos.</p>"}
         </section>
       </div>

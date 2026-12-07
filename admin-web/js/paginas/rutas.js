@@ -30,10 +30,12 @@ export function paginaRutas() {
     </div>
     ${estado.catalogoCargando ? "<p class='nota'>Cargando rutas…</p>" : ""}
     <div class="rutas-grid">
-      ${pag.filas.map((ruta) => `<article class="tarjeta ${seleccion && seleccion.id === ruta.id ? "activa" : ""}">
-        <div class="bloque-titulo"><strong>${esc(ruta.estado)}</strong></div>
-        <h2>${esc(ruta.nombre)}</h2>
-        <p class="nota">${ruta.paradas.length} paradas · Salidas de hoy: ${salidasHoy(ruta.id)}</p>
+      ${pag.filas.map((ruta) => `<article class="tarjeta ruta-card ${seleccion && seleccion.id === ruta.id ? "activa" : ""}">
+        <span class="aviso-ico">${PIN}</span>
+        <div class="aviso-txt">
+          <strong>${esc(ruta.nombre)}</strong>
+          <small>${ruta.paradas.length} paradas · ${salidasHoy(ruta.id)} salidas hoy · ${esc(ruta.estado)}</small>
+        </div>
         <div class="acciones-tarjeta">
           <button class="boton-icono" data-accion="ver-ruta" data-id="${esc(ruta.id)}" title="Ver paradas" aria-label="Ver paradas de ${esc(ruta.nombre)}">${icono("ojo")}</button>
           <a class="boton-icono" href="#/rutas/${esc(ruta.id)}" title="Editar ruta" aria-label="Editar ${esc(ruta.nombre)}">${icono("editar")}</a>

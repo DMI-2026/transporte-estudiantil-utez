@@ -630,3 +630,27 @@ tr.fila:hover, tr.fila.sel { background: #f5f9f8; }
 .lista-avisos-cab span { color: var(--suave); font-size: 13px; }
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .kpis { grid-template-columns: 1fr; } }
+
+/* ===== Vistas: estados, fichas y celdas con icono ===== */
+.estado { padding: 3px 10px; border-radius: 999px; background: var(--gris-campo); font-size: 13px; font-weight: 500; gap: 6px; }
+.estado.aprobada, .estado.activo, .estado.programada, .estado.en-curso, .estado.abordada { background: var(--menta); color: var(--verde-oscuro); }
+.estado.pendiente, .estado.abierto, .estado.revision { background: var(--ambar-suave); color: #7a5600; }
+.estado.pendiente .punto, .estado.abierto .punto { background: #b07a00; }
+.estado.rechazada, .estado.cancelada, .estado.inactivo { background: var(--rojo-suave); color: #8d2424; }
+.estado.limitado, .estado.cerrado { background: var(--gris-campo); color: var(--suave); }
+.celda-ico { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+.aviso-ico.chico { width: 32px; height: 32px; }
+.aviso-ico.chico svg { width: 17px; height: 17px; }
+.aviso-ico.persona { font-size: 12px; font-weight: 600; background: var(--marino); color: #fff; }
+.ficha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin: 12px 0 4px; }
+.ficha dt { color: var(--suave); font-size: 13px; }
+.ficha dd { margin: 2px 0 0; font-weight: 500; overflow-wrap: anywhere; }
+.lateral .ficha { grid-template-columns: 1fr; gap: 10px; }
+.kpi-txt em { white-space: normal; }
+.ruta-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.ruta-card .aviso-txt { flex: 1; min-width: 0; }
+.ruta-card .acciones-tarjeta { margin-top: 0; flex-wrap: nowrap; }
+.rutas-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.tarjeta h2 + .nota { margin-top: 2px; }
+.aviso-ico .pin { width: 20px; height: 20px; fill: var(--verde-oscuro); stroke: none; }
+.aviso-ico .pin circle { fill: var(--menta); }

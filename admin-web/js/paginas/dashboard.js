@@ -1,7 +1,7 @@
 import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
-import { esc, icono, pendientes, punto, salidasDeHoy } from "../util.js";
+import { esc, icono, kpi, pendientes, punto, salidasDeHoy } from "../util.js";
 
 export function paginaDashboard() {
   const hoy = salidasDeHoy();
@@ -13,7 +13,6 @@ export function paginaDashboard() {
   const enRevision = estado.incidencias.filter((item) => item.estado === "En revisión").length;
   const pag = paginar("dashboard", hoy);
   const pend = pendientes();
-  const kpi = (href, ico, etiqueta, numero, nota) => `<a class="kpi" href="${href}"><span class="kpi-ico">${icono(ico)}</span><span class="kpi-txt"><small>${etiqueta}</small><strong>${numero}</strong><em>${nota}</em></span></a>`;
   const cuerpo = `
     <section class="kpis">
       ${kpi("#/salidas", "cal", "Salidas de hoy", hoy.length, `${new Set(hoy.map((s) => s.rutaId)).size} rutas · ${enCurso} en curso`)}

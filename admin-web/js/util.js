@@ -61,7 +61,7 @@ export function punto(estadoTexto) {
     cancelada: "cancelada",
   };
   const clave = clases[String(estadoTexto).toLowerCase()] || "programada";
-  return `<span class="estado"><i class="punto ${clave}"></i>${esc(estadoTexto)}</span>`;
+  return `<span class="estado ${clave}"><i class="punto ${clave}"></i>${esc(estadoTexto)}</span>`;
 }
 
 export function pendientes() {
@@ -101,4 +101,27 @@ export function modal(titulo, contenido, cerrar) {
       ${contenido}
     </div>
   </div>`;
+}
+
+/** Indicador con icono en círculo; con `href` es un enlace a su sección. `color` tiñe el icono. */
+export function kpi(href, ico, etiqueta, numero, nota = "", color = "") {
+  const estilo = color ? ` style="color:${color};background:${color}1f"` : "";
+  const interior = `<span class="kpi-ico"${estilo}>${icono(ico)}</span><span class="kpi-txt"><small>${esc(etiqueta)}</small><strong>${numero}</strong>${nota ? `<em>${nota}</em>` : ""}</span>`;
+  return href ? `<a class="kpi" href="${href}">${interior}</a>` : `<div class="kpi">${interior}</div>`;
+}
+
+/** Datos en dos columnas (etiqueta pequeña y valor). Los valores deben venir escapados. */
+export function ficha(pares) {
+  return `<dl class="ficha">${pares.map(([k, v]) => `<div><dt>${k}</dt><dd>${v || "—"}</dd></div>`).join("")}</dl>`;
+}
+
+/** Celda de tabla con icono en círculo, texto y detalle opcional. */
+export function celdaIcono(ico, texto, detalle = "") {
+  return `<span class="celda-ico"><span class="aviso-ico chico">${icono(ico)}</span><span class="aviso-txt"><strong>${esc(texto)}</strong>${detalle ? `<small>${esc(detalle)}</small>` : ""}</span></span>`;
+}
+
+/** Celda de tabla con las iniciales de una persona. */
+export function celdaPersona(nombre, detalle = "") {
+  const iniciales = String(nombre).split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+  return `<span class="celda-ico"><span class="aviso-ico chico persona">${esc(iniciales)}</span><span class="aviso-txt"><strong>${esc(nombre)}</strong>${detalle ? `<small>${esc(detalle)}</small>` : ""}</span></span>`;
 }
