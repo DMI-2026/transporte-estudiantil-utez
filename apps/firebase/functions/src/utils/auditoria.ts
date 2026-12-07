@@ -3,7 +3,7 @@ import { ESTADO_SALIDA } from "../constants";
 
 /** Campos que importan por colección; los demás cambios no se registran. */
 export const CAMPOS_AUDITADOS: Record<string, string[]> = {
-  usuarios: ["rol", "estadoVerificacion"],
+  usuarios: ["rol", "estadoVerificacion", "suspendido"],
   rutas: ["nombre", "descripcion", "activa", "polyline", "toleranciaMinutos"],
   paradas: ["nombre", "orden", "ubicacion", "activa", "rutaId"],
   salidas: ["estado", "operadorId", "unidadId", "fechaHoraSalida", "asientosTotales", "rutaId"],
@@ -45,7 +45,7 @@ export function eventoDeAuditoria(coleccion: string, antes: Datos, despues: Dato
 
   let accion = `editar_${coleccion}`;
   if (coleccion === "usuarios") {
-    accion = cambiados.includes("rol") ? "cambiar_rol" : "cambiar_verificacion";
+    accion = cambiados.includes("rol") ? "cambiar_rol" : cambiados.includes("suspendido") ? "cambiar_acceso" : "cambiar_verificacion";
   } else if (coleccion === "salidas" && cambiados.includes("estado") && despues.estado === ESTADO_SALIDA.cancelada) {
     accion = "cancelar_salida";
   } else if (coleccion === "salidas" && cambiados.length === 1 && cambiados[0] === "estado") {

@@ -62,6 +62,60 @@ export const aprobarUsuario = onCall<{ uid: string }>(
 );
 
 /**
+ * Suspende o restablece el acceso de una cuenta (solo admin).
+ * Suspender deshabilita la cuenta en Auth y cierra sus sesiones; las ya abiertas
+ * dejan de renovarse (como mucho siguen valiendo lo que dure su token, ~1 h).
+ */
+export const cambiarAccesoUsuario = onCall<{ uid: string; suspendido: boolean; motivo?: string }>(
+  async (request) => {
+    const { uid, suspendido, motivo } = request.data ?? ({} as { uid?: string; suspendido?: boolean; motivo?: string });
+    const adminUid = request.auth?.uid;
+
+    if (!adminUid) throw new HttpsError("unauthenticated", "No autenticado");
+    if (typeof uid !== "string" || !uid) throw new HttpsError("invalid-argument", "Falta el usuario");
+    if (typeof suspendido !== "boolean") throw new HttpsError("invalid-argument", "Falta indicar si se suspende o se restablece");
+
+    const adminDoc = await db.collection(COL.usuarios).doc(adminUid).get();
+    if (adminDoc.data()?.rol !== ROL.administrador) {
+      throw new HttpsError("permission-denied", "Solo administradores");
+    }
+    if (uid === adminUid) throw new HttpsError("failed-precondition", "No puedes suspender tu propia cuenta");
+
+    const ref = db.collection(COL.usuarios).doc(uid);
+    const snap = await ref.get();
+    if (!snap.exists) throw new HttpsError("not-found", "Usuario no encontrado");
+    if (snap.data()?.rol === ROL.administrador) {
+      throw new HttpsError("failed-precondition", "Las cuentas de administración no se suspenden desde aquí");
+    }
+
+    const texto = typeof motivo === "string" ? motivo.trim().slice(0, 300) : "";
+    if (suspendido && !texto) throw new HttpsError("invalid-argument", "Escribe el motivo de la suspensión");
+
+    // Las cuentas sembradas solo existen en Firestore: sin usuario en Auth no hay nada que deshabilitar.
+    try {
+      await auth.updateUser(uid, { disabled: suspendido });
+      if (suspendido) await auth.revokeRefreshTokens(uid);
+    } catch (error) {
+      if ((error as { code?: string }).code !== "auth/user-not-found") throw error;
+    }
+
+    await ref.update(
+      suspendido
+        ? { suspendido: true, motivoSuspension: texto, suspendidoEn: FieldValue.serverTimestamp(), suspendidoPor: adminUid }
+        : {
+            suspendido: false,
+            motivoSuspension: FieldValue.delete(),
+            suspendidoEn: FieldValue.delete(),
+            suspendidoPor: FieldValue.delete(),
+          },
+    );
+
+    logger.info(suspendido ? "Usuario suspendido" : "Acceso restablecido", { uid, adminUid });
+    return { success: true };
+  },
+);
+
+/**
  * Rechaza usuario pendiente (solo admin)
  */
 export const rechazarUsuario = onCall<{ uid: string; motivo: string }>(
