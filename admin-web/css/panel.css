@@ -756,3 +756,11 @@ table.cambios td { padding: 6px 10px; font-size: 14px; border-bottom: 1px solid 
 @media (max-width: 1250px) { .cabecera-monitoreo .kpis { flex-basis: 100%; } }
 .cabecera-monitoreo .filtros-monitoreo select.campo[data-filtro="mon-ruta"] { width: 160px; }
 .cabecera-monitoreo .filtros-monitoreo select.campo[data-filtro="mon-operador"] { width: 205px; }
+/* Soporte: el asunto largo se corta con puntos suspensivos en vez de ensanchar la tabla. */
+.dos-iguales .tabla-caja table { table-layout: fixed; }
+.dos-iguales .tabla-caja td .aviso-txt { min-width: 0; }
+.dos-iguales .tabla-caja td .aviso-txt strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dos-iguales .tabla-caja td .celda-ico { max-width: 100%; }
+.dos-iguales .tabla-caja th:nth-child(1) { width: 50%; }
+.dos-iguales .tabla-caja th:nth-child(2) { width: 27%; }
+.dos-iguales .tabla-caja th:nth-child(3) { width: 23%; }

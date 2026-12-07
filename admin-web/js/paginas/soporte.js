@@ -33,7 +33,7 @@ export function paginaSoporte() {
     <div class="dos-iguales">
       <section class="tarjeta tabla-caja"><table>
         <thead><tr><th>Caso</th><th>Tipo</th><th>Estado</th></tr></thead>
-        <tbody>${pag.filas.map((c) => `<tr class="fila" data-accion="caso-sel" data-id="${esc(c.id)}"><td>${celdaIcono("chat", c.asunto, c.ultimoMensaje || "")}</td><td>${esc(TIPOS_CASO[c.tipo] || c.tipo)}</td><td>${punto(ESTADOS_CASO[c.estado] || c.estado)}</td></tr>`).join("") || `<tr><td colspan="3">No hay casos.</td></tr>`}</tbody>
+        <tbody>${pag.filas.map((c) => `<tr class="fila" data-accion="caso-sel" data-id="${esc(c.id)}"><td>${celdaIcono("chat", c.asunto)}</td><td>${esc(TIPOS_CASO[c.tipo] || c.tipo)}</td><td>${punto(ESTADOS_CASO[c.estado] || c.estado)}</td></tr>`).join("") || `<tr><td colspan="3">No hay casos.</td></tr>`}</tbody>
       </table>${pag.pie}</section>
       <aside class="lateral"><section class="tarjeta">${chat}</section></aside>
     </div>`;
