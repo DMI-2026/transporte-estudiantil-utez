@@ -59,6 +59,8 @@ import '../services/conectividad_service.dart';
 import '../services/connectivity_plus_service.dart';
 import '../services/flutter_local_notificaciones_service.dart';
 import '../services/notificaciones_service.dart';
+import '../services/impacto_service.dart';
+import '../services/sensores_impacto_service.dart';
 import '../services/panico_service.dart';
 import '../services/fcm_token_service.dart';
 import '../services/geolocator_ubicacion_service.dart';
@@ -183,6 +185,9 @@ void _configureOperador() {
     }
     return CallableGananciasGateway(FirebaseFunctions.instance);
   });
+  getIt.registerLazySingleton<ImpactoService>(
+    () => const SensoresImpactoService(),
+  );
   getIt.registerLazySingleton<UbicacionService>(GeolocatorUbicacionService.new);
   getIt.registerLazySingleton<ConectividadService>(ConnectivityPlusService.new);
   getIt.registerLazySingleton<ColaQrOffline>(ColaQrOffline.new);

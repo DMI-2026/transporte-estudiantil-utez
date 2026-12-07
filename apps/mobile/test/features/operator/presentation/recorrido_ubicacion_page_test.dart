@@ -4,6 +4,7 @@ import 'package:transporte_estudiantil/src/features/operator/domain/entities/sal
 import 'package:transporte_estudiantil/src/features/operator/presentation/recorrido/recorrido_page.dart';
 
 import '../../../fakes/fake_operator_repository.dart';
+import '../../../fakes/fake_impacto_service.dart';
 import '../../../fakes/fake_ubicacion_service.dart';
 
 void main() {
@@ -20,6 +21,7 @@ void main() {
           salidaId: 'SAL-001',
           repository: repo,
           ubicacion: gps,
+          impacto: FakeImpactoService(),
         ),
       ),
     );
@@ -47,6 +49,7 @@ void main() {
           salidaId: 'SAL-001',
           repository: repo,
           ubicacion: FakeUbicacionService(),
+          impacto: FakeImpactoService(),
         ),
       ),
     );

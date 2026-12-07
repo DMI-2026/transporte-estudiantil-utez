@@ -48,3 +48,37 @@ export const confirmarBienestar = onCall<{ salidaId?: string }>(async (request) 
   await ref.update({ verificacionBienestar: null });
   return { ok: true };
 });
+
+/** Fuerza mínima (en g) para tomar un golpe como posible choque. */
+const FUERZA_MINIMA_G = 3;
+
+/**
+ * El teléfono del operador detectó un golpe fuerte (acelerómetro) en un viaje
+ * en curso: se abre "¿Todo bien?" y, sin respuesta en un minuto, se alerta (#120).
+ */
+export const reportarImpacto = onCall<{ salidaId?: string; fuerzaG?: number }>(async (request) => {
+  const uid = request.auth?.uid;
+  const { salidaId, fuerzaG } = request.data ?? {};
+  if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
+  if (typeof salidaId !== "string" || !salidaId) throw new HttpsError("invalid-argument", "Falta la salida");
+  if (typeof fuerzaG !== "number" || !Number.isFinite(fuerzaG) || fuerzaG < FUERZA_MINIMA_G) {
+    throw new HttpsError("invalid-argument", "Fuerza inválida");
+  }
+  const ref = db.collection("salidas").doc(salidaId);
+  const salida = (await ref.get()).data();
+  if (!salida || salida.operadorId !== uid) throw new HttpsError("permission-denied", "No es tu salida");
+  if (salida.estado !== "enCurso") throw new HttpsError("failed-precondition", "La salida no está en curso");
+
+  await db.collection("eventosConduccion").add({
+    tipo: "impacto",
+    fuerzaG,
+    salidaId,
+    operadorId: uid,
+    ubicacion: salida.ubicacionActual ?? null,
+    creadoEn: FieldValue.serverTimestamp(),
+  });
+  if (!salida.verificacionBienestar) {
+    await ref.update({ verificacionBienestar: { desde: FieldValue.serverTimestamp(), origen: "impacto" } });
+  }
+  return { ok: true };
+});

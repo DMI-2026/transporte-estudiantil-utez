@@ -13,12 +13,28 @@ abstract interface class LlegadaGateway {
 
   /// Responde "Estoy bien" tras una parada brusca (`confirmarBienestar`).
   Future<void> confirmarBienestar(String salidaId);
+
+  /// Reporta un golpe fuerte del acelerómetro (`reportarImpacto`).
+  Future<void> reportarImpacto(String salidaId, double fuerzaG);
 }
 
 class CallableLlegadaGateway implements LlegadaGateway {
   CallableLlegadaGateway(this.functions);
 
   final FirebaseFunctions functions;
+
+  @override
+  Future<void> reportarImpacto(String salidaId, double fuerzaG) async {
+    try {
+      await functions
+          .httpsCallable('reportarImpacto')
+          .call<Object?>({'salidaId': salidaId, 'fuerzaG': fuerzaG})
+          .timeout(const Duration(seconds: 10));
+    } catch (e, st) {
+      AppLogger.error('llegada_gateway.dart: $e\n$st');
+      throw const NetworkFailure();
+    }
+  }
 
   @override
   Future<void> confirmarBienestar(String salidaId) async {
