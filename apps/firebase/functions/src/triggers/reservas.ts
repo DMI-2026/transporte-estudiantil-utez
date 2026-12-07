@@ -3,6 +3,7 @@ import { onDocumentCreated, onDocumentUpdated, onDocumentDeleted } from "firebas
 import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
+import { tokensDe } from "../utils/avisos";
 
 const db = getFirestore();
 const messaging = getMessaging();
@@ -20,14 +21,9 @@ export const onReservaCreated = onDocumentCreated("reservas/{reservaId}", async 
     ? (await db.collection("rutas").doc(salida.rutaId).get()).data()?.nombre
     : "desconocida";
 
-  const tokensSnap = await db
-    .collection("usuarios")
-    .doc(estudianteId)
-    .collection("dispositivos")
-    .get();
-  const tokens = tokensSnap.docs
-    .map((doc) => doc.data().fcmToken ?? doc.data().token)
-    .filter(Boolean);
+  const tokens = await tokensDe([estudianteId], {
+    preferencia: "recordatoriosSalida",
+  });
 
   if (tokens.length > 0) {
     const message: MulticastMessage = {
@@ -80,14 +76,9 @@ export const onReservaUpdated = onDocumentUpdated("reservas/{reservaId}", async 
       return;
   }
 
-  const tokensSnap = await db
-    .collection("usuarios")
-    .doc(estudianteId)
-    .collection("dispositivos")
-    .get();
-  const tokens = tokensSnap.docs
-    .map((doc) => doc.data().fcmToken ?? doc.data().token)
-    .filter(Boolean);
+  const tokens = await tokensDe([estudianteId], {
+    preferencia: "recordatoriosSalida",
+  });
 
   if (tokens.length > 0) {
     const message: MulticastMessage = {

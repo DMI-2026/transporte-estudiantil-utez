@@ -17,12 +17,23 @@ class Coordenada extends Equatable {
   List<Object?> get props => [latitud, longitud, velocidadKmh];
 }
 
-enum PermisoUbicacion { concedido, denegado, servicioApagado }
+enum PermisoUbicacion {
+  concedido,
+  denegado,
+  denegadoPermanente,
+  servicioApagado,
+}
 
-/// Ubicación del dispositivo en primer plano.
+/// Ubicación del dispositivo (primer plano y segundo plano del operador).
 abstract interface class UbicacionService {
-  /// Pide el permiso "mientras se usa la app" si todavía no se concedió.
-  Future<PermisoUbicacion> solicitarPermiso();
+  /// Pide permiso. Con [enSegundoPlano] intenta "siempre" (Always).
+  Future<PermisoUbicacion> solicitarPermiso({bool enSegundoPlano = false});
 
   Future<Coordenada> posicionActual();
+
+  /// Activa el servicio en primer plano (notificación persistente en Android)
+  /// para seguir leyendo GPS con la app minimizada.
+  Future<void> activarRastreoEnSegundoPlano();
+
+  Future<void> desactivarRastreoEnSegundoPlano();
 }

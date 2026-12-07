@@ -26,5 +26,6 @@ export const onReporteDeViaje = onDocumentCreated("reportes/{reporteId}", async 
     aviso,
     "Tu autobús puede tardar más de lo previsto.",
     { tipo: "retraso", salidaId },
+    { preferencia: "recordatoriosSalida" },
   );
 });

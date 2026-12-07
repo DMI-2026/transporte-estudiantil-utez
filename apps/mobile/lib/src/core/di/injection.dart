@@ -57,9 +57,13 @@ import '../services/camara_service.dart';
 import '../services/compartir_viaje_service.dart';
 import '../services/conectividad_service.dart';
 import '../services/connectivity_plus_service.dart';
+import '../services/flutter_local_notificaciones_service.dart';
+import '../services/notificaciones_service.dart';
 import '../services/panico_service.dart';
+import '../services/fcm_token_service.dart';
 import '../services/geolocator_ubicacion_service.dart';
 import '../services/image_picker_camara_service.dart';
+import '../services/recordatorio_salida_scheduler.dart';
 import '../services/ubicacion_service.dart';
 import '../../features/operator/data/offline/cola_qr_offline.dart';
 
@@ -179,12 +183,8 @@ void _configureOperador() {
     }
     return CallableGananciasGateway(FirebaseFunctions.instance);
   });
-  getIt.registerLazySingleton<UbicacionService>(
-    GeolocatorUbicacionService.new,
-  );
-  getIt.registerLazySingleton<ConectividadService>(
-    ConnectivityPlusService.new,
-  );
+  getIt.registerLazySingleton<UbicacionService>(GeolocatorUbicacionService.new);
+  getIt.registerLazySingleton<ConectividadService>(ConnectivityPlusService.new);
   getIt.registerLazySingleton<ColaQrOffline>(ColaQrOffline.new);
   getIt.registerLazySingleton<OperatorRepository>(() {
     final demo = DemoOperatorDataSource();
@@ -206,6 +206,15 @@ void _configureOperador() {
 
 Future<void> _configureAuth() async {
   getIt.registerLazySingleton<CamaraService>(ImagePickerCamaraService.new);
+  getIt.registerLazySingleton<NotificacionesService>(
+    FlutterLocalNotificacionesService.new,
+  );
+  getIt.registerLazySingleton<RecordatorioSalidaScheduler>(
+    () => RecordatorioSalidaScheduler(
+      getIt<NotificacionesService>(),
+      getIt<ProfileRepository>(),
+    ),
+  );
   getIt.registerLazySingleton<Compartidor>(() => const SharePlusCompartidor());
   getIt.registerLazySingleton<AdminResumenGateway>(() {
     if (!FirebaseBootstrap.isReady) return const DemoAdminResumenGateway();
@@ -250,13 +259,24 @@ Future<void> _configureAuth() async {
       cuenta: CallableCuentaGateway(FirebaseFunctions.instance),
     );
   });
+  getIt.registerLazySingleton<FcmTokenService>(() {
+    if (!FirebaseBootstrap.isReady) {
+      return const DemoFcmTokenService();
+    }
+    return FirebaseFcmTokenService(getIt<FirebaseFirestore>());
+  });
 
-  final session = AuthSessionCubit(getIt<AuthRepository>())..start();
+  final session = AuthSessionCubit(
+    getIt<AuthRepository>(),
+    fcmTokens: getIt<FcmTokenService>(),
+  )..start();
   getIt.registerSingleton<AuthSessionCubit>(session);
 }
 
 void _configureRouter() {
-  getIt.registerLazySingleton<AppRouter>(() => AppRouter(getIt<AuthSessionCubit>()));
+  getIt.registerLazySingleton<AppRouter>(
+    () => AppRouter(getIt<AuthSessionCubit>()),
+  );
 }
 
 /// Firestore no disponible cuando USE_FIREBASE=false.
@@ -264,6 +284,6 @@ void _configureRouter() {
 class UnavailableFirestore implements FirebaseFirestore {
   @override
   noSuchMethod(Invocation invocation) => throw StateError(
-        'Firestore no disponible. Activa USE_FIREBASE con google-services.json / GoogleService-Info.plist.',
-      );
+    'Firestore no disponible. Activa USE_FIREBASE con google-services.json / GoogleService-Info.plist.',
+  );
 }
