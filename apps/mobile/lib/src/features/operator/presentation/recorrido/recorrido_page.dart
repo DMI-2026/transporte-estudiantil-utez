@@ -136,10 +136,7 @@ class _Contenido extends StatelessWidget {
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Abordajes · ${salida.abordados} de ${salida.reservas} reservas',
-                style: theme.textTheme.bodyMedium,
-              ),
+              ContadorAbordaje(salida: salida),
               const SizedBox(height: AppSpacing.md),
               ProgresoParadas(salida: salida),
             ],

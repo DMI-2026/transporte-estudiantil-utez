@@ -142,22 +142,21 @@ class _Contenido extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                ContadorAbordaje(salida: salida),
+                const SizedBox(height: AppSpacing.sm),
                 AppInfoRow(label: 'Folio', value: pasajero.folio),
                 AppInfoRow(label: 'Estudiante', value: pasajero.nombre),
                 AppInfoRow(label: 'Parada', value: pasajero.parada),
-                AppInfoRow(
-                  label: 'Lista actualizada',
-                  value: '${salida.abordados} de ${salida.reservas} abordaron',
-                ),
               ],
             ),
           ),
         ] else if (salida.estado == EstadoSalida.enCurso) ...[
           const SizedBox(height: AppSpacing.md),
-          AppAlert(
+          ContadorAbordaje(salida: salida),
+          const SizedBox(height: AppSpacing.sm),
+          const AppAlert(
             title: 'Listo para leer',
-            message:
-                'Abordaron ${salida.abordados} de ${salida.reservas}. Pide a cada estudiante su pase de abordaje.',
+            message: 'Pide a cada estudiante su pase de abordaje.',
           ),
         ],
         if (state.error != null) ...[
@@ -184,8 +183,7 @@ class _Contenido extends StatelessWidget {
           label: 'Ver lista de abordaje',
           variant: AppButtonVariant.secondary,
           expand: true,
-          onPressed: () =>
-              context.push(AppRoutes.operatorListaFor(salida.id)),
+          onPressed: () => context.push(AppRoutes.operatorListaFor(salida.id)),
         ),
       ],
     );

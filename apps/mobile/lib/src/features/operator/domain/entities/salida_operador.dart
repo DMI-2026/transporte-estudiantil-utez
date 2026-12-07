@@ -143,6 +143,7 @@ class SalidaOperador extends Equatable {
       enUltimaParada ? null : paradas[indiceParadaActual + 1];
 
   SalidaOperador copyWith({
+    int? reservas,
     int? abordados,
     EstadoSalida? estado,
     int? indiceParadaActual,
@@ -158,7 +159,7 @@ class SalidaOperador extends Equatable {
     horaLlegada: horaLlegada,
     unidad: unidad,
     cupoTotal: cupoTotal,
-    reservas: reservas,
+    reservas: reservas ?? this.reservas,
     abordados: abordados ?? this.abordados,
     paradas: paradas,
     estado: estado ?? this.estado,
