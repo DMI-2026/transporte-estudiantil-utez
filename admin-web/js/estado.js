@@ -11,6 +11,8 @@ export const estado = {
   menu: false,
   menuNuevo: false,
   confirmar: null,
+  usuarioForm: null,
+  suspender: null,
   barraMin: (() => { try { return localStorage.getItem("panel.barraMin") === "1"; } catch { return false; } })(),
   rechazo: { abierto: false, id: "", motivo: "", otro: "" },
   paginas: {},

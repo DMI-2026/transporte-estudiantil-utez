@@ -7,6 +7,7 @@ import { encabezado, esc, ficha, icono, modal } from "../util.js";
 export const ACCIONES_AUDITORIA = {
   cambiar_rol: "Cambio de rol",
   cambiar_verificacion: "Verificación de cuenta",
+  cambiar_acceso: "Acceso de cuenta",
   cancelar_salida: "Salida cancelada",
   editar_tarifas: "Tarifas editadas",
 };

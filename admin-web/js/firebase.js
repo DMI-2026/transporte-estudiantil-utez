@@ -198,6 +198,23 @@ export const FB = {
     });
   },
 
+  /** Datos de contacto de una cuenta, editados por administración. */
+  async actualizarUsuario(uid, campos) {
+    const s = await iniciar();
+    await s.fs.updateDoc(s.fs.doc(s.db, "usuarios", uid), { ...campos, actualizadoEn: s.fs.serverTimestamp() });
+  },
+
+  /** Suspende o restablece el acceso de una cuenta (callable cambiarAccesoUsuario). */
+  async cambiarAcceso(uid, suspendido, motivo) {
+    const s = await iniciar();
+    const llamada = s.fn.httpsCallable(s.functions, "cambiarAccesoUsuario");
+    try {
+      await llamada({ uid, suspendido, motivo });
+    } catch (error) {
+      throw new Error(error?.message || "No se pudo cambiar el acceso.");
+    }
+  },
+
   async decidir(uid, aprobar, motivo) {
     const s = await iniciar();
     const llamada = s.fn.httpsCallable(s.functions, aprobar ? "aprobarUsuario" : "rechazarUsuario");
@@ -663,7 +680,11 @@ export const FB = {
         identificador: data.matricula || d.id.slice(0, 8).toUpperCase(),
         correo: data.email || "—",
         rol: rolUi[data.rol] || data.rol || "—",
-        acceso: verificacion === "Aprobada" ? "Activo" : "Limitado",
+        suspendido: data.suspendido === true,
+        motivoSuspension: data.motivoSuspension || "",
+        suspendidoEn: data.suspendidoEn?.toDate ? data.suspendidoEn.toDate().toLocaleString("es-MX") : "",
+        matricula: data.matricula || "",
+        acceso: data.suspendido === true ? "Suspendido" : verificacion === "Aprobada" ? "Activo" : "Limitado",
         verificacion,
         carrera: data.carrera || "—",
         registro,

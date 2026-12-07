@@ -743,8 +743,9 @@ table.cambios td { padding: 6px 10px; font-size: 14px; border-bottom: 1px solid 
 .acciones-fila { display: inline-flex; gap: 6px; }
 .boton-icono.peligro { color: var(--rojo); }
 .boton-icono.peligro:hover { background: var(--rojo-suave); color: var(--rojo); }
-.perfil-cabecera .perfil-accion { margin-left: auto; align-self: center; white-space: nowrap; }
-@media (max-width: 800px) { .perfil-cabecera { flex-wrap: wrap; } .perfil-cabecera .perfil-accion { margin-left: 0; } }
+.perfil-acciones { margin-left: auto; align-self: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; max-width: 460px; }
+.perfil-acciones > * { white-space: nowrap; }
+@media (max-width: 800px) { .perfil-cabecera { flex-wrap: wrap; } .perfil-acciones { margin-left: 0; justify-content: flex-start; } }
 
 /* Monitoreo: filtros y KPIs de estado en una sola fila. */
 .cabecera-monitoreo { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }

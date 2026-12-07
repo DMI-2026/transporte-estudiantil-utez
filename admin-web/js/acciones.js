@@ -35,6 +35,68 @@ export function manejar(accion, datos) {
     if (c) manejar(c.accion, { ...c.datos, confirmado: true });
     return;
   }
+  if (accion === "usr-editar") {
+    estado.usuarioForm = { id: datos.id };
+    if (location.hash === `#/usuarios/${encodeURIComponent(datos.id)}`) pintar();
+    else location.hash = `#/usuarios/${encodeURIComponent(datos.id)}`;
+    return;
+  }
+  if (accion === "usr-editar-cerrar") {
+    estado.usuarioForm = null;
+    pintar();
+    return;
+  }
+  if (accion === "usr-guardar") {
+    const u = estado.usuarios.find((x) => x.id === estado.usuarioForm?.id);
+    const leer = (id) => (document.getElementById(id)?.value || "").trim();
+    if (!u || estado.procesando) return;
+    if (!leer("usr-nombre")) {
+      estado.aviso = "Escribe el nombre.";
+      pintar();
+      return;
+    }
+    const campos = { nombreCompleto: leer("usr-nombre"), telefono: leer("usr-tel") };
+    if (u.rol === "Estudiante") Object.assign(campos, { matricula: leer("usr-matricula"), carrera: leer("usr-carrera") });
+    estado.procesando = true;
+    pintar();
+    FB.actualizarUsuario(u.id, campos)
+      .then(() => cargarUsuarios())
+      .then(() => { estado.aviso = "Datos guardados."; estado.usuarioForm = null; })
+      .catch((error) => { estado.aviso = mensajeError(error); })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "usr-suspender") {
+    estado.suspender = { id: datos.id };
+    pintar();
+    return;
+  }
+  if (accion === "usr-suspender-cerrar") {
+    estado.suspender = null;
+    pintar();
+    return;
+  }
+  if (accion === "usr-suspender-confirmar" || accion === "usr-restablecer") {
+    const suspender = accion === "usr-suspender-confirmar";
+    const id = suspender ? estado.suspender?.id : datos.id;
+    const u = estado.usuarios.find((x) => x.id === id);
+    if (!u || estado.procesando) return;
+    const motivo = suspender ? (document.getElementById("susp-motivo")?.value || "").trim() : "";
+    if (suspender && !motivo) {
+      estado.aviso = "Escribe el motivo de la suspensión.";
+      pintar();
+      return;
+    }
+    if (!suspender && !confirmado("usr-restablecer", datos, { titulo: "Restablecer acceso", mensaje: `${u.nombre} podrá volver a iniciar sesión.`, etiqueta: "Restablecer" })) return;
+    estado.procesando = true;
+    pintar();
+    FB.cambiarAcceso(u.id, suspender, motivo)
+      .then(() => cargarUsuarios())
+      .then(() => { estado.aviso = suspender ? `${u.nombre}: acceso suspendido.` : `${u.nombre}: acceso restablecido.`; estado.suspender = null; })
+      .catch((error) => { estado.aviso = mensajeError(error); })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
   if (accion === "pantalla-completa") {
     if (document.fullscreenElement) document.exitFullscreen?.();
     else document.documentElement.requestFullscreen?.().catch(() => { estado.aviso = "El navegador no permitió la pantalla completa."; pintar(); });

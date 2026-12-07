@@ -70,6 +70,8 @@ export function punto(estadoTexto) {
     "sin señal": "limitado",
     "finalizada o cancelada": "cerrado",
     activa: "activo",
+    suspendido: "rechazada",
+    suspendida: "rechazada",
     "en taller": "pendiente",
     baja: "rechazada",
     borrador: "limitado",

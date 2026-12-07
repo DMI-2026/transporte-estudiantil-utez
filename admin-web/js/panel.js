@@ -128,6 +128,7 @@ document.getElementById("app").addEventListener("submit", (evento) => {
   if (evento.target.id === "form-tarifas") manejar("guardar-tarifas", {});
   if (evento.target.id === "form-respuesta") manejar("caso-responder", {});
   if (evento.target.id === "form-soporte") manejar("crear-soporte", {});
+  if (evento.target.id === "form-usuario") manejar("usr-guardar", {});
   if (evento.target.id === "form-unidad") manejar("uni-guardar", {});
   if (evento.target.id === "form-doc-unidad") manejar("uni-doc", {});
   if (evento.target.id === "form-mant") manejar("uni-mant", {});
@@ -194,6 +195,8 @@ window.addEventListener("hashchange", () => {
   estado.busqueda = { texto: "", abierta: false };
   estado.menuNuevo = false;
   estado.confirmar = null;
+  estado.suspender = null;
+  if (!parseRuta().path.startsWith("/usuarios/")) estado.usuarioForm = null;
   estado.rechazo.abierto = false;
   estado.unidad.modal = null;
   estado.monitoreo.modalPasajeros = false;
