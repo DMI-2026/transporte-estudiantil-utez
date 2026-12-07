@@ -68,9 +68,9 @@ export function paginaMonitoreo() {
     <section class="kpis compactos">
       ${["enCurso", "programada", "problema", "sinSenal"].map((e) => kpi(null, "bus", ESTADOS_MAPA[e].texto, cuenta(e), "", ESTADOS_MAPA[e].color)).join("")}
     </section>
-    <div class="dos">
+    <div class="dos dos-monitoreo">
       <section class="tarjeta"><div id="lugar-mapa" style="height:420px"></div></section>
-      <aside class="lateral"><section class="tarjeta">${detalle}</section></aside>
+      <aside class="lateral"><section class="tarjeta detalle-mon">${detalle}</section></aside>
     </div>
     <div class="tarjeta tabla-caja" style="margin-top:16px"><table>
       <thead><tr><th>Hora / ruta</th><th>Operador</th><th>Ocupación</th><th>Estado</th></tr></thead>

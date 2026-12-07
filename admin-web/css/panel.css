@@ -717,13 +717,18 @@ table.cambios td { padding: 6px 10px; font-size: 14px; border-bottom: 1px solid 
 .barra-boton:hover { color: var(--verde-oscuro); background: var(--menta); }
 .barra-boton svg { width: 15px; height: 15px; }
 .barra { position: sticky; }
-.logo-mini { display: none; }
+.barra .marca .logo-mini { display: none; }
 .nav a { white-space: nowrap; }
 .app.barra-min { grid-template-columns: 68px 1fr; }
 .app.barra-min .barra { padding-left: 8px; padding-right: 8px; }
-.app.barra-min .logo-completo, .app.barra-min .etq, .app.barra-min .quien { display: none; }
-.app.barra-min .logo-mini { display: block; width: 34px; height: 34px; margin: 0 auto; }
+.app.barra-min .barra .marca .logo-completo, .app.barra-min .etq, .app.barra-min .quien { display: none; }
+.app.barra-min .barra .marca .logo-mini { display: block; width: 34px; height: 34px; margin: 0 auto; }
 .app.barra-min .barra .marca { padding-bottom: 18px; }
 .app.barra-min .nav a { justify-content: center; padding: 10px 0; }
 .app.barra-min .nav a svg { width: 20px; height: 20px; }
 @media (max-width: 800px) { .barra-boton { display: none; } }
+
+/* Monitoreo: el detalle de la salida usa dos columnas y el mapa cede un poco de ancho. */
+.dos-monitoreo { grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr); }
+.detalle-mon .ficha, .lateral .detalle-mon .ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+@media (max-width: 1100px) { .dos-monitoreo { grid-template-columns: 1fr; } }
