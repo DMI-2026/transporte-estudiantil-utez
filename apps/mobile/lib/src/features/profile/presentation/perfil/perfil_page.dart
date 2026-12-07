@@ -172,7 +172,7 @@ class _Contenido extends StatelessWidget {
                   _iniciales,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: AppColors.primary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -185,7 +185,7 @@ class _Contenido extends StatelessWidget {
                       user?.displayName ?? 'Estudiante',
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: AppColors.ink,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     if (user != null)

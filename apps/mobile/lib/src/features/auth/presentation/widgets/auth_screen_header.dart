@@ -32,19 +32,10 @@ class AuthScreenHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'TRANSPORTE ESTUDIANTIL',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
                     title,
                     style: theme.textTheme.headlineSmall?.copyWith(
                       color: AppColors.ink,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -63,35 +54,11 @@ class AuthScreenHeader extends StatelessWidget {
             heroHeadline!,
             style: theme.textTheme.headlineSmall?.copyWith(
               color: AppColors.ink,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
       ],
-    );
-  }
-}
-
-/// Acción decorativa del encabezado de auth (notificaciones tras iniciar sesión).
-class AuthScreenHeaderTrailing extends StatelessWidget {
-  const AuthScreenHeaderTrailing({super.key, this.onPressed});
-
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: 'Notificaciones',
-      onPressed:
-          onPressed ??
-          () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Las notificaciones están disponibles tras iniciar sesión.'),
-              ),
-            );
-          },
-      icon: const Icon(Icons.notifications_none_outlined),
     );
   }
 }

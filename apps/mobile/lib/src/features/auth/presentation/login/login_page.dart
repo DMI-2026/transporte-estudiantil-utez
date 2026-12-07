@@ -13,7 +13,6 @@ import '../widgets/atoms/app_primary_button.dart';
 import '../widgets/atoms/app_text_field.dart';
 import '../widgets/auth_alternate_route_link.dart';
 import '../widgets/auth_demo_credentials.dart';
-import '../widgets/auth_role_context.dart';
 import '../widgets/auth_screen_footer.dart';
 import '../widgets/auth_screen_header.dart';
 import 'login_cubit.dart';
@@ -100,8 +99,6 @@ class _LoginViewState extends State<_LoginView> {
 
   @override
   Widget build(BuildContext context) {
-    final info = AuthRoleContext.loginInfo(widget.audience);
-
     return Scaffold(
       body: SafeArea(
         child: BlocBuilder<LoginCubit, LoginState>(
@@ -112,8 +109,6 @@ class _LoginViewState extends State<_LoginView> {
               children: [
                 const AuthScreenHeader(
                   title: 'Te damos la bienvenida',
-                  heroHeadline: 'Tu camino a la UTEZ empieza aquí.',
-                  trailing: AuthScreenHeaderTrailing(),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 if (!widget.backendDisponible) ...[
@@ -140,12 +135,6 @@ class _LoginViewState extends State<_LoginView> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                 ],
-                Text(
-                  AuthRoleContext.loginFormLead(widget.audience),
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: AppColors.muted),
-                ),
-                const SizedBox(height: AppSpacing.md),
                 AppTextField(
                   key: const Key('campo-correo'),
                   label: 'Correo institucional *',
@@ -189,12 +178,6 @@ class _LoginViewState extends State<_LoginView> {
                   prompt: '¿Aún no tienes cuenta?',
                   linkLabel: 'Regístrate',
                   onLinkTap: () => context.push(AppRoutes.register),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppAlert(
-                  tone: info.tone,
-                  title: info.title,
-                  message: info.message,
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 AuthScreenFooter(

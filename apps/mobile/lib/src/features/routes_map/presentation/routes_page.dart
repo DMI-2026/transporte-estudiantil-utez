@@ -78,7 +78,7 @@ class _RoutesView extends StatelessWidget {
                 'Rutas',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: AppColors.ink,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

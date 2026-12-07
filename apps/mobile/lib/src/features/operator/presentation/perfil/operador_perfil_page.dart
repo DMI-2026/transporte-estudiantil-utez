@@ -131,7 +131,7 @@ class _Contenido extends StatelessWidget {
                 perfil.nombre,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   color: AppColors.ink,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),

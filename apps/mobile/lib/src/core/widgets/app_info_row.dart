@@ -24,7 +24,10 @@ class AppInfoRow extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             value,
-            style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.ink),
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: AppColors.ink,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
@@ -46,7 +49,7 @@ class AppSectionTitle extends StatelessWidget {
         text,
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
           color: AppColors.ink,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

@@ -102,7 +102,7 @@ class _Contenido extends StatelessWidget {
                   '${s.unidad} en ${viaje.paradaActual.nombre}',
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -281,7 +281,7 @@ class _ParadaFila extends StatelessWidget {
                       style: theme.textTheme.bodyLarge?.copyWith(
                         color: AppColors.ink,
                         fontWeight: estado == _Progreso.actual
-                            ? FontWeight.w700
+                            ? FontWeight.w600
                             : FontWeight.w500,
                       ),
                     ),

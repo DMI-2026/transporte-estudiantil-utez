@@ -113,7 +113,6 @@ class _VerificationBody extends StatelessWidget {
             const AuthScreenHeader(
               title: 'Verifica tu cuenta',
               heroHeadline: 'Estamos revisando tu solicitud.',
-              trailing: AuthScreenHeaderTrailing(),
             ),
             const SizedBox(height: AppSpacing.lg),
             AppAlert(
@@ -142,8 +141,9 @@ class _VerificationBody extends StatelessWidget {
                 icono: isRejected
                     ? Icons.block_outlined
                     : Icons.hourglass_empty_outlined,
-                titulo:
-                    isRejected ? 'Acceso pendiente' : 'Gracias por registrarte',
+                titulo: isRejected
+                    ? 'Acceso pendiente'
+                    : 'Gracias por registrarte',
                 detalle: isRejected
                     ? 'Puedes cerrar sesión e intentar con otra cuenta o contactar soporte.'
                     : 'Te avisaremos cuando tu cuenta quede habilitada para reservar.',
@@ -180,15 +180,13 @@ class _CredencialSection extends StatelessWidget {
           const AppAlert(
             tone: AppAlertTone.success,
             title: 'Credencial enviada',
-            message:
-                'Tu foto ya está en revisión. Si necesitas reemplazarla, súbela de nuevo.',
+            message: 'Tu foto ya está en revisión. Si necesitas reemplazarla, súbela de nuevo.',
           )
         else
           const AppAlert(
             tone: AppAlertTone.warning,
             title: 'Credencial obligatoria',
-            message:
-                'Sube una foto de tu credencial institucional para que el administrador pueda aprobar tu cuenta.',
+            message: 'Sube una foto de tu credencial institucional para que el administrador pueda aprobar tu cuenta.',
           ),
         if (state.previewPath != null) ...[
           const SizedBox(height: AppSpacing.md),

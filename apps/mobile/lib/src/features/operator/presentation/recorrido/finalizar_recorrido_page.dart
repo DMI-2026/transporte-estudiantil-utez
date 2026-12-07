@@ -91,7 +91,7 @@ class _Contenido extends StatelessWidget {
           'Revisa el resumen',
           style: theme.textTheme.headlineSmall?.copyWith(
             color: AppColors.ink,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),

@@ -11,7 +11,6 @@ import '../widgets/atoms/app_password_field.dart';
 import '../widgets/atoms/app_primary_button.dart';
 import '../widgets/atoms/app_text_field.dart';
 import '../widgets/auth_alternate_route_link.dart';
-import '../widgets/auth_role_context.dart';
 import '../widgets/auth_screen_footer.dart';
 import '../widgets/auth_screen_header.dart';
 import 'register_cubit.dart';
@@ -55,8 +54,6 @@ class _RegisterViewState extends State<_RegisterView> {
 
   @override
   Widget build(BuildContext context) {
-    final info = AuthRoleContext.registerInfo(_role);
-
     return Scaffold(
       body: SafeArea(
         child: BlocBuilder<RegisterCubit, RegisterState>(
@@ -65,11 +62,7 @@ class _RegisterViewState extends State<_RegisterView> {
             return ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                const AuthScreenHeader(
-                  title: 'Crea tu cuenta',
-                  heroHeadline: 'Solicita acceso al transporte estudiantil.',
-                  trailing: AuthScreenHeaderTrailing(),
-                ),
+                const AuthScreenHeader(title: 'Crea tu cuenta'),
                 const SizedBox(height: AppSpacing.lg),
                 if (state.status == RegisterStatus.failure &&
                     state.message != null) ...[
@@ -80,13 +73,6 @@ class _RegisterViewState extends State<_RegisterView> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                 ],
-                Text(
-                  AuthRoleContext.registerFormLead(_role),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.muted,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
                 AppTextField(
                   key: const Key('campo-nombre'),
                   label: 'Nombre completo *',
@@ -120,13 +106,15 @@ class _RegisterViewState extends State<_RegisterView> {
                     ),
                   ],
                   selected: {_role},
-                  onSelectionChanged: (set) => setState(() => _role = set.first),
+                  onSelectionChanged: (set) =>
+                      setState(() => _role = set.first),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 CheckboxListTile(
                   key: const Key('casilla-terminos'),
                   value: _aceptoTerminos,
-                  onChanged: (v) => setState(() => _aceptoTerminos = v ?? false),
+                  onChanged: (v) =>
+                      setState(() => _aceptoTerminos = v ?? false),
                   controlAffinity: ListTileControlAffinity.leading,
                   contentPadding: EdgeInsets.zero,
                   title: const Text(
@@ -159,12 +147,6 @@ class _RegisterViewState extends State<_RegisterView> {
                   prompt: '¿Ya tienes cuenta?',
                   linkLabel: 'Inicia sesión',
                   onLinkTap: () => context.push(AppRoutes.login),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppAlert(
-                  tone: info.tone,
-                  title: info.title,
-                  message: info.message,
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 const AuthScreenFooter(),

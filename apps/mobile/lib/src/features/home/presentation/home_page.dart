@@ -84,7 +84,7 @@ class _HomeView extends StatelessWidget {
                       'TRANSPORTE ESTUDIANTIL',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: 0.6,
                       ),
                     ),
@@ -112,7 +112,7 @@ class _HomeView extends StatelessWidget {
                             : 'Hola, ${current.displayName}',
                         style: theme.textTheme.headlineMedium?.copyWith(
                           color: AppColors.ink,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.md),
@@ -127,7 +127,7 @@ class _HomeView extends StatelessWidget {
                         'Próxima reserva',
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: AppColors.ink,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),

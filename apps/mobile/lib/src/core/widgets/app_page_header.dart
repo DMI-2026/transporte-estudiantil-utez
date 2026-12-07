@@ -34,7 +34,7 @@ class AppPageHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: theme.textTheme.headlineSmall?.copyWith(
+                  style: theme.textTheme.headlineMedium?.copyWith(
                     color: AppColors.ink,
                     fontWeight: FontWeight.w700,
                   ),

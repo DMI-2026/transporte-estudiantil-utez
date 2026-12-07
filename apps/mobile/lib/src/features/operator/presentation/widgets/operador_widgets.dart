@@ -65,7 +65,7 @@ class SiguienteSalidaCard extends StatelessWidget {
             '${salida.origen} → ${salida.destino}',
             style: theme.textTheme.titleSmall?.copyWith(
               color: AppColors.ink,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -105,7 +105,7 @@ class ContadorCard extends StatelessWidget {
               '$valor',
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: AppColors.ink,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -180,7 +180,7 @@ class ProgresoParadas extends StatelessWidget {
                                     ? AppColors.primary
                                     : AppColors.ink,
                                 fontWeight: actual
-                                    ? FontWeight.w700
+                                    ? FontWeight.w600
                                     : FontWeight.w500,
                               ),
                             ),
@@ -230,7 +230,7 @@ class ContadorAbordaje extends StatelessWidget {
           Text(
             '${salida.abordados}/${salida.reservas}',
             style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
