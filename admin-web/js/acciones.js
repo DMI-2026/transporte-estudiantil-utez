@@ -24,6 +24,11 @@ function confirmado(accion, datos, opciones) {
 }
 
 export function manejar(accion, datos) {
+  if (accion === "clave-ver") {
+    const campo = document.getElementById("login-clave");
+    if (campo) campo.type = campo.type === "password" ? "text" : "password";
+    return;
+  }
   if (accion === "confirmar-no") {
     estado.confirmar = null;
     pintar();
