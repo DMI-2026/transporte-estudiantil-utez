@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -7,6 +6,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/firestore/constantes.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../core/storage/subir_foto.dart';
 import '../domain/entities/documento_expediente.dart';
 
 /// Documentos del expediente del operador en `usuarios/{uid}/expediente` y
@@ -91,17 +91,14 @@ class FirebaseExpedienteGateway implements ExpedienteGateway {
     DateTime? vence,
   }) async {
     try {
-      final file = File(localPath);
-      if (!file.existsSync()) {
+      if (!await fotoDisponible(localPath)) {
         throw const GenericFailure(
           'No se encontró la foto. Vuelve a tomarla e inténtalo de nuevo.',
         );
       }
       final ruta =
           'expedientes/$uid/${tipo.id}/${DateTime.now().millisecondsSinceEpoch}.jpg';
-      await storage
-          .ref(ruta)
-          .putFile(file, SettableMetadata(contentType: 'image/jpeg'));
+      await subirFoto(storage.ref(ruta), localPath);
       await _col(uid).doc(tipo.id).set({
         'archivo': ruta,
         'estado': 'enRevision',
