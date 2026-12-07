@@ -38,14 +38,14 @@ export function shell(titulo, seccion, cuerpo) {
   const nav = (soloSoporte ? [["/soporte", "Soporte", "chat"]] : [
     ["/", "Dashboard", "grid"],
     ["/monitoreo", "Monitoreo", "mapa"],
-    ["/verificaciones", "Verificaciones", "check"],
-    ["/rutas", "Rutas y paradas", "ruta"],
     ["/salidas", "Salidas", "cal"],
+    ["/rutas", "Rutas y paradas", "ruta"],
     ["/incidencias", "Incidencias", "alerta"],
-    ["/tarifas", "Tarifas", "dinero"],
     ["/soporte", "Soporte", "chat"],
+    ["/verificaciones", "Verificaciones", "check"],
     ["/usuarios", "Usuarios", "user"],
     ["/unidades", "Unidades", "bus"],
+    ["/tarifas", "Tarifas", "dinero"],
     ["/auditoria", "Auditoría", "lista"],
   ]).map(([href, etiqueta, ico]) => `<a class="${seccion === href ? "activa" : ""}" href="#${href}" title="${etiqueta}" aria-label="${etiqueta}">${icono(ico)}<span class="etq">${etiqueta}</span></a>`).join("");
 

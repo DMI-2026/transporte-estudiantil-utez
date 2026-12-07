@@ -14,14 +14,14 @@ export function seccionesVisibles() {
   return [
     ["/", "Dashboard"],
     ["/monitoreo", "Monitoreo"],
-    ["/verificaciones", "Verificaciones"],
-    ["/rutas", "Rutas y paradas"],
     ["/salidas", "Salidas"],
+    ["/rutas", "Rutas y paradas"],
     ["/incidencias", "Incidencias"],
-    ["/tarifas", "Tarifas"],
     ["/soporte", "Soporte"],
+    ["/verificaciones", "Verificaciones"],
     ["/usuarios", "Usuarios"],
     ["/unidades", "Unidades"],
+    ["/tarifas", "Tarifas"],
     ["/auditoria", "Auditoría"],
     ["/perfil", "Mi perfil"],
   ];
