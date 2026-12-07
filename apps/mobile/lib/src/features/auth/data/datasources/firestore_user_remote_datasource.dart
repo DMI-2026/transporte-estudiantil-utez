@@ -1,11 +1,10 @@
-import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/firestore/constantes.dart';
 import '../../../../core/logging/app_logger.dart';
+import '../../../../core/storage/subir_foto.dart';
 import 'firestore_failures.dart';
 import 'user_remote_datasource.dart';
 
@@ -61,15 +60,14 @@ class FirestoreUserRemoteDataSource implements UserRemoteDataSource {
     required String localPath,
   }) async {
     try {
-      final file = File(localPath);
-      if (!file.existsSync()) {
+      if (!await fotoDisponible(localPath)) {
         throw const GenericFailure(
           'No se encontró la foto. Vuelve a tomarla e inténtalo de nuevo.',
         );
       }
       final nombre = 'credencial_${DateTime.now().millisecondsSinceEpoch}.jpg';
       final ref = storage.ref('credenciales/$uid/$nombre');
-      await ref.putFile(file, SettableMetadata(contentType: 'image/jpeg'));
+      await subirFoto(ref, localPath);
       return await ref.getDownloadURL();
     } on AppFailure {
       rethrow;

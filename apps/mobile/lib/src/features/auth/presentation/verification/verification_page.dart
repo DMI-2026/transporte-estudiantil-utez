@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -195,8 +196,10 @@ class _CredencialSection extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadii.md),
-            child: Image.file(
-              File(state.previewPath!),
+            child: Image(
+              image: kIsWeb
+                  ? NetworkImage(state.previewPath!) as ImageProvider
+                  : FileImage(File(state.previewPath!)),
               height: 160,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => const SizedBox(

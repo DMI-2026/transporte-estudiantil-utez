@@ -1,11 +1,10 @@
-import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 import '../../../../core/errors/app_failure.dart';
 import '../../../../core/firestore/constantes.dart';
 import '../../../../core/logging/app_logger.dart';
+import '../../../../core/storage/subir_foto.dart';
 import '../../../auth/data/datasources/firestore_failures.dart';
 import '../../domain/entities/reporte.dart';
 import '../models/reporte_firestore_mapper.dart';
@@ -78,10 +77,10 @@ class FirestoreIncidentsDataSource implements IncidentsDataSource {
       final evidenciaLocal = reporte.evidencia;
       if (evidenciaLocal != null &&
           evidenciaLocal.isNotEmpty &&
-          File(evidenciaLocal).existsSync()) {
+          await fotoDisponible(evidenciaLocal)) {
         final nombre = evidenciaLocal.split(RegExp(r'[\\/]')).last;
         final ref = storage.ref('reportes/$uid/${doc.id}/$nombre');
-        await ref.putFile(File(evidenciaLocal));
+        await subirFoto(ref, evidenciaLocal);
         fotoUrl = await ref.getDownloadURL();
       }
 
