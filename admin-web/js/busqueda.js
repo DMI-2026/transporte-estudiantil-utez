@@ -24,7 +24,6 @@ export function seccionesVisibles() {
     ["/tarifas", "Tarifas"],
     ["/soporte", "Soporte"],
     ["/perfil", "Mi perfil"],
-    ["/ayuda", "Ayuda"],
   ];
 }
 

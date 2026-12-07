@@ -20,7 +20,7 @@ export function paginaDashboard() {
       <article class="tarjeta"><div class="etiqueta">Verificaciones pendientes ${icono("check")}</div><div class="numero">${pendientes().length}</div><p class="nota">${pendientes().filter((v) => v.rol === "Estudiante").length} estudiantes · ${pendientes().filter((v) => v.rol === "Operador").length} operadores</p></article>
       <article class="tarjeta"><div class="etiqueta">Incidencias activas ${icono("alerta")}</div><div class="numero">${activas.length}</div><p class="nota">${abiertos} abiertos · ${enRevision} en revisión</p></article>
     </section>
-    <div class="rejilla">
+    <div>
       <section>
         <div class="bloque-titulo"><h2>Salidas de hoy</h2><span>${DATOS.fechaCorte}</span></div>
         <div class="tarjeta tabla-caja">
@@ -31,7 +31,7 @@ export function paginaDashboard() {
         </div>
         ${pag.pie}
       </section>
-      <aside class="lateral">
+      <div class="dos-cards">
         <section class="tarjeta">
           <h2>Requiere tu atención</h2>
           <p class="nota">${pendientes().length} pendientes</p>
@@ -43,8 +43,7 @@ export function paginaDashboard() {
           ${activas.slice(0, 2).map((item) => `<div class="item-atencion"><strong>${esc(item.id)} · ${esc(item.categoria)}</strong><span>${esc(item.salida)} · ${esc(item.autor)} · ${esc(item.estado)}</span></div>`).join("")}
           <a class="boton-linea boton-ancho" href="#/incidencias">Ver incidencias</a>
         </section>
-      </aside>
-    </div>
-    <p class="nota" style="margin-top:18px">Verificaciones, catálogo, incidencias y usuarios se leen desde Firebase.</p>`;
+      </div>
+    </div>`;
   return shell("Dashboard", "/", cuerpo);
 }

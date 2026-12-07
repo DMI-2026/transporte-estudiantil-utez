@@ -31,8 +31,7 @@ export function paginaTarifas() {
       <article class="tarjeta"><div class="etiqueta">Para operadores</div><div class="numero">${ing ? dinero(ing.paraOperadores) : "—"}</div></article>
       <article class="tarjeta"><div class="etiqueta">Comisión</div><div class="numero">${ing ? dinero(ing.comision) : "—"}</div></article>
       <article class="tarjeta"><div class="etiqueta">Pagos</div><div class="numero">${ing ? ing.pagos : "—"}</div></article>
-    </section>
-    <div class="aviso">Los ingresos salen de los pagos aprobados que confirmaron su reserva; los marcados para reembolso no cuentan. La comisión de Mercado Pago no está descontada.</div>`;
+    </section>`;
   return shell("Tarifas", "/tarifas", cuerpo);
 }
 

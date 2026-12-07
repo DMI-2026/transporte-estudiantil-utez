@@ -4,8 +4,12 @@ import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { encabezado, esc, salidasDeHoy } from "../util.js";
 
+const PIN = `<svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>`;
+
+/** Paradas en orden sobre una línea, con un pin de mapa en cada una. */
 export function listaParadas(ruta) {
-  return `<div class="paradas-orden">${ruta.paradas.map((parada, i) => `<div><strong>${String(i + 1).padStart(2, "0")}</strong><p>${esc(parada.nombre)}</p><p class="nota">${esc(parada.lat)}, ${esc(parada.lng)}</p></div>`).join("")}</div>`;
+  if (!ruta.paradas.length) return `<p class="nota">Esta ruta aún no tiene paradas.</p>`;
+  return `<ol class="trazo-paradas">${ruta.paradas.map((parada, i) => `<li title="${esc(parada.lat)}, ${esc(parada.lng)}">${PIN}<strong>${esc(parada.nombre)}</strong><small>Parada ${i + 1}</small></li>`).join("")}</ol>`;
 }
 
 export function paginaRutas() {
@@ -16,26 +20,28 @@ export function paginaRutas() {
   const pag = paginar("rutas", lista);
   const cuerpo = `
     ${encabezado("Rutas y paradas", "Catálogo que ven los estudiantes al reservar.", `<a class="boton" href="#/rutas/nueva">+ Crear ruta</a>`)}
-    <div class="rejilla">
-      <section>
-        <label class="buscar tarjeta" style="margin-bottom:12px">Buscar ruta <input id="busca-ruta" data-filtro="rutas" placeholder="Nombre" value="${esc(f.texto)}"></label>
-        ${estado.catalogoCargando ? "<p class='nota'>Cargando rutas…</p>" : ""}
-        ${pag.filas.map((ruta) => `<article class="tarjeta ${seleccion && seleccion.id === ruta.id ? "activa" : ""}" style="margin-bottom:12px">
-          <div class="bloque-titulo"><strong>${esc(ruta.estado)}</strong></div>
-          <h2>${esc(ruta.nombre)}</h2>
-          <p class="nota">${ruta.paradas.length} paradas · Salidas de hoy: ${salidasHoy(ruta.id)}</p>
+    ${seleccion ? `<section class="tarjeta">
+      <div class="bloque-titulo"><h2>${esc(seleccion.nombre)}</h2><span>${seleccion.paradas.length} paradas</span></div>
+      ${seleccion.descripcion ? `<p class="nota" style="margin-bottom:8px">${esc(seleccion.descripcion)}</p>` : ""}
+      ${listaParadas(seleccion)}
+    </section>` : ""}
+    <div class="herramientas" style="margin-top:16px">
+      <label class="buscar">Buscar <input id="busca-ruta" data-filtro="rutas" placeholder="Nombre" value="${esc(f.texto)}"></label>
+    </div>
+    ${estado.catalogoCargando ? "<p class='nota'>Cargando rutas…</p>" : ""}
+    <div class="rutas-grid">
+      ${pag.filas.map((ruta) => `<article class="tarjeta ${seleccion && seleccion.id === ruta.id ? "activa" : ""}">
+        <div class="bloque-titulo"><strong>${esc(ruta.estado)}</strong></div>
+        <h2>${esc(ruta.nombre)}</h2>
+        <p class="nota">${ruta.paradas.length} paradas · Salidas de hoy: ${salidasHoy(ruta.id)}</p>
+        <div class="acciones-tarjeta">
           <button class="boton-linea" data-accion="ver-ruta" data-id="${esc(ruta.id)}">Ver paradas</button>
           <a class="boton-linea" href="#/rutas/${esc(ruta.id)}">Editar ruta</a>
-        </article>`).join("") || (estado.catalogoCargando ? "" : "<p>No hay rutas. Crea la primera.</p>")}
-        ${pag.pie}
-        <p class="nota">${estado.rutas.filter((r) => r.estado === "Activa").length} rutas activas · ${estado.rutas.filter((r) => r.estado !== "Activa").length} inactivas</p>
-      </section>
-      <section>
-        ${seleccion ? `<div class="bloque-titulo"><h2>${esc(seleccion.nombre)}</h2></div>
-        <p class="nota">${esc(seleccion.descripcion)}</p>
-        <div class="tarjeta" style="margin-top:12px"><h2>Paradas en orden</h2>${listaParadas(seleccion)}</div>` : ""}
-      </section>
-    </div>`;
+        </div>
+      </article>`).join("") || (estado.catalogoCargando ? "" : "<p>No hay rutas. Crea la primera.</p>")}
+    </div>
+    ${pag.pie}
+    <p class="nota">${estado.rutas.filter((r) => r.estado === "Activa").length} rutas activas · ${estado.rutas.filter((r) => r.estado !== "Activa").length} inactivas</p>`;
   return shell("Rutas y paradas", "/rutas", cuerpo);
 }
 

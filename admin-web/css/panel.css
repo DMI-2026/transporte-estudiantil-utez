@@ -530,3 +530,28 @@ tr.fila:hover, tr.fila.sel { background: #f5f9f8; }
   .busqueda-global { margin-left: 8px; }
   .titulo-tope { font-size: 17px; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
 }
+
+/* ===== Ajustes de vistas ===== */
+.tope-der .boton, .tope-der .boton-linea { padding: 7px 14px; white-space: nowrap; }
+.pastillas { background: none; padding: 0; width: auto; gap: 8px; align-items: center; margin: 0 0 14px; }
+.divisor { width: 1px; height: 22px; background: #c7c7cc; margin: 0 6px; }
+.dos-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.rutas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.acciones-tarjeta { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* Paradas sobre una línea con pines de mapa */
+.trazo-paradas { list-style: none; margin: 18px 0 6px; padding: 0 0 6px; display: flex; overflow-x: auto; }
+.trazo-paradas li { flex: 1 0 120px; min-width: 120px; position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 0 6px; }
+.trazo-paradas li::before, .trazo-paradas li::after { content: ""; position: absolute; top: 19px; height: 3px; background: #c7ddd6; width: 50%; }
+.trazo-paradas li::before { left: 0; }
+.trazo-paradas li::after { right: 0; }
+.trazo-paradas li:first-child::before, .trazo-paradas li:last-child::after { display: none; }
+.trazo-paradas .pin { position: relative; z-index: 1; width: 40px; height: 40px; padding: 4px; fill: var(--verde); stroke: none; }
+.trazo-paradas .pin circle { fill: #fff; }
+.trazo-paradas li:first-child .pin { fill: var(--marino); }
+.trazo-paradas strong { font-weight: 600; margin-top: 4px; }
+.trazo-paradas small { color: var(--suave); }
+
+@media (max-width: 800px) { .dos-cards { grid-template-columns: 1fr; } }
+.tarjeta.activa .boton-linea { background: #fff; }
+.buscar { white-space: nowrap; }

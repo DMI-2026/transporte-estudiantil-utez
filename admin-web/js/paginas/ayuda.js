@@ -7,8 +7,3 @@ export function paginaAviso() {
   return shell("Aviso de privacidad", "/perfil", cuerpo);
 }
 
-export function paginaAyuda() {
-  const cuerpo = `${encabezado("Ayuda y datos de demostración", "Verificaciones conectadas a Firebase; el resto son datos de demostración.")}
-    <section class="tarjeta"><p>Puedes recorrer el dashboard, las verificaciones, las rutas, las salidas, las incidencias, los usuarios y el perfil. Aprobar o rechazar una cuenta se guarda en Firebase; guardar una ruta o publicar una salida solo cambia esta sesión del navegador.</p><a class="boton" href="#/">Volver al dashboard</a></section>`;
-  return shell("Ayuda", "/", cuerpo);
-}

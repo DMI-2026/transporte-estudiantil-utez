@@ -19,24 +19,18 @@ export function paginaVerificaciones() {
   const cuerpo = `
     ${encabezado("Verificaciones", "Valida documentos y habilita el acceso de estudiantes y operadores.")}
     <div class="pastillas">
-      <button class="pastilla ${f.tab === "Pendiente" ? "activa" : ""}" data-accion="tab-ver" data-tab="Pendiente">Pendientes · ${pendientes().length}</button>
-      <button class="pastilla ${f.tab === "Aprobada" ? "activa" : ""}" data-accion="tab-ver" data-tab="Aprobada">Aprobadas · ${estado.conteos.aprobadas}</button>
-      <button class="pastilla ${f.tab === "Rechazada" ? "activa" : ""}" data-accion="tab-ver" data-tab="Rechazada">Rechazadas · ${estado.conteos.rechazadas}</button>
+      ${[["Pendiente", `Pendientes · ${pendientes().length}`], ["Aprobada", `Aprobadas · ${estado.conteos.aprobadas}`], ["Rechazada", `Rechazadas · ${estado.conteos.rechazadas}`]].map(([tab, texto]) => `<button class="chip ${f.tab === tab ? "activa" : ""}" data-accion="tab-ver" data-tab="${tab}">${texto}</button>`).join("")}
+      <span class="divisor" aria-hidden="true"></span>
+      ${[["todos", "Todos"], ["Operador", "Operador"], ["Estudiante", "Estudiante"]].map(([rol, texto]) => `<button class="chip ${f.rol === rol ? "activa" : ""}" data-accion="tab-ver-rol" data-rol="${rol}">${texto}</button>`).join("")}
     </div>
     <div class="herramientas">
       <label class="buscar">Buscar <input id="busca-ver" data-filtro="verificaciones" placeholder="Nombre, matrícula o solicitud" value="${esc(f.texto)}"></label>
-      <select class="campo" data-filtro="ver-rol">
-        <option value="todos" ${f.rol === "todos" ? "selected" : ""}>Todos los roles</option>
-        <option value="Estudiante" ${f.rol === "Estudiante" ? "selected" : ""}>Estudiante</option>
-        <option value="Operador" ${f.rol === "Operador" ? "selected" : ""}>Operador</option>
-      </select>
     </div>
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Solicitud</th><th>Solicitante</th><th>Rol</th><th>Documento</th><th>Recibida</th><th>Estado</th></tr></thead>
       <tbody>${pag.filas.map((item) => `<tr class="fila" data-accion="ir" data-href="#/verificaciones/${item.id}"><td>${esc(item.folio ?? item.id)}</td><td>${esc(item.nombre)}</td><td>${esc(item.rol)}</td><td>${esc(item.documento)}</td><td>${esc(item.recibida)}</td><td>${punto(item.estado)}</td></tr>`).join("") || `<tr><td colspan="6">Ninguna solicitud coincide con la búsqueda.</td></tr>`}</tbody>
     </table></div>
-    ${pag.pie}
-    <div class="aviso">Revisión individual. Abre una solicitud para comparar los datos, revisar el documento y registrar tu decisión.</div>`;
+    ${pag.pie}`;
   return shell("Verificaciones", "/verificaciones", cuerpo);
 }
 

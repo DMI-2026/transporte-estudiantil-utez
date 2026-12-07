@@ -69,8 +69,17 @@ export function salidasDeHoy() {
 }
 
 /** El título vive en el encabezado de la página (layout.js); aquí solo queda la acción. */
+let accionTope = "";
 export function encabezado(_titulo, _sub, accion) {
-  return accion ? `<div class="encabezado">${accion}</div>` : "";
+  accionTope = accion || "";
+  return "";
+}
+
+/** Botón de la vista (Crear, Nueva…) que se muestra junto a los avisos. */
+export function tomarAccionTope() {
+  const accion = accionTope;
+  accionTope = "";
+  return accion;
 }
 
 export function dinero(n) {

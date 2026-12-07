@@ -109,7 +109,6 @@ export function paginaPerfil() {
         </section>
         <div class="aviso">Protege tu cuenta. No compartas tu contraseña. Cierra sesión al terminar si usas un equipo compartido.</div>
         <a class="boton-linea boton-ancho" href="#/aviso">Aviso de privacidad</a>
-        <a class="boton-linea boton-ancho" href="#/ayuda">Ayuda y soporte</a>
         <button class="boton-linea boton-ancho" data-accion="salir">Cerrar sesión</button>
       </aside>
     </div>`;

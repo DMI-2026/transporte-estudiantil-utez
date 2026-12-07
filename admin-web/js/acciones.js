@@ -51,6 +51,16 @@ export function manejar(accion, datos) {
     pintar();
     return;
   }
+  if (accion === "tab-inc-estado") {
+    estado.filtros.incidencias.estado = datos.valor;
+    pintar();
+    return;
+  }
+  if (accion === "tab-ver-rol") {
+    estado.filtros.verificaciones.rol = datos.rol;
+    pintar();
+    return;
+  }
   if (accion === "tab-ver") {
     estado.filtros.verificaciones.tab = datos.tab;
     pintar();

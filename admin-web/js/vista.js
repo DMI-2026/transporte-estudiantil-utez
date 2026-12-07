@@ -1,7 +1,7 @@
 import { estado } from "./estado.js";
 import { shell } from "./layout.js";
 import { paginaAuditoria } from "./paginas/auditoria.js";
-import { paginaAviso, paginaAyuda } from "./paginas/ayuda.js";
+import { paginaAviso } from "./paginas/ayuda.js";
 import { paginaDashboard } from "./paginas/dashboard.js";
 import { paginaDetalleIncidencia, paginaIncidencias } from "./paginas/incidencias.js";
 import { paginaMonitoreo } from "./paginas/monitoreo.js";
@@ -31,7 +31,6 @@ export function vista() {
   if (partes[0] === "usuarios" && partes[1]) return paginaDetalleUsuario(partes[1]);
   if (path === "/perfil") return paginaPerfil();
   if (path === "/aviso") return paginaAviso();
-  if (path === "/ayuda") return paginaAyuda();
   if (path === "/tarifas") return paginaTarifas();
   if (path === "/monitoreo") return paginaMonitoreo();
   if (path === "/soporte") return paginaSoporte();

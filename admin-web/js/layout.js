@@ -1,6 +1,6 @@
 import { estado } from "./estado.js";
 import { htmlBusqueda } from "./busqueda.js";
-import { esc, icono, pendientes } from "./util.js";
+import { esc, icono, pendientes, tomarAccionTope } from "./util.js";
 
 export function shell(titulo, seccion, cuerpo) {
   if (!estado.sesion) {
@@ -21,6 +21,7 @@ export function shell(titulo, seccion, cuerpo) {
       ${cuerpoSesion}
     </section></main>`;
   }
+  const accionTope = tomarAccionTope();
   const soloSoporte = estado.perfil.esSoporte;
   const nav = (soloSoporte ? [["/soporte", "Soporte", "chat"]] : [
     ["/", "Dashboard", "grid"],
@@ -48,7 +49,6 @@ export function shell(titulo, seccion, cuerpo) {
       <a class="marca" href="#/" aria-label="Ir al inicio"><img src="img/logo-utez.png" alt="UTEZ"></a>
       <nav class="nav">${nav}</nav>
       <div class="pie-barra">
-        <a href="#/ayuda">Ayuda</a>
         <a class="quien" href="#/perfil">${esc(estado.perfil.corto)}<small>${esc(estado.perfil.rol)} · Mi perfil</small></a>
       </div>
     </aside>
@@ -58,6 +58,7 @@ export function shell(titulo, seccion, cuerpo) {
         <h1 class="titulo-tope">${esc(titulo)}</h1>
         ${htmlBusqueda()}
         <div class="tope-der">
+          ${accionTope}
           <button class="campana" data-accion="campana" aria-label="Avisos">${icono("campana")}<i class="punto-aviso"></i></button>
           <a class="avatar" href="#/perfil">${esc(estado.perfil.iniciales)}</a>
         </div>
