@@ -9,6 +9,7 @@
  *   node seed-datos-completos.mjs                    # crea o actualiza (idempotente)
  *   node seed-datos-completos.mjs --borrar           # borra todo lo sembrado
  *   node seed-datos-completos.mjs --solo-cuentas     # solo recrea las cuentas de acceso (cambia la contraseña)
+ *   node seed-datos-completos.mjs --simular-gps [min] # mueve los viajes en curso por su ruta (10 min por defecto)
  *   node seed-datos-completos.mjs --borrar-anterior  # borra lo que sembró la versión
  *                                                    # anterior de este script (prefijo demo-)
  *
@@ -46,8 +47,9 @@ const password = process.env.SEED_PASSWORD;
 const borrar = process.argv.includes('--borrar');
 const borrarAnterior = process.argv.includes('--borrar-anterior');
 const soloCuentas = process.argv.includes('--solo-cuentas');
+const simular = process.argv.indexOf('--simular-gps');
 
-if (!password && !borrar && !borrarAnterior) {
+if (!password && !borrar && !borrarAnterior && simular < 0) {
   console.error('Falta SEED_PASSWORD (variable de entorno o apps/firebase/env/seed.env). Mira tools/seed.env.example.');
   process.exit(1);
 }
@@ -142,17 +144,37 @@ const IDA = [
       { nombre: 'Palmira', lat: 18.8843, lng: -99.2228 },
     ],
   },
+  {
+    zona: 'cuautla',
+    nombre: 'Cuautla',
+    descripcion: 'Por Yautepec y la autopista.',
+    paradas: [
+      { nombre: 'Cuautla Centro', lat: 18.8122, lng: -98.9544 },
+      { nombre: 'Yautepec Centro', lat: 18.8861, lng: -99.0678 },
+      { nombre: 'Jiutepec (autopista)', lat: 18.8880, lng: -99.1500 },
+    ],
+  },
+  {
+    zona: 'xochitepec',
+    nombre: 'Xochitepec',
+    descripcion: 'Por Alpuyeca y el Parque Industrial.',
+    paradas: [
+      { nombre: 'Alpuyeca', lat: 18.7450, lng: -99.2570 },
+      { nombre: 'Xochitepec Centro', lat: 18.7790, lng: -99.2330 },
+      { nombre: 'Parque Industrial', lat: 18.8200, lng: -99.2150 },
+    ],
+  },
 ];
 
 // Cada zona tiene una ruta de ida (hacia la UTEZ, por la mañana) y otra de regreso
 // (de la UTEZ a la zona, por la tarde) con las mismas paradas en orden inverso.
 const RUTAS = [
   ...IDA.map((z) => ({
-    id: `ruta-${z.zona}-utez`, zona: z.zona, sentido: 'ida', horas: [7],
+    id: `ruta-${z.zona}-utez`, zona: z.zona, sentido: 'ida', horas: [7, 13],
     nombre: `${z.nombre} → UTEZ`, descripcion: z.descripcion, paradas: [...z.paradas, UTEZ],
   })),
   ...IDA.map((z) => ({
-    id: `ruta-utez-${z.zona}`, zona: z.zona, sentido: 'regreso', horas: [15],
+    id: `ruta-utez-${z.zona}`, zona: z.zona, sentido: 'regreso', horas: [15, 18],
     nombre: `UTEZ → ${z.nombre}`, descripcion: `Regreso: ${z.descripcion}`, paradas: [UTEZ, ...[...z.paradas].reverse()],
   })),
 ];
@@ -162,25 +184,43 @@ const UNIDADES = [
   { id: 'unidad-02', numeroEconomico: 'UT-02', placas: 'PBN-4522', marca: 'Toyota', modelo: 'Hiace', anio: 2021, capacidad: 15, estado: 'activa' },
   { id: 'unidad-03', numeroEconomico: 'UT-03', placas: 'PBN-4523', marca: 'Volkswagen', modelo: 'Crafter', anio: 2023, capacidad: 20, estado: 'activa' },
   { id: 'unidad-04', numeroEconomico: 'UT-04', placas: 'PBN-4524', marca: 'Nissan', modelo: 'Urvan', anio: 2019, capacidad: 15, estado: 'enTaller' },
+  { id: 'unidad-05', numeroEconomico: 'UT-05', placas: 'PBN-4525', marca: 'Ford', modelo: 'Transit', anio: 2022, capacidad: 18, estado: 'activa' },
+  { id: 'unidad-06', numeroEconomico: 'UT-06', placas: 'PBN-4526', marca: 'Hyundai', modelo: 'H1', anio: 2020, capacidad: 12, estado: 'activa' },
+  { id: 'unidad-07', numeroEconomico: 'UT-07', placas: 'PBN-4527', marca: 'Renault', modelo: 'Master', anio: 2021, capacidad: 16, estado: 'activa' },
+  { id: 'unidad-08', numeroEconomico: 'UT-08', placas: 'PBN-4528', marca: 'Mercedes-Benz', modelo: 'Sprinter', anio: 2015, capacidad: 15, estado: 'baja' },
 ];
+
+// Vencimientos especiales (días desde hoy): el resto de documentos está al día.
+const DOCS_ESPECIALES = {
+  'unidad-02': { refrendo: 12 },
+  'unidad-04': { verificacion: -5 },
+  'unidad-06': { seguro: 25 },
+  'unidad-08': { permiso: -30 },
+};
 
 const OPERADORES = [
   { id: 'op-luis', nombre: 'Luis Ramírez Ortega', email: 'luis.ramirez@utez.edu.mx', login: true, estado: 'aprobada' },
   { id: 'op-marco', nombre: 'Marco Antonio Flores', email: 'marco.flores@utez.edu.mx', estado: 'aprobada' },
   { id: 'op-rosa', nombre: 'Rosa Elena Díaz', email: 'rosa.diaz@utez.edu.mx', estado: 'aprobada' },
   { id: 'op-jorge', nombre: 'Jorge Castillo Peña', email: 'jorge.castillo@utez.edu.mx', estado: 'pendiente' },
+  { id: 'op-sofia', nombre: 'Sofía Beltrán Aguilar', email: 'sofia.beltran@utez.edu.mx', estado: 'aprobada' },
+  { id: 'op-hector', nombre: 'Héctor Valdez Mora', email: 'hector.valdez@utez.edu.mx', estado: 'aprobada' },
+  { id: 'op-patricia', nombre: 'Patricia Luna Serrano', email: 'patricia.luna@utez.edu.mx', estado: 'aprobada' },
+  { id: 'op-ivan', nombre: 'Iván Cortés Pineda', email: 'ivan.cortes@utez.edu.mx', estado: 'rechazada' },
 ];
 
 const PILA = [
   'Ana Sofía', 'Diego', 'Valeria', 'Emiliano', 'Camila', 'Santiago', 'Ximena', 'Mateo', 'Regina',
   'Leonardo', 'Fernanda', 'Iker', 'Renata', 'Sebastián', 'Daniela', 'Andrés', 'Mariana', 'Gael',
+  'Paola', 'Bruno', 'Natalia', 'Joaquín', 'Alejandra', 'Tadeo',
 ];
 const APELLIDOS = [
   'Hernández', 'Martínez', 'Gómez', 'Torres', 'Sánchez', 'Morales', 'Rojas', 'Jiménez', 'Flores',
   'Vargas', 'Ortiz', 'Guzmán', 'Ramírez', 'Cruz', 'Mendoza', 'Navarro', 'Salas', 'Reyes',
+  'Castañeda', 'Lozano', 'Aguilar', 'Pineda', 'Serrano', 'Beltrán',
 ];
 const sinAcentos = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const NOMBRES = Array.from({ length: 36 }, (_, i) =>
+const NOMBRES = Array.from({ length: 64 }, (_, i) =>
   `${PILA[i % PILA.length]} ${APELLIDOS[(i * 5) % APELLIDOS.length]} ${APELLIDOS[(i * 7 + 3) % APELLIDOS.length]}`);
 const CARRERAS = [
   'Ingeniería en Desarrollo de Software', 'Ingeniería en Redes', 'Ingeniería Ambiental',
@@ -193,8 +233,10 @@ const ESTUDIANTES = NOMBRES.map((nombre, i) => ({
   login: i === 0,
   matricula: `2026${String(1000 + i * 37).padStart(5, '0')}`,
   carrera: CARRERAS[i % CARRERAS.length],
-  // Tres pendientes de verificación; el resto vive en la zona de una ruta.
-  estado: i >= 33 ? 'pendiente' : 'aprobada',
+  // Doce pendientes de verificación y tres rechazadas; el resto vive en la zona de una ruta.
+  estado: i >= 52 ? 'pendiente' : i >= 49 ? 'rechazada' : 'aprobada',
+  // Dos cuentas suspendidas por administración.
+  suspendido: i === 20 || i === 33,
   zona: IDA[i % IDA.length].zona,
 }));
 const SOPORTE = { id: 'soporte-mesa', nombre: 'Mesa de ayuda UTEZ', email: 'soporte@utez.edu.mx', login: true };
@@ -355,6 +397,48 @@ async function sembrarAuditoria(inicio, porDia) {
   console.log(`auditoria: ${eventos.length} registros creados${admin ? '' : ' (sin administrador: aparecen como Sistema)'}`);
 }
 
+/**
+ * Simula el GPS de los viajes en curso: cada 5 s los mueve por las paradas de su ruta y
+ * refresca `ubicacionEn`, así Monitoreo los ve "en vivo". Los que están sin señal o con
+ * un posible accidente se quedan quietos (con la hora al día, salvo los sin señal).
+ */
+async function simularGps(minutos) {
+  console.log(`Simulando GPS durante ${minutos} min (Ctrl+C para parar)…`);
+  const fin = Date.now() + minutos * 60_000;
+  const trazos = {};
+  const progreso = {};
+  while (Date.now() < fin) {
+    const enCurso = await db.collection('salidas').where('estado', '==', 'enCurso').get();
+    for (const d of enCurso.docs) {
+      const x = d.data();
+      if (x.velocidadKmh === 0) continue; // sin señal: se queda como está
+      if (!trazos[x.rutaId]) {
+        const ps = await db.collection('paradas').where('rutaId', '==', x.rutaId).get();
+        trazos[x.rutaId] = ps.docs.map((p) => p.data()).sort((a, b) => a.orden - b.orden).map((p) => ({ lat: p.ubicacion.latitude, lng: p.ubicacion.longitude }));
+      }
+      const trazo = trazos[x.rutaId];
+      if (trazo.length < 2) continue;
+      if (x.alertaActiva?.tipo === 'posibleAccidente') {
+        await d.ref.update({ ubicacionEn: ts(new Date()), velocidadKmh: 0 });
+        continue;
+      }
+      const t = ((progreso[d.id] ?? (x.paradaActual ?? 1) / (trazo.length - 1)) + 0.012) % 1;
+      progreso[d.id] = t;
+      const tramo = t * (trazo.length - 1);
+      const i = Math.min(Math.floor(tramo), trazo.length - 2);
+      const f = tramo - i;
+      await d.ref.update({
+        ubicacionActual: new GeoPoint(trazo[i].lat + (trazo[i + 1].lat - trazo[i].lat) * f, trazo[i].lng + (trazo[i + 1].lng - trazo[i].lng) * f),
+        ubicacionEn: ts(new Date()),
+        velocidadKmh: 28 + Math.round(azar() * 22),
+        paradaActual: i,
+      });
+    }
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+  console.log('Simulación terminada.');
+}
+
 async function sembrar() {
   const inicio = new Date();
   const ahora = new Date();
@@ -384,7 +468,7 @@ async function sembrar() {
       ...(u.estado === 'enTaller' ? { motivoNoAsignable: 'En taller por mantenimiento' } : {}),
     });
     const vence = (dias) => ts(enMexico(dias, 12));
-    const docs = { tarjetaCirculacion: 400, refrendo: id === 'unidad-02' ? 12 : 200, seguro: 150, verificacion: id === 'unidad-04' ? -5 : 90, permiso: 300 };
+    const docs = { tarjetaCirculacion: 400, refrendo: 200, seguro: 150, verificacion: 90, permiso: 300, ...DOCS_ESPECIALES[id] };
     for (const [tipo, dias] of Object.entries(docs)) {
       await poner(db.doc(`unidades/${id}/documentos/${tipo}`), { vence: vence(dias), subidoEn: ts(hace(30)) });
     }
@@ -423,6 +507,8 @@ async function sembrar() {
       matricula: e.matricula, carrera: e.carrera, telefono: `777${String(2000000 + Math.floor(azar() * 7999999))}`,
       contactoEmergencia: { nombre: 'Familiar de ' + e.nombre.split(' ')[0], parentesco: 'Madre', telefono: '7770000000' },
       creadoEn: ts(hace(e.estado === 'pendiente' ? 1 : 35)), ...terminos,
+      ...(e.estado === 'rechazada' ? { motivoRechazo: elegir(['Fotografía de la credencial ilegible', 'La matrícula no coincide con el documento', 'Documento vencido']) } : {}),
+      ...(e.suspendido ? { suspendido: true, motivoSuspension: elegir(['Uso indebido del pase de abordaje', 'Reservas repetidas sin presentarse']), suspendidoEn: ts(hace(3)), suspendidoPor: 'seed' } : {}),
     });
   }
   await poner(db.doc(`usuarios/${SOPORTE.id}`), {
@@ -430,10 +516,11 @@ async function sembrar() {
   });
 
   // Salidas: 14 días atrás, hoy y 3 días adelante; ida 7:00 y regreso 15:00
-  const aprobados = ESTUDIANTES.filter((e) => e.estado === 'aprobada');
+  const aprobados = ESTUDIANTES.filter((e) => e.estado === 'aprobada' && !e.suspendido);
   const operadoresActivos = OPERADORES.filter((o) => o.estado === 'aprobada');
   const unidadesActivas = UNIDADES.filter((u) => u.estado === 'activa');
   const porDia = {};
+  const salidasConSituacion = {};
   let n = 0;
 
   for (let dia = -14; dia <= 3; dia++) {
@@ -446,17 +533,30 @@ async function sembrar() {
         n++;
         const id = `sal-${claveDia(fechaBase)}-${r.id.replace('ruta-', '')}-${hora}`;
         const salida = enMexico(dia, hora, ri * 10);
-        const operador = operadoresActivos[(ri + (r.sentido === 'regreso' ? 1 : 0)) % operadoresActivos.length];
-        const unidad = unidadesActivas[ri % unidadesActivas.length];
+        const operador = operadoresActivos[(ri + (r.sentido === 'regreso' ? 1 : 0) + (hora > 12 ? 2 : 0)) % operadoresActivos.length];
+        const unidad = unidadesActivas[(ri + (hora > 12 ? 3 : 0)) % unidadesActivas.length];
         const zonaIndice = IDA.findIndex((z) => z.zona === r.zona);
         const paradas = paradasPorRuta[r.id];
 
         let estado = 'programada';
         if (dia < 0) estado = azar() < 0.05 ? 'cancelada' : 'finalizada';
+        // Hoy hay de todo: en curso normal, con retraso, con alerta, sin señal, canceladas y programadas.
+        let situacion = null;
         if (dia === 0) {
           if (hora === 7) estado = 'finalizada';
-          if (hora === 15 && zonaIndice === 0) estado = 'enCurso';
-          if (hora === 15 && zonaIndice === 2) estado = 'cancelada';
+          if (hora === 13) {
+            if (zonaIndice === 0) estado = 'enCurso';
+            if (zonaIndice === 1) { estado = 'enCurso'; situacion = 'retraso'; }
+            if (zonaIndice === 2) estado = 'finalizada';
+            if (zonaIndice === 3) { estado = 'enCurso'; situacion = 'sinSenal'; }
+          }
+          if (hora === 15) {
+            if (zonaIndice === 0) estado = 'enCurso';
+            if (zonaIndice === 2) { estado = 'enCurso'; situacion = 'desvio'; }
+            if (zonaIndice === 3) estado = 'cancelada';
+            if (zonaIndice === 4) { estado = 'enCurso'; situacion = 'accidente'; }
+          }
+          if (hora === 18 && zonaIndice === 1) estado = 'cancelada';
         }
         const retraso = Math.floor(azar() * 12) - 2; // minutos
         const iniciadaEn = ['finalizada', 'enCurso'].includes(estado) ? min(salida, Math.max(0, retraso)) : null;
@@ -466,7 +566,7 @@ async function sembrar() {
         const ocupacion = Math.min(unidad.capacidad, 6 + Math.floor(azar() * (unidad.capacidad - 4)));
         const deLaRuta = aprobados.filter((e) => e.zona === r.zona);
         const pasajeros = [...deLaRuta].sort(() => azar() - 0.5).slice(0, Math.min(ocupacion, deLaRuta.length));
-        if (dia >= 0 && hora === 15 && zonaIndice === 0 && !pasajeros.some((p) => p.id === 'est-ana')) pasajeros[0] = aprobados[0];
+        if (dia >= 0 && hora === 15 && zonaIndice === 0 && !pasajeros.some((p) => p.id === 'est-ana') && pasajeros.length) pasajeros[0] = aprobados[0];
 
         const reservas = [];
         for (const p of pasajeros) {
@@ -497,10 +597,17 @@ async function sembrar() {
           Object.assign(doc, {
             paradaActual: 1,
             ubicacionActual: new GeoPoint((a.lat + b.lat) / 2, (a.lng + b.lng) / 2),
-            ubicacionEn: ts(new Date(Date.now() - 20_000)),
-            velocidadKmh: 38,
+            ubicacionEn: ts(new Date(Date.now() - (situacion === 'sinSenal' ? 12 * 60_000 : 20_000))),
+            velocidadKmh: situacion === 'sinSenal' ? 0 : 38,
           });
+          if (situacion === 'retraso') doc.avisoRetraso = { texto: 'Retraso de 12 minutos por tráfico en Av. Morelos Sur.', creadoEn: ts(new Date(Date.now() - 6 * 60_000)) };
+          if (situacion === 'desvio') doc.alertaActiva = { id: 'alerta-desvio', tipo: 'desvio' };
+          if (situacion === 'accidente') {
+            doc.alertaActiva = { id: 'alerta-accidente', tipo: 'posibleAccidente' };
+            doc.velocidadKmh = 6;
+          }
         }
+        if (situacion) salidasConSituacion[situacion] = { id, rutaId: r.id, operadorId: operador.id, paradas };
         await poner(db.doc(`salidas/${id}`), doc);
 
         const dk = claveDia(salida);
@@ -529,18 +636,20 @@ async function sembrar() {
         }
 
         // Incidentes ocasionales
-        if (estado === 'finalizada' && azar() < 0.18) {
-          const tipo = elegir(['retraso', 'trafico', 'trafico', 'unidad', 'conduccion']);
+        if (estado === 'finalizada' && pasajeros.length && azar() < 0.5) {
+          const tipo = elegir(['retraso', 'trafico', 'trafico', 'unidad', 'conduccion', 'seguridad', 'limpieza']);
           const autor = elegir(pasajeros);
           const descripciones = {
             retraso: 'La unidad salió tarde de la primera parada.',
             trafico: 'Tráfico pesado sobre la avenida por obras.',
             unidad: 'El aire acondicionado no funciona.',
             conduccion: 'El operador frenó bruscamente varias veces.',
+            seguridad: 'Un pasajero iba de pie sin sujetarse en una curva.',
+            limpieza: 'La unidad tenía basura en el pasillo.',
           };
           await poner(db.doc(`reportes/rep-${n}`), {
             reportadoPor: autor.id, salidaId: id, tipo, descripcion: descripciones[tipo],
-            estado: dia < -3 ? 'cerrado' : elegir(['abierto', 'enRevision']), creadoEn: ts(min(iniciadaEn, 15)),
+            estado: dia < -4 ? 'cerrado' : dia < -1 ? elegir(['cerrado', 'enRevision', 'enRevision']) : elegir(['abierto', 'abierto', 'enRevision']), creadoEn: ts(min(iniciadaEn, 15)),
           });
           porDia[dk].reportes.push({ tipo });
         }
@@ -548,17 +657,29 @@ async function sembrar() {
     }
   }
 
-  // Alertas: un pánico atendido hace días y un desvío abierto en el viaje en curso
-  const salidaEnCurso = `sal-${claveDia(enMexico(0, 0))}-utez-cuernavaca-15`;
+  // Alertas: las de los viajes de hoy y algunas ya atendidas de días anteriores.
   const salidaPasada = Object.values(porDia).flatMap((d) => d.salidas).find((s) => s.estado === 'finalizada');
-  await poner(db.doc('alertas/alerta-desvio'), {
-    tipo: 'desvio', prioridad: 'alta', salidaId: salidaEnCurso, rutaId: 'ruta-utez-cuernavaca', operadorId: 'op-luis',
-    estado: 'abierta', motivo: 'La unidad salió del trazo de la ruta por más de 3 minutos.',
-    ubicacion: new GeoPoint(18.9040, -99.2340), creadaEn: ts(new Date(Date.now() - 4 * 60_000)),
-  });
+  const desvio = salidasConSituacion.desvio;
+  if (desvio) {
+    const p = desvio.paradas;
+    await poner(db.doc('alertas/alerta-desvio'), {
+      tipo: 'desvio', prioridad: 'alta', salidaId: desvio.id, rutaId: desvio.rutaId, operadorId: desvio.operadorId,
+      estado: 'abierta', motivo: 'La unidad salió del trazo de la ruta por más de 3 minutos.',
+      ubicacion: new GeoPoint((p[1].lat + p[2].lat) / 2 + 0.004, (p[1].lng + p[2].lng) / 2 + 0.004), creadaEn: ts(new Date(Date.now() - 4 * 60_000)),
+    });
+  }
+  const accidente = salidasConSituacion.accidente;
+  if (accidente) {
+    const p = accidente.paradas;
+    await poner(db.doc('alertas/alerta-accidente'), {
+      tipo: 'posibleAccidente', prioridad: 'maxima', salidaId: accidente.id, rutaId: accidente.rutaId, operadorId: accidente.operadorId,
+      estado: 'abierta', motivo: 'Impacto fuerte detectado y sin respuesta del operador.',
+      ubicacion: new GeoPoint((p[1].lat + p[2].lat) / 2, (p[1].lng + p[2].lng) / 2), creadaEn: ts(new Date(Date.now() - 2 * 60_000)),
+    });
+  }
   if (salidaPasada) {
     const zonaPasada = RUTAS.find((r) => r.id === salidaPasada.rutaId).zona;
-    const quienPanico = aprobados.find((e) => e.zona === zonaPasada && e.id !== 'est-ana');
+    const quienPanico = aprobados.find((e) => e.zona === zonaPasada && e.id !== 'est-ana') ?? aprobados[1];
     await poner(db.doc('alertas/alerta-panico'), {
       tipo: 'panico', prioridad: 'maxima', rutaId: salidaPasada.rutaId, operadorId: salidaPasada.operadorId,
       salidaId: salidaPasada.id,
@@ -568,18 +689,47 @@ async function sembrar() {
     });
     porDia[claveDia(salidaPasada.fechaHoraSalida)].alertas.push({ tipo: 'panico' });
   }
+  const historicas = Object.values(porDia).flatMap((d) => d.salidas).filter((x) => x.estado === 'finalizada' && x.iniciadaEn && x.iniciadaEn < enMexico(-1, 0));
+  for (const [i, tipo] of ['desvio', 'posibleAccidente', 'desvio', 'panico'].entries()) {
+    const x = historicas[(i * 17 + 5) % historicas.length];
+    if (!x) continue;
+    await poner(db.doc(`alertas/alerta-hist-${i + 1}`), {
+      tipo, prioridad: tipo === 'desvio' ? 'alta' : 'maxima', salidaId: x.id, rutaId: x.rutaId, operadorId: x.operadorId,
+      estado: 'cerrada', motivo: tipo === 'desvio' ? 'Desvío por obras; el operador lo justificó.' : tipo === 'panico' ? 'Falsa alarma, ya se atendió.' : 'El operador confirmó que estaba bien.',
+      creadaEn: ts(min(x.iniciadaEn, 25)), cerradaEn: ts(min(x.iniciadaEn, 40)),
+    });
+  }
 
   // Soporte
+  const E = (i) => ESTUDIANTES[i];
   const casos = [
-    { id: 'caso-1', autor: ESTUDIANTES[0], tipo: 'ayuda', asunto: 'No me llegó el QR después de pagar', estado: 'enAtencion',
+    { id: 'caso-1', autor: E(0), tipo: 'ayuda', asunto: 'No me llegó el QR después de pagar', estado: 'enAtencion',
       chat: [['autor', 'Pagué la reserva de hoy pero la app no me muestra el pase.'], ['soporte', 'Ya revisamos tu pago y está aprobado. Cierra y abre la app; si no aparece, avísanos.']] },
     { id: 'caso-2', autor: OPERADORES[1], tipo: 'unidadDescompuesta', asunto: 'UT-04 no enciende', estado: 'cerrado',
       chat: [['autor', 'La unidad UT-04 se sobrecalentó en Zapata.'], ['soporte', 'Enviamos la UT-03 de relevo. La UT-04 pasa a taller.'], ['autor', 'Gracias, ya llegó el relevo.']] },
-    { id: 'caso-3', autor: ESTUDIANTES[5], tipo: 'reporteOperador', asunto: 'El operador no esperó en Palmira', estado: 'abierto',
+    { id: 'caso-3', autor: E(5), tipo: 'reporteOperador', asunto: 'El operador no esperó en Palmira', estado: 'abierto',
       chat: [['autor', 'Llegué a la parada a la hora y la unidad ya se había ido.']] },
+    { id: 'caso-4', autor: E(3), tipo: 'ayuda', asunto: 'Quiero cambiar mi parada de abordaje', estado: 'abierto',
+      chat: [['autor', 'Me mudé y ahora me queda mejor otra parada. ¿Cómo la cambio?']] },
+    { id: 'caso-5', autor: E(7), tipo: 'reporteUnidad', asunto: 'El aire acondicionado de la UT-02 no funciona', estado: 'enAtencion',
+      chat: [['autor', 'Hace dos días que no sale aire frío en la unidad.'], ['soporte', 'Gracias, ya avisamos al área de mantenimiento.']] },
+    { id: 'caso-6', autor: E(11), tipo: 'ayuda', asunto: 'Me cobraron dos veces la reserva', estado: 'enAtencion',
+      chat: [['autor', 'Veo dos cargos por la misma salida en mi tarjeta.'], ['soporte', 'Estamos revisando los pagos; te confirmamos hoy mismo.'], ['autor', 'Quedo atenta, gracias.']] },
+    { id: 'caso-7', autor: OPERADORES[2], tipo: 'unidadDescompuesta', asunto: 'Falla de frenos en la UT-03', estado: 'abierto',
+      chat: [['autor', 'Los frenos se sienten esponjosos, prefiero no salir con pasajeros.']] },
+    { id: 'caso-8', autor: E(14), tipo: 'ayuda', asunto: 'No puedo iniciar sesión', estado: 'cerrado',
+      chat: [['autor', 'Me dice que mi cuenta está pendiente.'], ['soporte', 'Aprobamos tu verificación; intenta de nuevo.'], ['autor', 'Ya entré, gracias.']] },
+    { id: 'caso-9', autor: E(18), tipo: 'reporteOperador', asunto: 'Trato inadecuado de un operador', estado: 'abierto',
+      chat: [['autor', 'El operador de la salida de las 15:00 fue grosero con varios compañeros.']] },
+    { id: 'caso-10', autor: OPERADORES[3], tipo: 'ayuda', asunto: 'No puedo subir mi licencia', estado: 'cerrado',
+      chat: [['autor', 'La foto de mi licencia no se sube.'], ['soporte', 'Prueba con una imagen de menos de 5 MB.'], ['autor', 'Listo, ya cargó.']] },
+    { id: 'caso-11', autor: E(22), tipo: 'ayuda', asunto: 'Reembolso de una reserva cancelada', estado: 'enAtencion',
+      chat: [['autor', 'La salida se canceló y aún no veo mi reembolso.'], ['soporte', 'Administración gestiona el reembolso; tarda hasta 5 días hábiles.']] },
+    { id: 'caso-12', autor: E(26), tipo: 'reporteUnidad', asunto: 'Asiento roto en la UT-05', estado: 'cerrado',
+      chat: [['autor', 'El asiento 4 está roto.'], ['soporte', 'Lo reportamos a mantenimiento; ya quedó reparado.']] },
   ];
   for (const c of casos) {
-    const inicio = enMexico(c.estado === 'cerrado' ? -6 : 0, 8);
+    const inicio = enMexico(c.estado === 'cerrado' ? -6 : c.estado === 'enAtencion' ? -1 : 0, 8);
     await poner(db.doc(`casos/${c.id}`), {
       creadoPor: c.autor.id, nombre: c.autor.nombre, tipo: c.tipo, asunto: c.asunto, estado: c.estado,
       creadoEn: ts(inicio), actualizadoEn: ts(min(inicio, c.chat.length * 10)),
@@ -616,7 +766,8 @@ async function sembrar() {
   console.log('Acceso: ana.sofia@utez.edu.mx, luis.ramirez@utez.edu.mx y soporte@utez.edu.mx (contraseña: SEED_PASSWORD).');
 }
 
-(borrarAnterior ? borrarAnteriorSembrado()
+(simular >= 0 ? simularGps(Number(process.argv[simular + 1]) || 10)
+  : borrarAnterior ? borrarAnteriorSembrado()
   : borrar ? borrarTodo()
   : soloCuentas ? Promise.all(CUENTAS().map(cuentaDeAcceso)).then(() => console.log('Contraseñas de las cuentas de acceso actualizadas.'))
   : sembrar()).catch((e) => {
