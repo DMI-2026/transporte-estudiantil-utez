@@ -14,10 +14,12 @@ export function paginaTarifas() {
     ${t.regla ? "" : `<div class="aviso">Aún no hay fórmula guardada: se cobra un precio fijo de $20. Guarda una para activar las tarifas por distancia.</div>`}
     <section class="tarjeta">
       <h2>Fórmula</h2>
-      <form id="form-tarifas" class="grupo-campo">
-        <label for="tar-base">Tarifa base (MXN)</label><input id="tar-base" type="number" min="0" step="0.5" value="${esc(r.base)}" required>
-        <label for="tar-km" style="margin-top:8px">Costo por km (MXN)</label><input id="tar-km" type="number" min="0" step="0.1" value="${esc(r.costoKm)}" required>
-        <label for="tar-op" style="margin-top:8px">Parte para el operador (%)</label><input id="tar-op" type="number" min="0" max="100" step="1" value="${esc(Math.round(r.porcentajeOperador * 100))}" required>
+      <form id="form-tarifas">
+        <div class="fila-tres">
+        <div class="grupo-campo"><label for="tar-base">Tarifa base (MXN)</label><input id="tar-base" type="number" min="0" step="0.5" value="${esc(r.base)}" required></div>
+        <div class="grupo-campo"><label for="tar-km">Costo por km (MXN)</label><input id="tar-km" type="number" min="0" step="0.1" value="${esc(r.costoKm)}" required></div>
+        <div class="grupo-campo"><label for="tar-op">Parte para el operador (%)</label><input id="tar-op" type="number" min="0" max="100" step="1" value="${esc(Math.round(r.porcentajeOperador * 100))}" required></div>
+        </div>
         ${t.error ? `<p class="error" role="alert">${esc(t.error)}</p>` : ""}
         <p class="nota" style="margin-top:8px">Ejemplo: una parada a 10 km cuesta ${dinero(ejemplo)}; el operador recibe ${dinero(ejemplo * r.porcentajeOperador)}.</p>
         <button class="boton" type="submit" style="margin-top:16px" ${estado.procesando ? "disabled" : ""}>Guardar fórmula</button>

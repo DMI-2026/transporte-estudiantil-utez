@@ -29,10 +29,12 @@ export function paginaSoporte() {
        ${sel.tipo === "unidadDescompuesta" ? `<p class="nota">Asigna otra unidad u operador editando la salida, o cancélala si no hay reemplazo; avisa la nueva hora en este chat.</p>` : ""}`;
   const crear = estado.perfil.esSoporte ? "" : `
     <section class="tarjeta" style="margin-top:16px"><h2>Cuentas de soporte</h2>
-      <form id="form-soporte" class="grupo-campo">
-        <label for="sop-nombre">Nombre</label><input id="sop-nombre" required>
-        <label for="sop-correo" style="margin-top:8px">Correo</label><input id="sop-correo" type="email" required>
-        <button class="boton" type="submit" style="margin-top:8px" ${estado.procesando ? "disabled" : ""}>Crear cuenta de soporte</button>
+      <form id="form-soporte">
+        <div class="fila-form">
+          <div class="grupo-campo"><label for="sop-nombre">Nombre</label><input id="sop-nombre" required></div>
+          <div class="grupo-campo"><label for="sop-correo">Correo</label><input id="sop-correo" type="email" required></div>
+        </div>
+        <button class="boton" type="submit" ${estado.procesando ? "disabled" : ""}>Crear cuenta de soporte</button>
       </form>
       ${urlSegura(so.enlace) ? `<p class="nota">Cuenta creada. Envía este enlace a la persona para que ponga su contraseña:</p><p><a href="${esc(urlSegura(so.enlace))}" target="_blank" rel="noopener">Enlace para la contraseña</a></p>` : ""}
     </section>`;

@@ -654,3 +654,6 @@ tr.fila:hover, tr.fila.sel { background: #f5f9f8; }
 .tarjeta h2 + .nota { margin-top: 2px; }
 .aviso-ico .pin { width: 20px; height: 20px; fill: var(--verde-oscuro); stroke: none; }
 .aviso-ico .pin circle { fill: var(--menta); }
+.fila-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
+#form-tarifas > .nota, #form-tarifas > .error { margin-top: 4px; }
+@media (max-width: 800px) { .fila-tres { grid-template-columns: 1fr; } }
