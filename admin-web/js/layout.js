@@ -9,7 +9,7 @@ function menuNuevo() {
         <button type="button" role="menuitem" data-accion="nuevo-ir" data-href="#/salidas/nueva">${icono("cal")} Salida</button>
         <button type="button" role="menuitem" data-accion="nuevo-ir" data-href="#/rutas/nueva">${icono("ruta")} Ruta</button>
         <button type="button" role="menuitem" data-accion="nuevo-unidad">${icono("bus")} Unidad</button>
-        <button type="button" role="menuitem" data-accion="nuevo-soporte">${icono("chat")} Cuenta de soporte</button>
+        <button type="button" role="menuitem" data-accion="nuevo-soporte">${icono("user")} Cuenta de personal</button>
       </div>`
     : "";
   return `<div class="nuevo-global"><button class="boton" data-accion="nuevo-menu" aria-haspopup="menu" aria-expanded="${estado.menuNuevo}">+ Nuevo</button>${opciones}</div>`;

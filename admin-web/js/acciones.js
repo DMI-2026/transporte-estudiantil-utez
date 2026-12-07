@@ -415,11 +415,12 @@ export function manejar(accion, datos) {
   if (accion === "crear-soporte") {
     const nombre = (document.getElementById("sop-nombre")?.value || "").trim();
     const correo = (document.getElementById("sop-correo")?.value || "").trim();
+    const rol = document.getElementById("sop-rol")?.value || "soporte";
     if (!nombre || !correo || estado.procesando) return;
     estado.procesando = true;
     pintar();
-    FB.crearCuentaSoporte(correo, nombre)
-      .then(async (r) => { estado.soporte.enlace = r.enlace; estado.aviso = "Cuenta de soporte creada."; await cargarUsuarios(); })
+    FB.crearCuentaPersonal(correo, nombre, rol)
+      .then(async (r) => { estado.soporte.enlace = r.enlace; estado.aviso = "Cuenta creada."; await cargarUsuarios(); })
       .catch((error) => { estado.aviso = mensajeError(error); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;

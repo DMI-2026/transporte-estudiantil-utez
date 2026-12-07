@@ -494,11 +494,11 @@ export const FB = {
     await s.fs.updateDoc(s.fs.doc(s.db, "casos", casoId), { estado: estadoNuevo, actualizadoEn: s.fs.serverTimestamp() });
   },
 
-  /** El admin crea una cuenta de soporte; devuelve el enlace para poner contraseña. */
-  async crearCuentaSoporte(correo, nombre) {
+  /** El admin crea una cuenta (administrador, operador o soporte); devuelve el enlace para poner contraseña. */
+  async crearCuentaPersonal(correo, nombre, rol) {
     const s = await iniciar();
     try {
-      return (await s.fn.httpsCallable(s.functions, "crearCuentaSoporte")({ correo, nombre })).data;
+      return (await s.fn.httpsCallable(s.functions, "crearCuentaPersonal")({ correo, nombre, rol })).data;
     } catch (error) {
       throw new Error(error?.message || "No se pudo crear la cuenta.");
     }
