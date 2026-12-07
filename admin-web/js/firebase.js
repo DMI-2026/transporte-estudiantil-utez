@@ -254,6 +254,7 @@ export const FB = {
         descripcion: d.data().descripcion || "",
         activa: d.data().activa !== false,
         polyline: d.data().polyline || "",
+        rutaInversaId: d.data().rutaInversaId || "",
         paradas: (paradasPorRuta[d.id] || []).sort((a, b) => a.orden - b.orden),
       })),
       salidas: ss.docs.map((d) => ({
@@ -265,6 +266,7 @@ export const FB = {
         total: d.data().asientosTotales ?? 0,
         disponibles: d.data().asientosDisponibles ?? 0,
         unidadId: d.data().unidadId ?? "",
+        regresoAuto: d.data().regresoAuto?.estado === "omitido" && !["fueraDeHorario", "sinRutaInversa"].includes(d.data().regresoAuto.motivo) ? { texto: d.data().regresoAuto.texto || "" } : null,
       })),
       operadores: us.docs.map((d) => ({
         uid: d.id,
@@ -275,13 +277,13 @@ export const FB = {
   },
 
   /** Crea o edita una ruta y sus paradas. Las paradas quitadas quedan con activa=false. */
-  async guardarRuta({ id, nombre, descripcion, activa, paradas, eliminadas }) {
+  async guardarRuta({ id, nombre, descripcion, activa, rutaInversaId, paradas, eliminadas }) {
     const s = await iniciar();
     const { fs, db } = s;
     const batch = fs.writeBatch(db);
     const rutaRef = id ? fs.doc(db, "rutas", id) : fs.doc(fs.collection(db, "rutas"));
     const ahora = fs.serverTimestamp();
-    const datos = { nombre, descripcion, activa, actualizadoEn: ahora };
+    const datos = { nombre, descripcion, activa, rutaInversaId: rutaInversaId || "", actualizadoEn: ahora };
     if (id) batch.update(rutaRef, datos);
     else batch.set(rutaRef, { ...datos, creadoEn: ahora });
     paradas.forEach((p, i) => {
@@ -295,6 +297,8 @@ export const FB = {
       }, { merge: true });
     });
     eliminadas.forEach((paradaId) => batch.set(fs.doc(db, "paradas", paradaId), { activa: false }, { merge: true }));
+    // El vínculo va en los dos sentidos: ida ↔ regreso.
+    if (rutaInversaId) batch.update(fs.doc(db, "rutas", rutaInversaId), { rutaInversaId: rutaRef.id, actualizadoEn: ahora });
     await batch.commit();
     return rutaRef.id;
   },

@@ -47,11 +47,11 @@ export function paginaRutas() {
 export function borradorDesde(id) {
   if (estado.borradorRuta && estado.borradorRuta.id === id) return estado.borradorRuta;
   if (id === "nueva") {
-    estado.borradorRuta = { id: "nueva", nombre: "", activa: true, descripcion: "", paradas: [{ nombre: "", lat: "", lng: "" }, { nombre: "", lat: "", lng: "" }], eliminadas: [], error: "" };
+    estado.borradorRuta = { id: "nueva", nombre: "", activa: true, descripcion: "", rutaInversaId: "", paradas: [{ nombre: "", lat: "", lng: "" }, { nombre: "", lat: "", lng: "" }], eliminadas: [], error: "" };
   } else {
     const ruta = estado.rutas.find((item) => item.id === id);
     estado.borradorRuta = ruta
-      ? { id: ruta.id, nombre: ruta.nombre, activa: ruta.estado === "Activa", descripcion: ruta.descripcion, paradas: ruta.paradas.map((p) => ({ id: p.id, nombre: p.nombre, lat: String(p.lat), lng: String(p.lng) })), eliminadas: [], error: "" }
+      ? { id: ruta.id, nombre: ruta.nombre, activa: ruta.estado === "Activa", descripcion: ruta.descripcion, rutaInversaId: ruta.rutaInversaId || "", paradas: ruta.paradas.map((p) => ({ id: p.id, nombre: p.nombre, lat: String(p.lat), lng: String(p.lng) })), eliminadas: [], error: "" }
       : null;
   }
   return estado.borradorRuta;
@@ -73,6 +73,9 @@ export function paginaEditarRuta(id) {
             <div class="grupo-campo"><label>Estado *</label><select id="ruta-estado"><option value="activa" ${borrador.activa ? "selected" : ""}>Activa</option><option value="inactiva" ${borrador.activa ? "" : "selected"}>Inactiva</option></select></div>
           </div>
           <div class="grupo-campo"><label>Descripción</label><textarea id="ruta-desc">${esc(borrador.descripcion)}</textarea></div>
+          <div class="grupo-campo"><label for="ruta-inversa">Ruta inversa</label>
+            <select id="ruta-inversa"><option value="">Ninguna</option>${estado.rutas.filter((r) => r.id !== borrador.id).map((r) => `<option value="${esc(r.id)}" ${r.id === borrador.rutaInversaId ? "selected" : ""}>${esc(r.nombre)}</option>`).join("")}</select>
+            <p class="nota">Al terminar una salida de esta ruta se programa sola la de la ruta inversa, 15 minutos después y entre 6:00 y 21:00, con la misma unidad y operador si están libres.</p></div>
         </section>
         <section class="tarjeta" style="margin-top:12px">
           <div class="bloque-titulo"><h2>Paradas ordenadas</h2><span>${borrador.paradas.length} paradas</span></div>
@@ -107,6 +110,7 @@ export function borradorDeRegreso(origen) {
     nombre: nombreDeRegreso(origen.nombre),
     activa: origen.activa,
     descripcion: `Regreso de ${origen.nombre}.`,
+    rutaInversaId: origen.id,
     paradas: [...origen.paradas].reverse().map((p) => ({ nombre: p.nombre, lat: p.lat, lng: p.lng })),
     eliminadas: [],
     error: "",
@@ -119,7 +123,9 @@ export function leerBorradorRuta() {
   const nombre = document.getElementById("ruta-nombre");
   const estadoRuta = document.getElementById("ruta-estado");
   const desc = document.getElementById("ruta-desc");
+  const inversa = document.getElementById("ruta-inversa");
   if (!nombre) return;
+  if (inversa) borrador.rutaInversaId = inversa.value;
   borrador.nombre = nombre.value.trim();
   if (estadoRuta) borrador.activa = estadoRuta.value === "activa";
   if (desc) borrador.descripcion = desc.value.trim();
@@ -151,7 +157,7 @@ export function aplicarCatalogo(c) {
   const dos = (n) => String(n).padStart(2, "0");
   const textos = { programada: "Programada", enCurso: "En curso", finalizada: "Finalizada", cancelada: "Cancelada" };
   estado.operadores = c.operadores;
-  estado.rutas = c.rutas.map((r) => ({ id: r.id, nombre: r.nombre, descripcion: r.descripcion, estado: r.activa ? "Activa" : "Inactiva", polyline: r.polyline || "", paradas: r.paradas }));
+  estado.rutas = c.rutas.map((r) => ({ id: r.id, nombre: r.nombre, descripcion: r.descripcion, rutaInversaId: r.rutaInversaId || "", estado: r.activa ? "Activa" : "Inactiva", polyline: r.polyline || "", paradas: r.paradas }));
   estado.salidas = c.salidas
     .filter((s) => s.fecha)
     .sort((a, b) => a.fecha - b.fecha)
@@ -167,6 +173,7 @@ export function aplicarCatalogo(c) {
       capacidad: s.total,
       reservados: s.total - s.disponibles,
       unidadId: s.unidadId,
+      regresoAuto: s.regresoAuto || null,
     }));
 }
 

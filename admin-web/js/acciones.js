@@ -519,6 +519,7 @@ export function manejar(accion, datos) {
       nombre: b.nombre,
       descripcion: b.descripcion,
       activa: b.activa,
+      rutaInversaId: b.rutaInversaId,
       paradas: b.paradas.map((p) => ({ id: p.id, nombre: p.nombre, lat: Number(p.lat), lng: Number(p.lng) })),
       eliminadas: b.eliminadas,
     })

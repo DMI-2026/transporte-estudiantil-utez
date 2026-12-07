@@ -112,20 +112,14 @@ class _VerificationBody extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              const AuthScreenHeader(
-                title: 'Verifica tu cuenta',
-                heroHeadline: 'Estamos revisando tu solicitud.',
-              ),
+              const AuthScreenHeader(title: 'Verifica tu cuenta'),
               const SizedBox(height: AppSpacing.lg),
-              AppAlert(
-                tone: isRejected ? AppAlertTone.danger : AppAlertTone.info,
-                title: isRejected ? 'Cuenta no aprobada' : 'Cuenta en revisión',
-                message: isRejected
-                    ? 'Tu solicitud fue rechazada. Contacta al administrador del transporte.'
-                    : esOperador
-                    ? 'Sube tus documentos. Podrás recibir salidas cuando un administrador apruebe tu expediente.'
-                    : 'Estamos verificando tu credencial. Recibirás acceso cuando un administrador apruebe tu cuenta.',
-              ),
+              if (isRejected)
+                const AppAlert(
+                  tone: AppAlertTone.danger,
+                  title: 'Cuenta no aprobada',
+                  message: 'Tu solicitud fue rechazada. Contacta al administrador del transporte.',
+                ),
               if (esOperador) ...[
                 const SizedBox(height: AppSpacing.lg),
                 const ExpedienteSection(),
@@ -136,21 +130,18 @@ class _VerificationBody extends StatelessWidget {
                   builder: (context, state) => _CredencialSection(state: state),
                 ),
               ],
-              const SizedBox(height: AppSpacing.lg),
-              SizedBox(
-                height: 180,
-                child: MensajeEstado(
-                  icono: isRejected
-                      ? Icons.block_outlined
-                      : Icons.hourglass_empty_outlined,
-                  titulo: isRejected
-                      ? 'Acceso pendiente'
-                      : 'Gracias por registrarte',
-                  detalle: isRejected
-                      ? 'Puedes cerrar sesión e intentar con otra cuenta o contactar soporte.'
-                      : 'Te avisaremos cuando tu cuenta quede habilitada para reservar.',
+              if (isRejected) ...[
+                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(
+                  height: 180,
+                  child: MensajeEstado(
+                    icono: Icons.block_outlined,
+                    titulo: 'Acceso pendiente',
+                    detalle: 'Puedes cerrar sesión e intentar con otra cuenta o contactar soporte.',
+                  ),
                 ),
-              ),
+              ],
+              const SizedBox(height: AppSpacing.lg),
               AppButton(
                 label: 'Cerrar sesión',
                 variant: AppButtonVariant.secondary,

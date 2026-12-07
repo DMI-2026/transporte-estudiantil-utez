@@ -1,6 +1,6 @@
 import { estado } from "./estado.js";
 import { htmlBusqueda } from "./busqueda.js";
-import { esc, icono, modal, pendientes } from "./util.js";
+import { esc, hoyISO, icono, modal, pendientes } from "./util.js";
 
 /** Botón global "Nuevo": ofrece todo lo que se puede crear desde el panel. */
 function menuNuevo() {
@@ -68,13 +68,15 @@ export function shell(titulo, seccion, cuerpo) {
 
   const verPendientes = pendientes();
   const incAbiertas = estado.incidencias.filter((x) => x.estado === "Abierto");
-  const totalAvisos = verPendientes.length + incAbiertas.length;
+  const sinRegreso = estado.salidas.filter((x) => x.regresoAuto && x.fecha === hoyISO());
+  const totalAvisos = verPendientes.length + incAbiertas.length + sinRegreso.length;
   const filaAviso = (href, ico, titulo, detalle) => `<a class="aviso-fila" href="${esc(href)}"><span class="aviso-ico">${icono(ico)}</span><span class="aviso-txt"><strong>${esc(titulo)}</strong><small>${esc(detalle)}</small></span></a>`;
   const panelAvisos = estado.campana
     ? `<div class="panel-avisos" role="dialog" aria-label="Notificaciones">
         <div class="panel-avisos-cab"><strong>Notificaciones</strong><span>${totalAvisos ? `${totalAvisos} sin atender` : "Todo al día"}</span></div>
         ${verPendientes.slice(0, 4).map((x) => filaAviso(`#/verificaciones/${x.id}`, "check", `Verificar a ${x.nombre}`, `${x.rol} · solicitud ${x.folio ?? x.id}`)).join("")}
         ${incAbiertas.slice(0, 4).map((x) => filaAviso(`#/incidencias/${x.id}`, "alerta", `${x.categoria} · ${x.id}`, `${x.ruta || "Sin ruta"} · ${x.autor || ""}`)).join("")}
+        ${sinRegreso.slice(0, 4).map((x) => filaAviso(`#/salidas/${x.id}`, "cal", `Sin regreso · ${x.ruta}`, x.regresoAuto.texto)).join("")}
         ${totalAvisos ? "" : `<p class="aviso-vacio">No hay verificaciones ni incidencias pendientes.</p>`}
         ${verPendientes.length > 4 ? `<a class="aviso-mas" href="#/verificaciones">Ver las ${verPendientes.length} verificaciones</a>` : ""}
         ${incAbiertas.length > 4 ? `<a class="aviso-mas" href="#/incidencias">Ver las ${incAbiertas.length} incidencias</a>` : ""}
