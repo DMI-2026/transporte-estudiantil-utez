@@ -1,6 +1,6 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, GeoPoint } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, deleteDoc, where, writeBatch, GeoPoint } from 'firebase/firestore';
 
 import { UIDS, anonimo, como, crearEntorno, sembrar } from './helpers.mjs';
 
@@ -640,4 +640,21 @@ test('casos: solo el autor, admin o soporte los leen', async () => {
   await assertSucceeds(getDoc(doc(como(env, UIDS.admin), 'casos', 'c8')));
   await assertFails(getDoc(doc(como(env, UIDS.operador), 'casos', 'c8')));
   await assertFails(getDoc(doc(anonimo(env), 'casos', 'c8')));
+});
+
+// --- lecturas que hace la app del estudiante ----------------------------------
+// La app hidrata salidas y reservas; estas consultas se rompieron al endurecer las reglas.
+test('estudiante: no lee el perfil del operador; su nombre viaja en la salida', async () => {
+  const db = como(env, UIDS.estudiante);
+  await assertFails(getDoc(doc(db, 'usuarios', UIDS.operador)));
+});
+
+test('estudiante: los pagos solo se consultan filtrando por su propio id', async () => {
+  const db = como(env, UIDS.estudiante);
+  await assertFails(getDocs(query(collection(db, 'pagos'), where('reservaId', '==', 'x'))));
+  await assertSucceeds(
+    getDocs(
+      query(collection(db, 'pagos'), where('reservaId', '==', 'x'), where('estudianteId', '==', UIDS.estudiante)),
+    ),
+  );
 });
