@@ -25,7 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, Timestamp, GeoPoint } from 'firebase-admin/firestore';
+import { FieldPath, getFirestore, Timestamp, GeoPoint } from 'firebase-admin/firestore';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -228,6 +228,13 @@ async function borrarAnteriorSembrado() {
     const snap = await db.collection(col).where(...prefijo(campo)).where(...hasta(campo)).get();
     for (const d of snap.docs) await db.recursiveDelete(d.ref);
     if (snap.size) console.log(`${col} (${campo} demo-): ${snap.size} huérfanos borrados`);
+  }
+  // Documentos de la siembra más antigua (seed-demo-data.mjs): se reconocen por el prefijo del id.
+  for (const col of ['rutas', 'paradas', 'unidades', 'salidas', 'reservas', 'pagos', 'reportes', 'alertas', 'casos', 'usuarios']) {
+    const snap = await db.collection(col)
+      .where(FieldPath.documentId(), '>=', 'demo-').where(FieldPath.documentId(), '<', 'demo.').get();
+    for (const d of snap.docs) await db.recursiveDelete(d.ref);
+    if (snap.size) console.log(`${col} (id demo-): ${snap.size} borrados`);
   }
   const viejas = ['demo-est-ana', 'demo-op-luis', 'demo-soporte'];
   for (const uid of viejas) await auth.deleteUser(uid).catch(() => {});
