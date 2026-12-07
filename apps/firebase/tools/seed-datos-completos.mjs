@@ -483,7 +483,7 @@ async function sembrar() {
         const ocupados = reservas.filter((x) => x.estado !== 'cancelada').length;
 
         const doc = {
-          rutaId: r.id, operadorId: operador.id, unidadId: unidad.id, unidad: `${unidad.numeroEconomico} · ${unidad.placas}`,
+          rutaId: r.id, operadorId: operador.id, operadorNombre: operador.nombre, unidadId: unidad.id, unidad: `${unidad.numeroEconomico} · ${unidad.placas}`,
           fechaHoraSalida: ts(salida), estado, asientosTotales: unidad.capacidad,
           asientosDisponibles: unidad.capacidad - ocupados, actualizadoEn: ts(finalizadaEn ?? iniciadaEn ?? salida),
           ...(iniciadaEn ? { iniciadaEn: ts(iniciadaEn) } : {}),
