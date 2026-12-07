@@ -74,7 +74,6 @@ export const crearPreferenciaPago = onCall<PaymentPreferenceRequest>(
       const preference = await mp().createPreference({
         externalReference: reservaId,
         amount: monto,
-        paymentMethodId: metodoPago,
         backUrls: {
           success: `${urlApp()}/pago/exito?reserva=${reservaId}`,
           failure: `${urlApp()}/pago/fallo?reserva=${reservaId}`,
