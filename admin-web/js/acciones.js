@@ -24,6 +24,12 @@ function confirmado(accion, datos, opciones) {
 }
 
 export function manejar(accion, datos) {
+  if (accion === "busqueda-limpiar") {
+    estado.busqueda = { texto: "", abierta: false };
+    estado.foco = "busca-global";
+    pintar();
+    return;
+  }
   if (accion === "clave-ver") {
     const campo = document.getElementById("login-clave");
     if (campo) campo.type = campo.type === "password" ? "text" : "password";
