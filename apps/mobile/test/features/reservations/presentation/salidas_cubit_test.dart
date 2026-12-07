@@ -1,8 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transporte_estudiantil/src/core/errors/app_failure.dart';
+import 'package:transporte_estudiantil/src/core/services/recordatorio_salida_scheduler.dart';
 import 'package:transporte_estudiantil/src/core/widgets/ui_state.dart';
+import 'package:transporte_estudiantil/src/features/reservations/domain/entities/reserva.dart';
+import 'package:transporte_estudiantil/src/features/reservations/domain/entities/salida.dart';
 import 'package:transporte_estudiantil/src/features/reservations/presentation/salidas/salidas_cubit.dart';
 
+import '../../../fakes/fake_notificaciones_service.dart';
+import '../../../fakes/fake_profile_repository.dart';
 import '../../../fakes/fake_reservations_repository.dart';
 
 void main() {
@@ -65,5 +70,42 @@ void main() {
     expect(cubit.state.error, 'Ya no hay lugares en esta salida.');
     expect(cubit.state.reservaCreada, isNull);
     expect(cubit.state.puedeReservar, isTrue);
+  });
+
+  test('al quedar reservada programa el recordatorio local', () async {
+    final notifs = FakeNotificacionesService();
+    final scheduler = RecordatorioSalidaScheduler(
+      notifs,
+      FakeProfileRepository(),
+    );
+    final salidaFutura = Salida(
+      id: 'SAL-FUT',
+      rutaCodigo: 'R01',
+      rutaNombre: 'Centro — UTEZ',
+      fecha: DateTime.now().add(const Duration(hours: 3)),
+      horaSalida: '10:00',
+      horaLlegada: '10:40',
+      unidad: 'Combi 01',
+      operador: 'Carlos M.',
+      cupoTotal: 16,
+      reservados: 1,
+      paradas: const [
+        Parada(nombre: 'Centro', hora: '10:00'),
+        Parada(nombre: 'UTEZ', hora: '10:40'),
+      ],
+    );
+    final repo = FakeReservationsRepository(
+      salidas: [salidaFutura],
+      reservas: [],
+    );
+    final cubit = SalidasCubit(repo, recordatorio: scheduler);
+    await cubit.load();
+    cubit.seleccionar(salidaFutura);
+
+    await cubit.reservar();
+
+    expect(cubit.state.reservaCreada?.estado, EstadoReserva.reservada);
+    expect(notifs.solicitudesPermiso, 1);
+    expect(notifs.programadas, hasLength(1));
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/services/recordatorio_salida_scheduler.dart';
 import '../../../../core/widgets/ui_state.dart';
 import '../../data/datasources/pagos_gateway.dart';
 import '../../domain/entities/reserva.dart';
@@ -15,11 +16,13 @@ class SalidasCubit extends Cubit<SalidasState> {
   SalidasCubit(
     this._repository, {
     this._pagos = const DemoPagosGateway(),
+    this._recordatorio,
     this.abrirCheckout = true,
   }) : super(const SalidasState());
 
   final ReservationsRepository _repository;
   final PagosGateway _pagos;
+  final RecordatorioSalidaScheduler? _recordatorio;
 
   /// Si es false (pruebas), no abre el navegador de Mercado Pago.
   final bool abrirCheckout;
@@ -119,6 +122,9 @@ class SalidasCubit extends Cubit<SalidasState> {
         );
         return;
       }
+    }
+    if (reserva.estado == EstadoReserva.reservada) {
+      await _recordatorio?.sincronizar(reserva);
     }
     emit(state.copyWith(reservando: false, reservaCreada: reserva));
   }
