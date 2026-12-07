@@ -180,7 +180,7 @@ void _configureOperador() {
     return CallableGananciasGateway(FirebaseFunctions.instance);
   });
   getIt.registerLazySingleton<UbicacionService>(
-    () => const GeolocatorUbicacionService(),
+    GeolocatorUbicacionService.new,
   );
   getIt.registerLazySingleton<OperatorRepository>(() {
     final demo = DemoOperatorDataSource();

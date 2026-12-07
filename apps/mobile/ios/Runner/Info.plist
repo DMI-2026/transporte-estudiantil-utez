@@ -68,6 +68,14 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Compartimos la ubicación de la combi durante el recorrido para que los estudiantes la vean en el mapa.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Mantenemos la ubicación de la combi en segundo plano solo mientras el recorrido está en curso, con una notificación visible.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Mantenemos la ubicación de la combi en segundo plano solo mientras el recorrido está en curso.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Usamos la cámara para escanear pases de abordaje y adjuntar evidencia.</string>
 </dict>
