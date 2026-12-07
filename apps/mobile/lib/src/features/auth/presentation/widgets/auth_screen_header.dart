@@ -105,18 +105,12 @@ class AuthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A1B2F52),
-            blurRadius: 36,
-            offset: Offset(0, 14),
-          ),
-        ],
-      ),
+    // Material (no DecoratedBox) para que los ListTile pinten bien su efecto.
+    return Material(
+      color: Colors.white.withValues(alpha: 0.94),
+      elevation: 8,
+      shadowColor: const Color(0x401B2F52),
+      borderRadius: BorderRadius.circular(22),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: child,
