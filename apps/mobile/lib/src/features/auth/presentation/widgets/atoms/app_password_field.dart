@@ -12,6 +12,7 @@ class AppPasswordField extends StatefulWidget {
     this.textInputAction,
     this.onSubmitted,
     this.errorText,
+    this.prefixIcon,
   });
 
   final String label;
@@ -20,6 +21,7 @@ class AppPasswordField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onSubmitted;
   final String? errorText;
+  final Widget? prefixIcon;
 
   @override
   State<AppPasswordField> createState() => _AppPasswordFieldState();
@@ -39,6 +41,7 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
       textInputAction: widget.textInputAction,
       onSubmitted: widget.onSubmitted,
       errorText: widget.errorText,
+      prefixIcon: widget.prefixIcon,
       suffixIcon: IconButton(
         tooltip: _visible ? 'Ocultar contraseña' : 'Mostrar contraseña',
         onPressed: () => setState(() => _visible = !_visible),
