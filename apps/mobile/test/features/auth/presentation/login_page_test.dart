@@ -65,6 +65,27 @@ void main() {
     expect(find.textContaining('Instance of'), findsNothing);
   });
 
+  testWidgets(
+    'el error de validación sale en el campo, no en el aviso general',
+    (tester) async {
+      await montar(tester, FakeAuthRepository());
+
+      await tester.enterText(
+        find.byKey(const Key('campo-correo')),
+        'sin-arroba',
+      );
+      await tester.enterText(
+        find.byKey(const Key('campo-contrasena')),
+        'secret12',
+      );
+      await tester.tap(find.text('Iniciar sesión'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Correo no válido.'), findsOneWidget);
+      expect(find.text('No pudimos iniciar sesión'), findsNothing);
+    },
+  );
+
   testWidgets('en release no muestra credenciales demo ni avisos técnicos', (
     tester,
   ) async {

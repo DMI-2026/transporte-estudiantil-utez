@@ -98,7 +98,6 @@ class _LoginViewState extends State<_LoginView> {
     avisos.showSnackBar(SnackBar(content: Text(mensaje)));
   }
 
-
   @override
   Widget build(BuildContext context) {
     final info = AuthRoleContext.loginInfo(widget.audience);
@@ -132,7 +131,8 @@ class _LoginViewState extends State<_LoginView> {
                   const SizedBox(height: AppSpacing.md),
                 ],
                 if (state.status == LoginStatus.failure &&
-                    state.message != null) ...[
+                    state.message != null &&
+                    state.campo == null) ...[
                   AppAlert(
                     tone: AppAlertTone.danger,
                     title: 'No pudimos iniciar sesión',
@@ -152,6 +152,9 @@ class _LoginViewState extends State<_LoginView> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
+                  errorText: state.campo == LoginCampo.correo
+                      ? state.message
+                      : null,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 AppPasswordField(
@@ -159,6 +162,9 @@ class _LoginViewState extends State<_LoginView> {
                   label: 'Contraseña *',
                   controller: _passwordController,
                   autofillHints: const [AutofillHints.password],
+                  errorText: state.campo == LoginCampo.contrasena
+                      ? state.message
+                      : null,
                 ),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -193,9 +199,10 @@ class _LoginViewState extends State<_LoginView> {
                 const SizedBox(height: AppSpacing.xl),
                 AuthScreenFooter(
                   onDemoData:
-                      widget.ayudasDeDesarrollo && AuthDemoCredentials.disponibles
-                          ? _rellenarDemo
-                          : null,
+                      widget.ayudasDeDesarrollo &&
+                          AuthDemoCredentials.disponibles
+                      ? _rellenarDemo
+                      : null,
                   onPrivacy: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(

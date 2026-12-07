@@ -11,6 +11,7 @@ class AppPasswordField extends StatefulWidget {
     this.autofillHints,
     this.textInputAction,
     this.onSubmitted,
+    this.errorText,
   });
 
   final String label;
@@ -18,6 +19,7 @@ class AppPasswordField extends StatefulWidget {
   final Iterable<String>? autofillHints;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onSubmitted;
+  final String? errorText;
 
   @override
   State<AppPasswordField> createState() => _AppPasswordFieldState();
@@ -36,10 +38,13 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
       autofillHints: widget.autofillHints,
       textInputAction: widget.textInputAction,
       onSubmitted: widget.onSubmitted,
+      errorText: widget.errorText,
       suffixIcon: IconButton(
         tooltip: _visible ? 'Ocultar contraseña' : 'Mostrar contraseña',
         onPressed: () => setState(() => _visible = !_visible),
-        icon: Icon(_visible ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+        icon: Icon(
+          _visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+        ),
       ),
     );
   }
