@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/services/recordatorio_salida_scheduler.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatos.dart';
 import '../../../../core/widgets/app_alert.dart';
@@ -20,16 +21,27 @@ class CancelarReservaPage extends StatelessWidget {
     super.key,
     required this.folio,
     this.repository,
+    this.recordatorio,
   });
 
   final String folio;
   final ReservationsRepository? repository;
+  final RecordatorioSalidaScheduler? recordatorio;
 
   @override
   Widget build(BuildContext context) {
     final repo = repository ?? context.read<ReservationsRepository>();
+    RecordatorioSalidaScheduler? avisos = recordatorio;
+    if (avisos == null) {
+      try {
+        avisos = context.read<RecordatorioSalidaScheduler>();
+      } on Object {
+        avisos = null;
+      }
+    }
     return BlocProvider(
-      create: (_) => CancelarReservaCubit(repo, folio)..load(),
+      create: (_) =>
+          CancelarReservaCubit(repo, folio, recordatorio: avisos)..load(),
       child: BlocListener<CancelarReservaCubit, CancelarReservaState>(
         listenWhen: (a, b) => a.cancelada == null && b.cancelada != null,
         listener: (context, state) {

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/services/recordatorio_salida_scheduler.dart';
 import '../../../../core/widgets/ui_state.dart';
 import '../../domain/entities/reserva.dart';
 import '../../domain/repositories/reservations_repository.dart';
@@ -8,7 +9,7 @@ import '../../domain/repositories/reservations_repository.dart';
 part 'cancelar_reserva_state.dart';
 
 class CancelarReservaCubit extends Cubit<CancelarReservaState> {
-  CancelarReservaCubit(this._repository, this.folio)
+  CancelarReservaCubit(this._repository, this.folio, {this._recordatorio})
     : super(const CancelarReservaState());
 
   static const motivos = [
@@ -20,6 +21,7 @@ class CancelarReservaCubit extends Cubit<CancelarReservaState> {
 
   final ReservationsRepository _repository;
   final String folio;
+  final RecordatorioSalidaScheduler? _recordatorio;
 
   Future<void> load() async {
     emit(state.copyWith(reserva: const UiLoading()));
@@ -54,6 +56,7 @@ class CancelarReservaCubit extends Cubit<CancelarReservaState> {
       );
       return;
     }
+    await _recordatorio?.cancelar(folio);
     emit(state.copyWith(enviando: false, cancelada: result.value));
   }
 }

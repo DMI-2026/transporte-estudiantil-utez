@@ -55,9 +55,12 @@ import '../firebase/firebase_bootstrap.dart';
 import '../router/app_router.dart';
 import '../services/camara_service.dart';
 import '../services/compartir_viaje_service.dart';
+import '../services/flutter_local_notificaciones_service.dart';
+import '../services/notificaciones_service.dart';
 import '../services/panico_service.dart';
 import '../services/geolocator_ubicacion_service.dart';
 import '../services/image_picker_camara_service.dart';
+import '../services/recordatorio_salida_scheduler.dart';
 import '../services/ubicacion_service.dart';
 
 final getIt = GetIt.instance;
@@ -199,6 +202,15 @@ void _configureOperador() {
 
 Future<void> _configureAuth() async {
   getIt.registerLazySingleton<CamaraService>(ImagePickerCamaraService.new);
+  getIt.registerLazySingleton<NotificacionesService>(
+    FlutterLocalNotificacionesService.new,
+  );
+  getIt.registerLazySingleton<RecordatorioSalidaScheduler>(
+    () => RecordatorioSalidaScheduler(
+      getIt<NotificacionesService>(),
+      getIt<ProfileRepository>(),
+    ),
+  );
   getIt.registerLazySingleton<Compartidor>(() => const SharePlusCompartidor());
   getIt.registerLazySingleton<AdminResumenGateway>(() {
     if (!FirebaseBootstrap.isReady) return const DemoAdminResumenGateway();
