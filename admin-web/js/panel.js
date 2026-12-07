@@ -239,8 +239,16 @@ FB.disponible().then((hay) => {
     return;
   }
   FB.alCambiarSesion(async (perfil, mensaje) => {
+    const habiaSesion = estado.sesion;
     estado.cargandoSesion = false;
     estado.sesion = Boolean(perfil);
+    // Al cerrar sesión se vuelve al inicio y se descarta lo que había en memoria
+    // (filtros, páginas, datos): quien entre después empieza en el dashboard.
+    if (!perfil && habiaSesion) {
+      location.hash = "#/";
+      location.reload();
+      return;
+    }
     estado.errorLogin = mensaje;
     if (perfil) {
       estado.perfil = { ...estado.perfil, ...perfil };
