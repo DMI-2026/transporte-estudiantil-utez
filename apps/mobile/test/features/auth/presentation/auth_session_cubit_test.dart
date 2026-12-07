@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks -- el controlador vive lo que dura el test.
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';

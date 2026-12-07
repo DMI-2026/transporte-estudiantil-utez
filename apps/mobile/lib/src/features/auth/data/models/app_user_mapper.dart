@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../domain/entities/terminos.dart';
 
 import '../../domain/entities/app_user.dart';
+import '../../domain/entities/terminos.dart';
 import '../../domain/entities/user_role.dart';
 import '../../domain/entities/verification_status.dart';
 

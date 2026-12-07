@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/logging/app_logger.dart';
 import '../../../../core/services/ubicacion_service.dart';
 import '../../../../core/utils/geo.dart';
 import '../../domain/repositories/operator_repository.dart';
-import '../../../../core/logging/app_logger.dart';
 
 enum EstadoTransmision { detenida, compartiendo, sinPermiso, conError }
 
@@ -147,8 +147,7 @@ class TransmisionUbicacionCubit extends Cubit<TransmisionUbicacionState> {
         'Activa la ubicación del teléfono y vuelve a intentar.',
       PermisoUbicacion.denegadoPermanente =>
         'Activa la ubicación “siempre” en los ajustes del teléfono.',
-      _ =>
-        'Necesitamos ubicación “siempre” para seguir compartiendo con la app minimizada.',
+      _ => 'Necesitamos ubicación “siempre” para seguir compartiendo con la app minimizada.',
     };
     emit(
       TransmisionUbicacionState(

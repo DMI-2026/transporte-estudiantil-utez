@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/firestore/constantes.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../auth/data/datasources/firestore_failures.dart';
 import '../domain/entities/caso.dart';
-import '../../../core/logging/app_logger.dart';
-import '../../../core/firestore/constantes.dart';
 
 /// Casos de soporte y su chat en `casos/{id}/mensajes` (#122).
 abstract interface class SoporteGateway {

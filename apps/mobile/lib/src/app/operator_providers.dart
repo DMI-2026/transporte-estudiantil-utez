@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/di/injection.dart';
-import '../core/services/impacto_service.dart';
 import '../core/services/conectividad_service.dart';
+import '../core/services/impacto_service.dart';
 import '../core/services/ubicacion_service.dart';
 import '../features/operator/data/datasources/ganancias_gateway.dart';
 import '../features/operator/data/datasources/qr_salida_gateway.dart';
@@ -39,9 +39,7 @@ class OperatorProviders extends StatelessWidget {
         RepositoryProvider<ConectividadService>.value(
           value: getIt<ConectividadService>(),
         ),
-        RepositoryProvider<ColaQrOffline>.value(
-          value: getIt<ColaQrOffline>(),
-        ),
+        RepositoryProvider<ColaQrOffline>.value(value: getIt<ColaQrOffline>()),
       ],
       child: child,
     );

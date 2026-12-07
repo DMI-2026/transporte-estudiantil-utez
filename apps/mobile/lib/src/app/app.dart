@@ -7,14 +7,14 @@ import '../core/router/app_router.dart';
 import '../core/services/camara_service.dart';
 import '../core/services/compartir_viaje_service.dart';
 import '../core/services/panico_service.dart';
-import '../features/expediente/data/expediente_gateway.dart';
-import '../features/incidents/data/datasources/reporte_rapido_gateway.dart';
-import '../features/admin/data/admin_resumen_gateway.dart';
-import '../features/soporte/data/soporte_gateway.dart';
 import '../core/theme/app_theme.dart';
+import '../features/admin/data/admin_resumen_gateway.dart';
 import '../features/auth/domain/repositories/auth_repository.dart';
 import '../features/auth/presentation/session/auth_session_cubit.dart';
+import '../features/expediente/data/expediente_gateway.dart';
+import '../features/incidents/data/datasources/reporte_rapido_gateway.dart';
 import '../features/routes_map/domain/repositories/routes_repository.dart';
+import '../features/soporte/data/soporte_gateway.dart';
 import 'operator_providers.dart';
 import 'student_providers.dart';
 

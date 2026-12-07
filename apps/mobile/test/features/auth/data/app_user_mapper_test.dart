@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:transporte_estudiantil/src/features/auth/domain/entities/terminos.dart';
 import 'package:transporte_estudiantil/src/features/auth/data/models/app_user_mapper.dart';
+import 'package:transporte_estudiantil/src/features/auth/domain/entities/terminos.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/entities/user_role.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/entities/verification_status.dart';
 

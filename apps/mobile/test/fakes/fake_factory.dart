@@ -1,10 +1,10 @@
+import 'package:transporte_estudiantil/src/features/auth/data/datasources/auth_gateway.dart';
+import 'package:transporte_estudiantil/src/features/auth/data/datasources/user_remote_datasource.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/entities/app_user.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/entities/user_role.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/entities/verification_status.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/failures/auth_failure.dart';
 import 'package:transporte_estudiantil/src/features/auth/domain/repositories/auth_repository.dart';
-import 'package:transporte_estudiantil/src/features/auth/data/datasources/auth_gateway.dart';
-import 'package:transporte_estudiantil/src/features/auth/data/datasources/user_remote_datasource.dart';
 
 /// Factory centralizado para crear fakes consistentes en tests.
 /// Evita duplicación de configuración y asegura comportamiento uniforme.

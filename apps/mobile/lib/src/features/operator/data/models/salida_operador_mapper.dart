@@ -11,8 +11,8 @@ abstract final class SalidaOperadorMapper {
   static const _minutosEntreParadas = 12;
 
   static DateTime? fechaDesde(Object? raw) => switch (raw) {
-    Timestamp t => t.toDate(),
-    DateTime d => d,
+    final Timestamp t => t.toDate(),
+    final DateTime d => d,
     _ => null,
   };
 

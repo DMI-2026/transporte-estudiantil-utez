@@ -1,9 +1,9 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/logging/app_logger.dart';
 import '../../../../core/utils/reintento_backoff.dart';
 import 'eta_gateway.dart';
-import '../../../../core/logging/app_logger.dart';
 
 /// Llama `obtenerEtaViaje` en Cloud Functions con backoff ante fallos de red.
 class CallableEtaGateway implements EtaGateway {
@@ -34,10 +34,7 @@ class CallableEtaGateway implements EtaGateway {
             'obtenerEtaViaje',
             options: HttpsCallableOptions(timeout: const Duration(seconds: 12)),
           )
-          .call({
-            'salidaId': salidaId,
-            'reservaId': reservaId,
-          });
+          .call({'salidaId': salidaId, 'reservaId': reservaId});
       final data = Map<String, dynamic>.from(result.data as Map);
       final minutos = data['minutos'];
       final actualizado = data['actualizadoEn'];

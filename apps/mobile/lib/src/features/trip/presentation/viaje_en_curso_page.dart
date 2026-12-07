@@ -3,17 +3,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
-import '../../../core/widgets/compartir_viaje_button.dart';
-import '../../../core/widgets/panico_button.dart';
-import '../../incidents/presentation/reporte_rapido/reporte_rapido_bar.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_alert.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_status_chip.dart';
+import '../../../core/widgets/compartir_viaje_button.dart';
+import '../../../core/widgets/panico_button.dart';
 import '../../../core/widgets/ui_state.dart';
 import '../../../core/widgets/ui_state_view.dart';
+import '../../incidents/presentation/reporte_rapido/reporte_rapido_bar.dart';
 import '../domain/entities/viaje_en_curso.dart';
 import '../domain/repositories/trip_repository.dart';
 import 'viaje_cubit.dart';
@@ -61,8 +61,7 @@ class _Contenido extends StatelessWidget {
             const AppAlert(
               tone: AppAlertTone.warning,
               title: 'Sin ubicación en vivo',
-              message:
-                  'El operador aún no reporta la posición de la unidad.',
+              message: 'El operador aún no reporta la posición de la unidad.',
             )
           else
             const AppAlert(
@@ -148,9 +147,8 @@ class _Contenido extends StatelessWidget {
             icon: Icons.report_outlined,
             variant: AppButtonVariant.secondary,
             expand: true,
-            onPressed: () => context.push(
-              AppRoutes.incidentsFor('${s.id} · ${s.unidad}'),
-            ),
+            onPressed: () =>
+                context.push(AppRoutes.incidentsFor('${s.id} · ${s.unidad}')),
           ),
         ],
       ),
@@ -167,7 +165,8 @@ class _MapaViaje extends StatelessWidget {
   Widget build(BuildContext context) {
     final combi = viaje.ubicacionCombi;
     final parada = viaje.ubicacionParada;
-    final center = combi ??
+    final center =
+        combi ??
         parada ??
         (viaje.polyline.isNotEmpty ? viaje.polyline.first : null);
     if (center == null) {
@@ -179,7 +178,9 @@ class _MapaViaje extends StatelessWidget {
           markerId: const MarkerId('combi'),
           position: LatLng(combi.latitud, combi.longitud),
           infoWindow: const InfoWindow(title: 'Combi'),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueAzure,
+          ),
         ),
       if (parada != null)
         Marker(
@@ -195,8 +196,7 @@ class _MapaViaje extends StatelessWidget {
             color: AppColors.primary,
             width: 4,
             points: [
-              for (final p in viaje.polyline)
-                LatLng(p.latitud, p.longitud),
+              for (final p in viaje.polyline) LatLng(p.latitud, p.longitud),
             ],
           );
     return GoogleMap(

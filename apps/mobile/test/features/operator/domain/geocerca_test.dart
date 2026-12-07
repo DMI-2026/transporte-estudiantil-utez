@@ -1,9 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transporte_estudiantil/src/core/services/ubicacion_service.dart';
 import 'package:transporte_estudiantil/src/core/utils/geo.dart';
 import 'package:transporte_estudiantil/src/features/operator/data/models/salida_operador_mapper.dart';
 import 'package:transporte_estudiantil/src/features/operator/domain/entities/salida_operador.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 void main() {
   const jardines = Coordenada(latitud: 18.8600, longitud: -99.2100);

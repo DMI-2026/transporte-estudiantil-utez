@@ -1,12 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/firestore/constantes.dart';
+import '../../../../core/logging/app_logger.dart';
 import '../../../auth/data/datasources/firestore_failures.dart';
 import '../../domain/entities/perfil_estudiante.dart';
 import '../models/perfil_firestore_mapper.dart';
 import 'profile_datasource.dart';
-import '../../../../core/logging/app_logger.dart';
-import '../../../../core/firestore/constantes.dart';
 
 /// Perfil del estudiante en `usuarios/{uid}`.
 ///

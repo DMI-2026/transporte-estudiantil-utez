@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/firestore/constantes.dart';
 import '../../auth/data/datasources/firestore_failures.dart';
 import '../domain/resumen_admin.dart';
-import '../../../core/firestore/constantes.dart';
 
 abstract interface class AdminResumenGateway {
   Future<ResumenAdmin> resumen();

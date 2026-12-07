@@ -1,3 +1,4 @@
+// ignore_for_file: unawaited_futures -- los tests avanzan el reloj con pump.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transporte_estudiantil/src/core/errors/app_failure.dart';
 import 'package:transporte_estudiantil/src/core/services/ubicacion_service.dart';
