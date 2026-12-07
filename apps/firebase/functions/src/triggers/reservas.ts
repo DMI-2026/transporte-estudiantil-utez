@@ -4,6 +4,7 @@ import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
 import { tokensDe } from "../utils/avisos";
+import { COL } from "../constants";
 
 const db = getFirestore();
 const messaging = getMessaging();
@@ -15,10 +16,10 @@ export const onReservaCreated = onDocumentCreated("reservas/{reservaId}", async 
   const { estudianteId, salidaId, estado } = reserva;
   if (typeof estudianteId !== "string") return;
 
-  const salidaSnap = await db.collection("salidas").doc(salidaId).get();
+  const salidaSnap = await db.collection(COL.salidas).doc(salidaId).get();
   const salida = salidaSnap.data();
   const rutaNombre = salida?.rutaId
-    ? (await db.collection("rutas").doc(salida.rutaId).get()).data()?.nombre
+    ? (await db.collection(COL.rutas).doc(salida.rutaId).get()).data()?.nombre
     : "desconocida";
 
   const tokens = await tokensDe([estudianteId], {
@@ -97,7 +98,7 @@ export const onReservaDeleted = onDocumentDeleted("reservas/{reservaId}", async 
   const { salidaId, estado } = reserva;
 
   if (estado === "reservada" || estado === "abordada" || estado === "pendientePago") {
-    await db.collection("salidas").doc(salidaId).update({
+    await db.collection(COL.salidas).doc(salidaId).update({
       asientosDisponibles: FieldValue.increment(1),
       actualizadoEn: FieldValue.serverTimestamp(),
     });

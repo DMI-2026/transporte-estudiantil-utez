@@ -6,6 +6,7 @@ import { reservasNoPresentadas, toleranciaDeRuta } from "../utils/tolerancia";
 import { avisar } from "../utils/avisos";
 import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
 import { tokensDe } from "../utils/avisos";
+import { COL, ESTADO_SALIDA } from "../constants";
 
 const db = getFirestore();
 const messaging = getMessaging();
@@ -17,13 +18,13 @@ export const onSalidaCreated = onDocumentCreated("salidas/{salidaId}", async (ev
   const { operadorId, rutaId, fechaHoraSalida } = salida;
   if (typeof operadorId !== "string") return;
 
-  const rutaSnap = await db.collection("rutas").doc(rutaId).get();
+  const rutaSnap = await db.collection(COL.rutas).doc(rutaId).get();
   const rutaNombre = rutaSnap.data()?.nombre || "desconocida";
 
   const tokensSnap = await db
-    .collection("usuarios")
+    .collection(COL.usuarios)
     .doc(operadorId)
-    .collection("dispositivos")
+    .collection(COL.dispositivos)
     .get();
   const tokens = tokensSnap.docs
     .map((doc) => doc.data().fcmToken ?? doc.data().token)
@@ -62,17 +63,17 @@ export const onSalidaUpdated = onDocumentUpdated("salidas/{salidaId}", async (ev
   let notifyPasajeros = false;
 
   switch (after.estado) {
-    case "enCurso":
+    case ESTADO_SALIDA.enCurso:
       title = "Salida iniciada";
       body = `La combi de la ruta ${rutaId} ya salió. Dirígete a tu parada.`;
       notifyPasajeros = true;
       break;
-    case "finalizada":
+    case ESTADO_SALIDA.finalizada:
       title = "Salida finalizada";
       body = `La ruta ${rutaId} llegó a su destino.`;
       notifyPasajeros = true;
       break;
-    case "cancelada":
+    case ESTADO_SALIDA.cancelada:
       title = "Salida cancelada";
       body = `La salida de la ruta ${rutaId} fue cancelada. Se reembolsará tu reserva.`;
       notifyPasajeros = true;
@@ -83,7 +84,7 @@ export const onSalidaUpdated = onDocumentUpdated("salidas/{salidaId}", async (ev
 
   if (notifyPasajeros) {
     const reservasSnap = await db
-      .collection("reservas")
+      .collection(COL.reservas)
       .where("salidaId", "==", salidaId)
       .where("estado", "==", "reservada")
       .get();
@@ -116,15 +117,15 @@ export const onParadaAvanzada = onDocumentUpdated("salidas/{salidaId}", async (e
   const before = event.data?.before.data();
   const after = event.data?.after.data();
   if (!before || !after) return;
-  const finalizo = before.estado !== "finalizada" && after.estado === "finalizada";
+  const finalizo = before.estado !== ESTADO_SALIDA.finalizada && after.estado === ESTADO_SALIDA.finalizada;
   const avanzo = typeof after.paradaActual === "number" && after.paradaActual !== before.paradaActual;
   if (!finalizo && !avanzo) return;
 
   const salidaId = event.params.salidaId;
   const [rutaSnap, paradasSnap, reservasSnap] = await Promise.all([
-    db.collection("rutas").doc(after.rutaId).get(),
-    db.collection("paradas").where("rutaId", "==", after.rutaId).orderBy("orden").get(),
-    db.collection("reservas").where("salidaId", "==", salidaId).get(),
+    db.collection(COL.rutas).doc(after.rutaId).get(),
+    db.collection(COL.paradas).where("rutaId", "==", after.rutaId).orderBy("orden").get(),
+    db.collection(COL.reservas).where("salidaId", "==", salidaId).get(),
   ]);
   const paradas = paradasSnap.docs.map((d) => d.id);
   const indice = finalizo ? paradas.length : after.paradaActual;
@@ -134,7 +135,7 @@ export const onParadaAvanzada = onDocumentUpdated("salidas/{salidaId}", async (e
   if (ausentes.length > 0) {
     const batch = db.batch();
     for (const id of ausentes) {
-      batch.update(db.collection("reservas").doc(id), {
+      batch.update(db.collection(COL.reservas).doc(id), {
         estado: "noShow",
         actualizadoEn: FieldValue.serverTimestamp(),
       });

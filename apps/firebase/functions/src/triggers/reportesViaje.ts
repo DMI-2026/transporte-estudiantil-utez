@@ -3,6 +3,7 @@ import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { avisoDeRetraso } from "../utils/reportesViaje";
 import { avisar } from "../utils/avisos";
+import { COL } from "../constants";
 
 const db = getFirestore();
 
@@ -13,11 +14,11 @@ export const onReporteDeViaje = onDocumentCreated("reportes/{reporteId}", async 
   if (!aviso) return;
   const salidaId = reporte.salidaId as string;
 
-  await db.collection("salidas").doc(salidaId).update({
+  await db.collection(COL.salidas).doc(salidaId).update({
     avisoRetraso: { texto: aviso, reporteId: event.params.reporteId, creadoEn: FieldValue.serverTimestamp() },
   });
   const reservas = await db
-    .collection("reservas")
+    .collection(COL.reservas)
     .where("salidaId", "==", salidaId)
     .where("estado", "in", ["reservada", "abordada"])
     .get();

@@ -3,6 +3,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue, GeoPoint } from "firebase-admin/firestore";
 import { esOperadorAprobado, exigirOperadorAprobado } from "../utils/permisos";
+import { COL, ESTADO_SALIDA, ROL } from "../constants";
 
 const db = getFirestore();
 
@@ -18,28 +19,28 @@ export const crearSalida = onCall<{
   const adminUid = request.auth?.uid;
   if (!adminUid) throw new HttpsError("unauthenticated", "No autenticado");
 
-  const adminDoc = await db.collection("usuarios").doc(adminUid).get();
-  if (adminDoc.data()?.rol !== "administrador") {
+  const adminDoc = await db.collection(COL.usuarios).doc(adminUid).get();
+  if (adminDoc.data()?.rol !== ROL.administrador) {
     throw new HttpsError("permission-denied", "Solo administradores");
   }
 
   const { rutaId, fechaHoraSalida, asientosTotales, operadorId } = request.data;
 
-  const operadorSnap = await db.collection("usuarios").doc(operadorId).get();
+  const operadorSnap = await db.collection(COL.usuarios).doc(operadorId).get();
   // Solo un operador verificado por administración (expediente aprobado) recibe salidas.
   if (!esOperadorAprobado(operadorSnap.data())) {
     throw new HttpsError("failed-precondition", "El operador no está verificado. Aprueba su expediente antes de asignarle salidas.");
   }
 
-  const rutaSnap = await db.collection("rutas").doc(rutaId).get();
+  const rutaSnap = await db.collection(COL.rutas).doc(rutaId).get();
   if (!rutaSnap.exists) throw new HttpsError("not-found", "Ruta no encontrada");
 
-  const salidaRef = db.collection("salidas").doc();
+  const salidaRef = db.collection(COL.salidas).doc();
   await salidaRef.set({
     rutaId,
     operadorId,
     fechaHoraSalida: new Date(fechaHoraSalida),
-    estado: "programada",
+    estado: ESTADO_SALIDA.programada,
     asientosTotales,
     asientosDisponibles: asientosTotales,
     actualizadoEn: FieldValue.serverTimestamp(),
@@ -62,7 +63,7 @@ export const actualizarUbicacionSalida = onCall<{
 
   if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
 
-  const salidaSnap = await db.collection("salidas").doc(salidaId).get();
+  const salidaSnap = await db.collection(COL.salidas).doc(salidaId).get();
   if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
   const salida = salidaSnap.data()!;
@@ -71,11 +72,11 @@ export const actualizarUbicacionSalida = onCall<{
     throw new HttpsError("permission-denied", "No eres el operador de esta salida");
   }
 
-  if (salida.estado !== "enCurso") {
+  if (salida.estado !== ESTADO_SALIDA.enCurso) {
     throw new HttpsError("failed-precondition", "Solo salidas en curso actualizan ubicación");
   }
 
-  await db.collection("salidas").doc(salidaId).update({
+  await db.collection(COL.salidas).doc(salidaId).update({
     ubicacionActual: new GeoPoint(latitud, longitud),
     actualizadoEn: FieldValue.serverTimestamp(),
   });
@@ -92,7 +93,7 @@ export const iniciarSalida = onCall<{ salidaId: string }>(async (request) => {
 
   if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
 
-  const salidaSnap = await db.collection("salidas").doc(salidaId).get();
+  const salidaSnap = await db.collection(COL.salidas).doc(salidaId).get();
   if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
   const salida = salidaSnap.data()!;
@@ -101,12 +102,12 @@ export const iniciarSalida = onCall<{ salidaId: string }>(async (request) => {
     throw new HttpsError("permission-denied", "No autorizado");
   }
 
-  if (salida.estado !== "programada") {
+  if (salida.estado !== ESTADO_SALIDA.programada) {
     throw new HttpsError("failed-precondition", "Solo salidas programadas se inician");
   }
 
-  await db.collection("salidas").doc(salidaId).update({
-    estado: "enCurso",
+  await db.collection(COL.salidas).doc(salidaId).update({
+    estado: ESTADO_SALIDA.enCurso,
     iniciadaEn: FieldValue.serverTimestamp(),
     actualizadoEn: FieldValue.serverTimestamp(),
   });
@@ -123,7 +124,7 @@ export const finalizarSalida = onCall<{ salidaId: string }>(async (request) => {
 
   if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
 
-  const salidaSnap = await db.collection("salidas").doc(salidaId).get();
+  const salidaSnap = await db.collection(COL.salidas).doc(salidaId).get();
   if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
   const salida = salidaSnap.data()!;
@@ -132,8 +133,8 @@ export const finalizarSalida = onCall<{ salidaId: string }>(async (request) => {
     throw new HttpsError("permission-denied", "No autorizado");
   }
 
-  await db.collection("salidas").doc(salidaId).update({
-    estado: "finalizada",
+  await db.collection(COL.salidas).doc(salidaId).update({
+    estado: ESTADO_SALIDA.finalizada,
     finalizadaEn: FieldValue.serverTimestamp(),
     actualizadoEn: FieldValue.serverTimestamp(),
   });

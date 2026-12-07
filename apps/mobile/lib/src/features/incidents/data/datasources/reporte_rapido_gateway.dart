@@ -4,6 +4,7 @@ import '../../../../core/errors/app_failure.dart';
 import '../../../../core/services/ubicacion_service.dart';
 import '../../../auth/data/datasources/firestore_failures.dart';
 import '../../domain/entities/tipo_reporte_viaje.dart';
+import '../../../../core/firestore/constantes.dart';
 
 /// Crea un reporte con la salida, la hora y la ubicación (#119).
 abstract interface class ReporteRapidoGateway {
@@ -43,7 +44,7 @@ class FirestoreReporteRapidoGateway implements ReporteRapidoGateway {
     final uid = currentUid();
     if (uid == null) throw const GenericFailure('Inicia sesión para reportar.');
     try {
-      await firestore.collection('reportes').add({
+      await firestore.collection(Colecciones.reportes).add({
         'reportadoPor': uid,
         'salidaId': salidaId,
         'tipo': tipo.id,

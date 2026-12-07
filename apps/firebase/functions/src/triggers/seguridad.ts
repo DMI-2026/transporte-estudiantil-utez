@@ -6,6 +6,7 @@ import * as logger from "firebase-functions/logger";
 import { decodificarPolyline, distanciaMetros, Punto, RADIO_PARADA_METROS, vigilar } from "../utils/desvio";
 import { evaluarConduccion, LIMITE_VELOCIDAD_KMH, TIEMPO_RESPUESTA_MS } from "../utils/conduccion";
 import { avisar, uidsAdministradores } from "../utils/avisos";
+import { COL, ESTADO_SALIDA } from "../constants";
 
 const db = getFirestore();
 
@@ -27,7 +28,7 @@ async function abrirAlerta(
   posicion: GeoPoint,
   tipo: keyof typeof TEXTOS,
 ) {
-  const alerta = await db.collection("alertas").add({
+  const alerta = await db.collection(COL.alertas).add({
     tipo,
     salidaId,
     rutaId: salida.rutaId,
@@ -39,7 +40,7 @@ async function abrirAlerta(
   logger.warn("Alerta de seguridad", { salidaId, tipo, alertaId: alerta.id });
 
   const abordados = await db
-    .collection("reservas")
+    .collection(COL.reservas)
     .where("salidaId", "==", salidaId)
     .where("estado", "==", "abordada")
     .get();
@@ -62,10 +63,10 @@ async function abrirAlerta(
  */
 export const vencerVerificacionesBienestar = onSchedule("every 1 minutes", async () => {
   const limite = Timestamp.fromMillis(Date.now() - TIEMPO_RESPUESTA_MS);
-  const vencidas = await db.collection("salidas").where("verificacionBienestar.desde", "<=", limite).get();
+  const vencidas = await db.collection(COL.salidas).where("verificacionBienestar.desde", "<=", limite).get();
   for (const doc of vencidas.docs) {
     const salida = doc.data();
-    if (salida.estado !== "enCurso") continue;
+    if (salida.estado !== ESTADO_SALIDA.enCurso) continue;
     const posicion = (salida.ubicacionActual as GeoPoint | undefined) ?? new GeoPoint(0, 0);
     const alerta = await abrirAlerta(doc.id, salida, posicion, "posibleAccidente");
     await doc.ref.update({ verificacionBienestar: null, alertaActiva: { id: alerta.id, tipo: "posibleAccidente" } });
@@ -75,15 +76,15 @@ export const vencerVerificacionesBienestar = onSchedule("every 1 minutes", async
 export const onUbicacionSalida = onDocumentUpdated("salidas/{salidaId}", async (event) => {
   const before = event.data?.before.data();
   const after = event.data?.after.data();
-  if (!before || !after || after.estado !== "enCurso") return;
+  if (!before || !after || after.estado !== ESTADO_SALIDA.enCurso) return;
   const posicion = after.ubicacionActual as GeoPoint | undefined;
   const anterior = before.ubicacionActual as GeoPoint | undefined;
   if (!posicion || (anterior && anterior.isEqual(posicion))) return;
 
   const salidaId = event.params.salidaId;
   const [rutaSnap, paradasSnap] = await Promise.all([
-    db.collection("rutas").doc(after.rutaId).get(),
-    db.collection("paradas").where("rutaId", "==", after.rutaId).orderBy("orden").get(),
+    db.collection(COL.rutas).doc(after.rutaId).get(),
+    db.collection(COL.paradas).where("rutaId", "==", after.rutaId).orderBy("orden").get(),
   ]);
   const paradas = paradasSnap.docs
     .map((d) => d.data().ubicacion as GeoPoint | undefined)
@@ -120,7 +121,7 @@ export const onUbicacionSalida = onDocumentUpdated("salidas/{salidaId}", async (
 
   // Velocidad y posible accidente (#120).
   const c = after.conduccion ?? {};
-  const config = (await db.collection("config").doc("seguridad").get()).data();
+  const config = (await db.collection(COL.config).doc("seguridad").get()).data();
   const limite = typeof config?.limiteVelocidadKmh === "number" ? config.limiteVelocidadKmh : LIMITE_VELOCIDAD_KMH;
   const velocidad = typeof after.velocidadKmh === "number" ? after.velocidadKmh : null;
   const conduccion = evaluarConduccion({
@@ -141,7 +142,7 @@ export const onUbicacionSalida = onDocumentUpdated("salidas/{salidaId}", async (
     ultimaVelocidad: conduccion.estado.ultimaVelocidad,
   };
   if (conduccion.exceso) {
-    await db.collection("eventosConduccion").add({
+    await db.collection(COL.eventosConduccion).add({
       tipo: "exceso",
       velocidadKmh: velocidad,
       limiteKmh: limite,

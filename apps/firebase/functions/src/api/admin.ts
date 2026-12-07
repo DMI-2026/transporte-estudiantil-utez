@@ -5,6 +5,7 @@ import { getFirestore, FieldValue, Query } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { documentosSinAprobar, estadoLicencia } from "../utils/expediente";
+import { COL, ROL } from "../constants";
 
 const db = getFirestore();
 const auth = getAuth();
@@ -21,12 +22,12 @@ export const aprobarUsuario = onCall<{ uid: string }>(
     if (typeof uid !== "string" || !uid) throw new HttpsError("invalid-argument", "Falta el usuario");
 
     // Verificar que el caller es admin
-    const adminDoc = await db.collection("usuarios").doc(adminUid).get();
-    if (adminDoc.data()?.rol !== "administrador") {
+    const adminDoc = await db.collection(COL.usuarios).doc(adminUid).get();
+    if (adminDoc.data()?.rol !== ROL.administrador) {
       throw new HttpsError("permission-denied", "Solo administradores");
     }
 
-    const userSnap = await db.collection("usuarios").doc(uid).get();
+    const userSnap = await db.collection(COL.usuarios).doc(uid).get();
     if (!userSnap.exists) throw new HttpsError("not-found", "Usuario no encontrado");
 
     const userData = userSnap.data()!;
@@ -35,8 +36,8 @@ export const aprobarUsuario = onCall<{ uid: string }>(
     }
 
     // Un operador solo se aprueba con su expediente obligatorio aprobado (#114).
-    if (userData.rol === "operador") {
-      const expediente = await db.collection("usuarios").doc(uid).collection("expediente").get();
+    if (userData.rol === ROL.operador) {
+      const expediente = await db.collection(COL.usuarios).doc(uid).collection(COL.expediente).get();
       const faltan = documentosSinAprobar(expediente.docs.map((d) => ({ id: d.id, estado: d.data().estado })));
       if (faltan.length > 0) {
         throw new HttpsError(
@@ -47,7 +48,7 @@ export const aprobarUsuario = onCall<{ uid: string }>(
     }
 
     // Actualizar Firestore + Custom Claims
-    await db.collection("usuarios").doc(uid).update({
+    await db.collection(COL.usuarios).doc(uid).update({
       estadoVerificacion: "aprobada",
       aprobadoEn: FieldValue.serverTimestamp(),
       aprobadoPor: adminUid,
@@ -71,8 +72,8 @@ export const rechazarUsuario = onCall<{ uid: string; motivo: string }>(
 
     if (!adminUid) throw new HttpsError("unauthenticated", "No autenticado");
 
-    const adminDoc = await db.collection("usuarios").doc(adminUid).get();
-    if (adminDoc.data()?.rol !== "administrador") {
+    const adminDoc = await db.collection(COL.usuarios).doc(adminUid).get();
+    if (adminDoc.data()?.rol !== ROL.administrador) {
       throw new HttpsError("permission-denied", "Solo administradores");
     }
 
@@ -81,13 +82,13 @@ export const rechazarUsuario = onCall<{ uid: string; motivo: string }>(
     if (motivo.length < 3 || motivo.length > 200) {
       throw new HttpsError("invalid-argument", "El motivo debe tener entre 3 y 200 caracteres");
     }
-    const usuario = await db.collection("usuarios").doc(uid).get();
+    const usuario = await db.collection(COL.usuarios).doc(uid).get();
     if (!usuario.exists) throw new HttpsError("not-found", "Usuario no encontrado");
-    if (usuario.data()?.rol === "administrador") {
+    if (usuario.data()?.rol === ROL.administrador) {
       throw new HttpsError("failed-precondition", "No se rechaza a un administrador");
     }
 
-    await db.collection("usuarios").doc(uid).update({
+    await db.collection(COL.usuarios).doc(uid).update({
       estadoVerificacion: "rechazada",
       rechazadoEn: FieldValue.serverTimestamp(),
       rechazadoPor: adminUid,
@@ -110,8 +111,8 @@ export const listarPendientesVerificacion = onCall<{ limite?: number; cursor?: s
     const adminUid = request.auth?.uid;
     if (!adminUid) throw new HttpsError("unauthenticated", "No autenticado");
 
-    const adminDoc = await db.collection("usuarios").doc(adminUid).get();
-    if (adminDoc.data()?.rol !== "administrador") {
+    const adminDoc = await db.collection(COL.usuarios).doc(adminUid).get();
+    if (adminDoc.data()?.rol !== ROL.administrador) {
       throw new HttpsError("permission-denied", "Solo administradores");
     }
 
@@ -120,13 +121,13 @@ export const listarPendientesVerificacion = onCall<{ limite?: number; cursor?: s
     const limite = Number.isFinite(limiteBruto) ? Math.min(Math.max(Math.trunc(limiteBruto), 1), 100) : 20;
     const cursor = typeof request.data?.cursor === "string" ? request.data.cursor : undefined;
     let query: Query = db
-      .collection("usuarios")
+      .collection(COL.usuarios)
       .where("estadoVerificacion", "==", "pendiente")
       .orderBy("creadoEn", "desc")
       .limit(limite + 1);
 
     if (cursor) {
-      const cursorDoc = await db.collection("usuarios").doc(cursor).get();
+      const cursorDoc = await db.collection(COL.usuarios).doc(cursor).get();
       if (cursorDoc.exists) {
         query = query.startAfter(cursorDoc);
       }
@@ -147,13 +148,13 @@ export const listarPendientesVerificacion = onCall<{ limite?: number; cursor?: s
 export const revisarLicencias = onSchedule("every day 06:00", async () => {
   const ahora = new Date();
   const operadores = await db
-    .collection("usuarios")
-    .where("rol", "==", "operador")
+    .collection(COL.usuarios)
+    .where("rol", "==", ROL.operador)
     .where("estadoVerificacion", "==", "aprobada")
     .get();
 
   for (const op of operadores.docs) {
-    const licenciaRef = op.ref.collection("expediente").doc("licencia");
+    const licenciaRef = op.ref.collection(COL.expediente).doc("licencia");
     const licencia = (await licenciaRef.get()).data();
     const vence = licencia?.vence?.toDate?.() as Date | undefined;
     const estado = estadoLicencia(vence, ahora);

@@ -7,6 +7,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import '../../../core/errors/app_failure.dart';
 import '../domain/entities/documento_expediente.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../core/firestore/constantes.dart';
 
 /// Documentos del expediente del operador en `usuarios/{uid}/expediente` y
 /// sus fotos en Storage `expedientes/{uid}/{tipo}/`.
@@ -54,8 +55,10 @@ class FirebaseExpedienteGateway implements ExpedienteGateway {
   final FirebaseFirestore firestore;
   final FirebaseStorage storage;
 
-  CollectionReference<Map<String, dynamic>> _col(String uid) =>
-      firestore.collection('usuarios').doc(uid).collection('expediente');
+  CollectionReference<Map<String, dynamic>> _col(String uid) => firestore
+      .collection(Colecciones.usuarios)
+      .doc(uid)
+      .collection(Colecciones.expediente);
 
   @override
   Stream<Expediente> observar(String uid) {

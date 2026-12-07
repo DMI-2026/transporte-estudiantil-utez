@@ -3,13 +3,14 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { calcularKpisDia, claveDia, rangoDia } from "../utils/kpis";
+import { COL, ROL } from "../constants";
 
 const db = getFirestore();
 
 async function calcular(clave: string) {
   const { desde, hasta } = rangoDia(clave);
   const salidasSnap = await db
-    .collection("salidas")
+    .collection(COL.salidas)
     .where("fechaHoraSalida", ">=", desde)
     .where("fechaHoraSalida", "<", hasta)
     .get();
@@ -25,8 +26,8 @@ async function calcular(clave: string) {
   const [reservas, pagos, alertas, reportes] = await Promise.all([
     porSalida("reservas"),
     porSalida("pagos"),
-    db.collection("alertas").where("creadaEn", ">=", desde).where("creadaEn", "<", hasta).get(),
-    db.collection("reportes").where("creadoEn", ">=", desde).where("creadoEn", "<", hasta).get(),
+    db.collection(COL.alertas).where("creadaEn", ">=", desde).where("creadaEn", "<", hasta).get(),
+    db.collection(COL.reportes).where("creadoEn", ">=", desde).where("creadoEn", "<", hasta).get(),
   ]);
   const kpis = calcularKpisDia({
     salidas: salidasSnap.docs.map((d) => {
@@ -38,7 +39,7 @@ async function calcular(clave: string) {
     alertas: alertas.docs.map((d) => d.data()),
     reportes: reportes.docs.map((d) => d.data()),
   });
-  await db.collection("kpis").doc(clave).set({ ...kpis, fecha: clave, calculadoEn: FieldValue.serverTimestamp() });
+  await db.collection(COL.kpis).doc(clave).set({ ...kpis, fecha: clave, calculadoEn: FieldValue.serverTimestamp() });
   return kpis;
 }
 
@@ -51,8 +52,8 @@ export const calcularKpis = onSchedule({ schedule: "every day 01:00", timeZone: 
 export const recalcularKpis = onCall<{ fecha?: string }>(async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
-  const rol = (await db.collection("usuarios").doc(uid).get()).data()?.rol;
-  if (rol !== "administrador") throw new HttpsError("permission-denied", "Solo administrador");
+  const rol = (await db.collection(COL.usuarios).doc(uid).get()).data()?.rol;
+  if (rol !== ROL.administrador) throw new HttpsError("permission-denied", "Solo administrador");
   const fecha = request.data?.fecha ?? claveDia(new Date());
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new HttpsError("invalid-argument", "Fecha inválida");
   return calcular(fecha);

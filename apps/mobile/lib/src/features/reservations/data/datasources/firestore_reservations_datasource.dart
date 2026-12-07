@@ -8,6 +8,7 @@ import '../../domain/entities/regla_tarifa.dart';
 import '../models/reserva_firestore_mapper.dart';
 import 'reservations_datasource.dart';
 import '../../../../core/logging/app_logger.dart';
+import '../../../../core/firestore/constantes.dart';
 
 /// Fuente Firestore de reservas del estudiante.
 ///
@@ -25,22 +26,22 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
   final String? Function() currentUid;
 
   CollectionReference<Map<String, dynamic>> get _salidas =>
-      firestore.collection('salidas');
+      firestore.collection(Colecciones.salidas);
 
   CollectionReference<Map<String, dynamic>> get _reservas =>
-      firestore.collection('reservas');
+      firestore.collection(Colecciones.reservas);
 
   CollectionReference<Map<String, dynamic>> get _rutas =>
-      firestore.collection('rutas');
+      firestore.collection(Colecciones.rutas);
 
   CollectionReference<Map<String, dynamic>> get _paradas =>
-      firestore.collection('paradas');
+      firestore.collection(Colecciones.paradas);
 
   CollectionReference<Map<String, dynamic>> get _usuarios =>
-      firestore.collection('usuarios');
+      firestore.collection(Colecciones.usuarios);
 
   CollectionReference<Map<String, dynamic>> get _pagos =>
-      firestore.collection('pagos');
+      firestore.collection(Colecciones.pagos);
 
   String _requireUid() {
     final uid = currentUid();
@@ -54,7 +55,7 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
   Future<List<Salida>> fetchSalidas() async {
     try {
       final snap = await _salidas
-          .where('estado', isEqualTo: 'programada')
+          .where('estado', isEqualTo: EstadosSalida.programada)
           .orderBy('fechaHoraSalida')
           .get();
       final salidas = <Salida>[];
@@ -160,7 +161,7 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
         if (!salidaSnap.exists || salidaData == null) {
           throw const GenericFailure('No encontramos esa salida.');
         }
-        if (salidaData['estado'] != 'programada') {
+        if (salidaData['estado'] != EstadosSalida.programada) {
           throw const GenericFailure('Esta salida ya no admite reservas.');
         }
         final disponibles = salidaData['asientosDisponibles'];
@@ -307,7 +308,10 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
       return _regla;
     }
     try {
-      final snap = await firestore.collection('config').doc('tarifas').get();
+      final snap = await firestore
+          .collection(Colecciones.config)
+          .doc('tarifas')
+          .get();
       _regla = ReglaTarifa.desde(snap.data());
     } on FirebaseException {
       _regla = null;

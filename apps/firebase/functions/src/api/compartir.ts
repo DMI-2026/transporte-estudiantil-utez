@@ -3,6 +3,7 @@ import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { randomBytes } from "crypto";
 import { puedeCompartir, viajePublico } from "../utils/compartir";
+import { COL } from "../constants";
 
 const db = getFirestore();
 const REGION = "us-central1";
@@ -20,8 +21,8 @@ export const compartirViaje = onCall<{ salidaId?: string }>(async (request) => {
   if (typeof salidaId !== "string" || !salidaId) throw new HttpsError("invalid-argument", "Falta la salida");
 
   const [salidaSnap, reservaSnap] = await Promise.all([
-    db.collection("salidas").doc(salidaId).get(),
-    db.collection("reservas").doc(`${salidaId}_${uid}`).get(),
+    db.collection(COL.salidas).doc(salidaId).get(),
+    db.collection(COL.reservas).doc(`${salidaId}_${uid}`).get(),
   ]);
   const salida = salidaSnap.data();
   if (!salida) throw new HttpsError("not-found", "Salida no encontrada");
@@ -29,7 +30,7 @@ export const compartirViaje = onCall<{ salidaId?: string }>(async (request) => {
     throw new HttpsError("failed-precondition", "Solo se comparte un viaje en curso tuyo.");
   }
   const token = randomBytes(18).toString("base64url");
-  await db.collection("viajesCompartidos").doc(token).set({
+  await db.collection(COL.viajesCompartidos).doc(token).set({
     salidaId,
     creadoPor: uid,
     activo: true,
@@ -44,7 +45,7 @@ export const dejarDeCompartir = onCall<{ token?: string }>(async (request) => {
   const token = request.data?.token;
   if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
   if (typeof token !== "string" || !token) throw new HttpsError("invalid-argument", "Falta el enlace");
-  const ref = db.collection("viajesCompartidos").doc(token);
+  const ref = db.collection(COL.viajesCompartidos).doc(token);
   const doc = (await ref.get()).data();
   if (!doc || doc.creadoPor !== uid) throw new HttpsError("not-found", "Enlace no encontrado");
   await ref.update({ activo: false, revocadoEn: FieldValue.serverTimestamp() });
@@ -52,14 +53,14 @@ export const dejarDeCompartir = onCall<{ token?: string }>(async (request) => {
 });
 
 async function cargar(token: string) {
-  const compartido = (await db.collection("viajesCompartidos").doc(token).get()).data();
+  const compartido = (await db.collection(COL.viajesCompartidos).doc(token).get()).data();
   if (!compartido) return null;
-  const salida = (await db.collection("salidas").doc(compartido.salidaId).get()).data();
+  const salida = (await db.collection(COL.salidas).doc(compartido.salidaId).get()).data();
   const [ruta, operador, paradas] = await Promise.all([
-    salida?.rutaId ? db.collection("rutas").doc(salida.rutaId).get() : null,
-    salida?.operadorId ? db.collection("usuarios").doc(salida.operadorId).get() : null,
+    salida?.rutaId ? db.collection(COL.rutas).doc(salida.rutaId).get() : null,
+    salida?.operadorId ? db.collection(COL.usuarios).doc(salida.operadorId).get() : null,
     salida?.rutaId
-      ? db.collection("paradas").where("rutaId", "==", salida.rutaId).orderBy("orden").get()
+      ? db.collection(COL.paradas).where("rutaId", "==", salida.rutaId).orderBy("orden").get()
       : null,
   ]);
   return viajePublico({

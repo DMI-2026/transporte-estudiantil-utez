@@ -4,6 +4,7 @@ import * as logger from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
 import { esOperadorAprobado, exigirAdministrador } from "../utils/permisos";
+import { COL, ROL } from "../constants";
 
 const db = getFirestore();
 const messaging = getMessaging();
@@ -29,7 +30,7 @@ export const enviarNotificacion = onCall<SendNotificationRequest>(
     await exigirAdministrador(uid);
 
     // Obtener tokens FCM del usuario
-    const tokensSnap = await db.collection("usuarios").doc(userId).collection("dispositivos").get();
+    const tokensSnap = await db.collection(COL.usuarios).doc(userId).collection(COL.dispositivos).get();
     const tokens = tokensSnap.docs
       .map((doc) => doc.data().fcmToken ?? doc.data().token)
       .filter(Boolean);
@@ -58,7 +59,7 @@ export const enviarNotificacion = onCall<SendNotificationRequest>(
         });
         if (invalidTokens.length > 0) {
           // Borrar los dispositivos cuyo token ya no existe.
-          const dispositivos = db.collection("usuarios").doc(userId).collection("dispositivos");
+          const dispositivos = db.collection(COL.usuarios).doc(userId).collection(COL.dispositivos);
           for (const token of invalidTokens) {
             const snap = await dispositivos.where("token", "==", token).get();
             await Promise.all(snap.docs.map((d) => d.ref.delete()));
@@ -85,19 +86,19 @@ export const notificarPasajerosSalida = onCall<{ salidaId: string; title: string
     if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
 
     // Verificar operador de la salida
-    const salidaSnap = await db.collection("salidas").doc(salidaId).get();
+    const salidaSnap = await db.collection(COL.salidas).doc(salidaId).get();
     if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
     const salida = salidaSnap.data()!;
-    const caller = (await db.collection("usuarios").doc(uid).get()).data();
+    const caller = (await db.collection(COL.usuarios).doc(uid).get()).data();
     const esSuOperador = salida.operadorId === uid && esOperadorAprobado(caller);
-    if (!esSuOperador && caller?.rol !== "administrador") {
+    if (!esSuOperador && caller?.rol !== ROL.administrador) {
       throw new HttpsError("permission-denied", "No autorizado");
     }
 
     // Obtener reservas confirmadas de la salida
     const reservasSnap = await db
-      .collection("reservas")
+      .collection(COL.reservas)
       .where("salidaId", "==", salidaId)
       .where("estado", "==", "reservada")
       .get();
@@ -113,7 +114,7 @@ export const notificarPasajerosSalida = onCall<{ salidaId: string; title: string
     // Enviar en paralelo (batch de 500 tokens por request FCM)
     let totalSent = 0;
     for (const userId of userIds) {
-      const tokensSnap = await db.collection("usuarios").doc(userId).collection("dispositivos").get();
+      const tokensSnap = await db.collection(COL.usuarios).doc(userId).collection(COL.dispositivos).get();
       const tokens = tokensSnap.docs
         .map((doc) => doc.data().fcmToken ?? doc.data().token)
         .filter(Boolean);

@@ -2,6 +2,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
+import { COL } from "../constants";
 
 const db = getFirestore();
 
@@ -23,7 +24,7 @@ export const obtenerEtaViaje = onCall<{
     throw new HttpsError("invalid-argument", "salidaId y reservaId son obligatorios");
   }
 
-  const reservaSnap = await db.collection("reservas").doc(reservaId).get();
+  const reservaSnap = await db.collection(COL.reservas).doc(reservaId).get();
   if (!reservaSnap.exists) {
     throw new HttpsError("not-found", "Reserva no encontrada");
   }
@@ -35,7 +36,7 @@ export const obtenerEtaViaje = onCall<{
     throw new HttpsError("failed-precondition", "La reserva no corresponde a la salida");
   }
 
-  const salidaSnap = await db.collection("salidas").doc(salidaId).get();
+  const salidaSnap = await db.collection(COL.salidas).doc(salidaId).get();
   if (!salidaSnap.exists) {
     throw new HttpsError("not-found", "Salida no encontrada");
   }
@@ -48,7 +49,7 @@ export const obtenerEtaViaje = onCall<{
     );
   }
 
-  const paradaSnap = await db.collection("paradas").doc(reserva.paradaId).get();
+  const paradaSnap = await db.collection(COL.paradas).doc(reserva.paradaId).get();
   if (!paradaSnap.exists) {
     throw new HttpsError("not-found", "Parada no encontrada");
   }

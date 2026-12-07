@@ -1,3 +1,4 @@
+import { ESTADO_SALIDA } from "../constants";
 // Bitácora de auditoría (#24): qué cambios administrativos se registran.
 
 /** Campos que importan por colección; los demás cambios no se registran. */
@@ -45,7 +46,7 @@ export function eventoDeAuditoria(coleccion: string, antes: Datos, despues: Dato
   let accion = `editar_${coleccion}`;
   if (coleccion === "usuarios") {
     accion = cambiados.includes("rol") ? "cambiar_rol" : "cambiar_verificacion";
-  } else if (coleccion === "salidas" && cambiados.includes("estado") && despues.estado === "cancelada") {
+  } else if (coleccion === "salidas" && cambiados.includes("estado") && despues.estado === ESTADO_SALIDA.cancelada) {
     accion = "cancelar_salida";
   } else if (coleccion === "salidas" && cambiados.length === 1 && cambiados[0] === "estado") {
     // Iniciar o finalizar un recorrido es operación normal del operador, no administrativa.

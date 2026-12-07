@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
+import '../firestore/constantes.dart';
+
 /// Registra y elimina tokens FCM del dispositivo actual (#91).
 abstract interface class FcmTokenService {
   Future<void> register(String uid);
@@ -37,7 +39,7 @@ abstract interface class FcmDeviceTokenStore {
 
 class FirebaseMessagingClient implements FcmMessagingClient {
   FirebaseMessagingClient([FirebaseMessaging? messaging])
-      : _messaging = messaging ?? FirebaseMessaging.instance;
+    : _messaging = messaging ?? FirebaseMessaging.instance;
 
   final FirebaseMessaging _messaging;
 
@@ -64,9 +66,9 @@ class FirestoreFcmDeviceTokenStore implements FcmDeviceTokenStore {
   @override
   Future<void> save({required String uid, required String fcmToken}) async {
     await firestore
-        .collection('usuarios')
+        .collection(Colecciones.usuarios)
         .doc(uid)
-        .collection('dispositivos')
+        .collection(Colecciones.dispositivos)
         .doc(FcmTokenServiceImpl.tokenDocId(fcmToken))
         .set({
           'fcmToken': fcmToken,
@@ -77,9 +79,9 @@ class FirestoreFcmDeviceTokenStore implements FcmDeviceTokenStore {
   @override
   Future<void> deleteAll(String uid) async {
     final snap = await firestore
-        .collection('usuarios')
+        .collection(Colecciones.usuarios)
         .doc(uid)
-        .collection('dispositivos')
+        .collection(Colecciones.dispositivos)
         .get();
     if (snap.docs.isEmpty) return;
     final batch = firestore.batch();
@@ -91,10 +93,7 @@ class FirestoreFcmDeviceTokenStore implements FcmDeviceTokenStore {
 }
 
 class FcmTokenServiceImpl implements FcmTokenService {
-  FcmTokenServiceImpl({
-    required this.messaging,
-    required this.store,
-  });
+  FcmTokenServiceImpl({required this.messaging, required this.store});
 
   final FcmMessagingClient messaging;
   final FcmDeviceTokenStore store;

@@ -7,11 +7,12 @@ import {
   puedeAvisarUnidadDescompuesta,
   TIPOS_CASO,
 } from "../utils/soporte";
+import { COL } from "../constants";
 
 const db = getFirestore();
 
 async function personal(): Promise<string[]> {
-  const snap = await db.collection("usuarios").where("rol", "in", ["administrador", "soporte"]).get();
+  const snap = await db.collection(COL.usuarios).where("rol", "in", ["administrador", "soporte"]).get();
   return snap.docs.map((d) => d.id);
 }
 
@@ -24,8 +25,8 @@ export const onCasoCreado = onDocumentCreated("casos/{casoId}", async (event) =>
 
   if (caso.tipo === "unidadDescompuesta" && typeof caso.salidaId === "string") {
     const creadoPor = String(caso.creadoPor ?? "");
-    const salidaSnap = await db.collection("salidas").doc(caso.salidaId).get();
-    const reservaSnap = await db.collection("reservas").doc(`${caso.salidaId}_${creadoPor}`).get();
+    const salidaSnap = await db.collection(COL.salidas).doc(caso.salidaId).get();
+    const reservaSnap = await db.collection(COL.reservas).doc(`${caso.salidaId}_${creadoPor}`).get();
     if (
       !puedeAvisarUnidadDescompuesta({
         creadoPor,
@@ -35,11 +36,11 @@ export const onCasoCreado = onDocumentCreated("casos/{casoId}", async (event) =>
     ) {
       return;
     }
-    await db.collection("salidas").doc(caso.salidaId).update({
+    await db.collection(COL.salidas).doc(caso.salidaId).update({
       avisoRetraso: { texto: "Unidad descompuesta", casoId, creadoEn: FieldValue.serverTimestamp() },
     });
     const reservas = await db
-      .collection("reservas")
+      .collection(COL.reservas)
       .where("salidaId", "==", caso.salidaId)
       .where("estado", "in", ["reservada", "abordada"])
       .get();
@@ -55,7 +56,7 @@ export const onCasoCreado = onDocumentCreated("casos/{casoId}", async (event) =>
 export const onMensajeCaso = onDocumentCreated("casos/{casoId}/mensajes/{mensajeId}", async (event) => {
   const mensaje = event.data?.data();
   if (!mensaje) return;
-  const casoRef = db.collection("casos").doc(event.params.casoId);
+  const casoRef = db.collection(COL.casos).doc(event.params.casoId);
   const caso = (await casoRef.get()).data();
   if (!caso) return;
   const texto = String(mensaje.texto ?? "").slice(0, 120);

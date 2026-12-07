@@ -2,6 +2,7 @@
 import { DocumentReference, getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import * as logger from "firebase-functions/logger";
+import { COL, ROL } from "../constants";
 
 type Destino = { token: string; ref: DocumentReference };
 
@@ -19,7 +20,7 @@ export async function aceptaPush(
   uid: string,
   preferencia: PreferenciaNotificacion,
 ): Promise<boolean> {
-  const snap = await getFirestore().collection("usuarios").doc(uid).get();
+  const snap = await getFirestore().collection(COL.usuarios).doc(uid).get();
   const prefs = snap.data()?.preferenciasNotificacion as Record<string, unknown> | undefined;
   if (!prefs) return true;
   return prefs[preferencia] !== false;
@@ -44,7 +45,7 @@ async function destinosDe(
   for (const uid of new Set(uids)) {
     if (typeof uid !== "string" || !uid) continue;
     if (options?.preferencia && !(await aceptaPush(uid, options.preferencia))) continue;
-    const snap = await db.collection("usuarios").doc(uid).collection("dispositivos").get();
+    const snap = await db.collection(COL.usuarios).doc(uid).collection(COL.dispositivos).get();
     for (const d of snap.docs) {
       const token = d.data().fcmToken ?? d.data().token;
       if (typeof token === "string" && token) destinos.push({ token, ref: d.ref });
@@ -61,7 +62,7 @@ export async function tokensDe(
 }
 
 export async function uidsAdministradores(): Promise<string[]> {
-  const snap = await getFirestore().collection("usuarios").where("rol", "==", "administrador").get();
+  const snap = await getFirestore().collection(COL.usuarios).where("rol", "==", ROL.administrador).get();
   return snap.docs.map((d) => d.id);
 }
 
