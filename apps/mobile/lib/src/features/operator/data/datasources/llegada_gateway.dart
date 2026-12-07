@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/logging/app_logger.dart';
 
 /// Registra la llegada a la siguiente parada en Cloud Functions, que compara
 /// la última ubicación recibida con la parada (#115).
@@ -26,7 +27,8 @@ class CallableLlegadaGateway implements LlegadaGateway {
           .httpsCallable('confirmarBienestar')
           .call<Object?>({'salidaId': salidaId})
           .timeout(const Duration(seconds: 10));
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('llegada_gateway.dart: $e\n$st');
       throw const NetworkFailure();
     }
   }
@@ -49,7 +51,8 @@ class CallableLlegadaGateway implements LlegadaGateway {
       };
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('llegada_gateway.dart: $e\n$st');
       throw const NetworkFailure();
     }
   }
@@ -74,7 +77,8 @@ class CallableLlegadaGateway implements LlegadaGateway {
       };
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('llegada_gateway.dart: $e\n$st');
       throw const NetworkFailure();
     }
   }

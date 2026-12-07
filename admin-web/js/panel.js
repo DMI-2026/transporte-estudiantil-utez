@@ -1,4 +1,5 @@
 import { FB } from "./firebase.js";
+import { mensajeError, urlSegura } from "./seguro.js";
 import { ESTADOS_MAPA, estadoEnMapa, sumarKpis } from "./monitoreo.js";
 
 const estado = {
@@ -23,6 +24,9 @@ const estado = {
   usuarios: [],
   usuariosCargando: false,
   tarifas: { cargando: false, regla: null, ingresos: null, dias: 7, error: "" },
+  unidades: [],
+  auditoria: { eventos: [], cargando: false, dias: 7, texto: "", accion: "todas", abierto: "" },
+  unidad: { seleccion: "", detalle: null, borrador: null },
   soporte: { casos: [], dejar: null, seleccion: "", mensajes: [], dejarChat: null, filtro: "abiertos", enlace: "" },
   monitoreo: { salidas: [], dejar: null, seleccion: "", detalle: null, ruta: "todas", operador: "todos", kpis: [], dias: 7, mapa: null, capa: null, nodo: null },
   perfil: { ...DATOS.perfil },
@@ -70,6 +74,8 @@ function icono(nombre) {
     cal: `<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>`,
     alerta: `<path d="M12 4 3 19h18L12 4z"/><path d="M12 10v4M12 16.5v.5"/>`,
     user: `<circle cx="12" cy="8" r="3"/><path d="M5 19c1.5-3 3.8-4.5 7-4.5S17.5 16 19 19"/>`,
+    lista: `<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>`,
+    bus: `<rect x="5" y="4" width="14" height="13" rx="2"/><path d="M5 11h14M8 20v-3M16 20v-3"/><circle cx="8.5" cy="14" r=".6"/><circle cx="15.5" cy="14" r=".6"/>`,
     chat: `<path d="M4 5h16v11H8l-4 4V5z"/><path d="M8 9h8M8 12h5"/>`,
     mapa: `<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>`,
     dinero: `<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>`,
@@ -135,6 +141,8 @@ function shell(titulo, seccion, cuerpo) {
     ["/salidas", "Salidas", "cal"],
     ["/incidencias", "Incidencias", "alerta"],
     ["/usuarios", "Usuarios", "user"],
+    ["/unidades", "Unidades", "bus"],
+    ["/auditoria", "Auditoría", "lista"],
     ["/monitoreo", "Monitoreo", "mapa"],
     ["/tarifas", "Tarifas", "dinero"],
     ["/soporte", "Soporte", "chat"],
@@ -261,7 +269,7 @@ function bloqueCredencial(item) {
   if (c.uid !== item.uid || c.estado === "cargando" || !c.estado) return `<p class="nota">Cargando credencial…</p>`;
   if (c.estado === "error") return `<p class="error">No se pudo cargar la credencial. Revisa tu conexión y los permisos.</p>`;
   if (!c.urls.length) return `<p class="nota">El solicitante no ha subido su credencial.</p>`;
-  return c.urls.map((url) => `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="credencial" src="${esc(url)}" alt="Credencial de ${esc(item.nombre)}"></a>`).join("");
+  return c.urls.map(urlSegura).filter(Boolean).map((url) => `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="credencial" src="${esc(url)}" alt="Credencial de ${esc(item.nombre)}"></a>`).join("");
 }
 
 const DOCUMENTOS = [
@@ -290,7 +298,7 @@ function bloqueExpediente(item) {
     if (!d) return `<div class="doc-expediente"><p>${titulo} · <span class="nota">Sin subir</span></p></div>`;
     const vence = d.vence ? ` · Vence ${esc(d.vence.toLocaleDateString("es-MX"))}` : "";
     const motivo = d.estado === "rechazado" && d.motivo ? `<p class="nota">Motivo · ${esc(d.motivo)}</p>` : "";
-    const imagen = d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener"><img class="credencial" src="${esc(d.url)}" alt="${esc(nombre)} de ${esc(item.nombre)}"></a>` : `<p class="nota">No se pudo abrir la imagen.</p>`;
+    const imagen = urlSegura(d.url) ? `<a href="${esc(urlSegura(d.url))}" target="_blank" rel="noopener"><img class="credencial" src="${esc(urlSegura(d.url))}" alt="${esc(nombre)} de ${esc(item.nombre)}"></a>` : `<p class="nota">No se pudo abrir la imagen.</p>`;
     const acciones = d.estado === "enRevision"
       ? `<div class="grupo-campo"><label for="motivo-${tipo}">Motivo si se rechaza</label><input id="motivo-${tipo}" placeholder="Ej. foto ilegible"></div>
          <button class="boton" data-accion="doc-aprobar" data-tipo="${tipo}" ${estado.procesando ? "disabled" : ""}>Aprobar documento</button>
@@ -496,12 +504,12 @@ function borradorSalida(id) {
   const clave = id || "nueva";
   if (estado.borradorSalida && estado.borradorSalida.clave === clave) return estado.borradorSalida;
   if (!id) {
-    estado.borradorSalida = { clave, id: "", rutaId: "", fecha: hoyISO(), hora: "07:00", operadorId: "", capacidad: "16" };
+    estado.borradorSalida = { clave, id: "", rutaId: "", fecha: hoyISO(), hora: "07:00", operadorId: "", capacidad: "16", unidadId: "" };
     return estado.borradorSalida;
   }
   const s = estado.salidas.find((item) => item.id === id);
   estado.borradorSalida = s
-    ? { clave, id, rutaId: s.rutaId, fecha: s.fecha, hora: s.hora, operadorId: s.operadorId, capacidad: String(s.capacidad), reservados: s.reservados, estado: s.estado }
+    ? { clave, id, rutaId: s.rutaId, fecha: s.fecha, hora: s.hora, operadorId: s.operadorId, capacidad: String(s.capacidad), reservados: s.reservados, estado: s.estado, unidadId: s.unidadId || "" }
     : null;
   return estado.borradorSalida;
 }
@@ -513,6 +521,9 @@ function errorDeSalida(b) {
   if (!estado.operadores.some((o) => o.uid === b.operadorId && o.aprobada)) return "Elige un operador con cuenta aprobada.";
   if (!Number.isInteger(capacidad) || capacidad < 1) return "El cupo debe ser un número entero de 1 o más.";
   if (b.reservados > capacidad) return `Ya hay ${b.reservados} lugares reservados; el cupo no puede ser menor.`;
+  const unidad = estado.unidades.find((u) => u.id === b.unidadId);
+  if (b.unidadId && (!unidad || !unidad.asignable)) return "Esa unidad no se puede asignar (taller, baja o documentos vencidos).";
+  if (unidad && capacidad > Number(unidad.capacidad)) return `La unidad tiene ${unidad.capacidad} asientos; el cupo no puede ser mayor.`;
   return "";
 }
 
@@ -539,6 +550,7 @@ function paginaCrearSalida(id) {
         <section class="tarjeta" style="margin-top:12px">
           <h2>Asignación operativa</h2>
           <div class="grupo-campo"><label>Operador aprobado *</label><select id="sal-operador"><option value="">Elige un operador</option>${estado.operadores.filter((o) => o.aprobada).map((o) => `<option value="${esc(o.uid)}" ${o.uid === b.operadorId ? "selected" : ""}>${esc(o.nombre)}</option>`).join("")}</select></div>
+          <div class="grupo-campo"><label>Unidad</label><select id="sal-unidad"><option value="">Sin unidad</option>${estado.unidades.filter((u) => u.asignable || u.id === b.unidadId).map((u) => `<option value="${esc(u.id)}" ${u.id === b.unidadId ? "selected" : ""}>${esc(nombreUnidad(u))} · ${esc(u.capacidad)} asientos</option>`).join("")}</select></div>
           <div class="grupo-campo"><label>Cupo (asientos) *</label><input id="sal-capacidad" class="${error.startsWith("El cupo") || error.startsWith("Ya hay") ? "campo-error" : ""}" inputmode="numeric" value="${esc(b.capacidad)}"></div>
           <p class="nota">Las cuentas pendientes o rechazadas no pueden iniciar recorridos.</p>
         </section>
@@ -567,7 +579,11 @@ function leerBorradorSalida() {
   b.fecha = leer("sal-fecha");
   b.hora = leer("sal-hora");
   b.operadorId = leer("sal-operador");
+  const unidadAntes = b.unidadId;
+  b.unidadId = leer("sal-unidad");
   b.capacidad = leer("sal-capacidad").trim();
+  const unidad = estado.unidades.find((u) => u.id === b.unidadId);
+  if (unidad && b.unidadId !== unidadAntes) b.capacidad = String(unidad.capacidad);
 }
 
 function paginaIncidencias() {
@@ -611,7 +627,7 @@ function paginaDetalleIncidencia(id) {
   if (!item) return shell("Incidencias", "/incidencias", `<p>No está el folio ${esc(id)}.</p>`);
   const cerrado = item.estado === "Cerrado";
   const cuerpo = `
-    <p class="sub"><a href="#/incidencias">Incidencias</a> / ${esc(item.fechaLarga)} · Autora: ${esc(item.autorLargo)}.</p>
+    <p class="sub"><a href="#/incidencias">Incidencias</a> / ${esc(item.fechaLarga)} · Reportó: ${esc(item.autorLargo)}.</p>
     ${encabezado(`${esc(item.id)} · ${esc(item.categoria)}`, "")}
     <div class="dos">
       <div>
@@ -621,7 +637,7 @@ function paginaDetalleIncidencia(id) {
           <p>${esc(item.descripcion)}</p>
           <p class="nota">Ruta · ${esc(item.ruta)} &nbsp; Salida · ${esc(item.salida)}</p>
           <p class="nota">Fecha · ${esc(item.fechaLarga)}</p>
-          ${item.fotoUrl ? `<p><a href="${esc(item.fotoUrl)}" target="_blank" rel="noopener">Ver evidencia</a></p>` : "<p class='nota'>Sin archivos adjuntos.</p>"}
+          ${urlSegura(item.fotoUrl) ? `<p><a href="${esc(urlSegura(item.fotoUrl))}" target="_blank" rel="noopener">Ver evidencia</a></p>` : "<p class='nota'>Sin archivos adjuntos.</p>"}
         </section>
       </div>
       <aside class="lateral">
@@ -715,18 +731,16 @@ function paginaPerfil() {
             <div class="grupo-campo"><label>Nombre completo *</label><input id="per-nombre" value="${esc(p.nombre)}"></div>
             <div class="grupo-campo"><label>Rol</label><input value="${esc(p.rol)}" readonly></div>
           </div>
-          <div class="grupo-campo"><label>Correo de contacto *</label><input id="per-correo" type="email" value="${esc(p.correo)}"></div>
-          <div class="grupo-campo"><label>Teléfono *</label><input id="per-tel" value="${esc(p.telefono)}"></div>
-          <p class="nota">Número ficticio para esta demostración.</p>
-          <div class="grupo-campo"><label>Dirección *</label><input id="per-dir" value="${esc(p.direccion)}"></div>
+          <div class="grupo-campo"><label>Correo de acceso</label><input type="email" value="${esc(p.correo)}" readonly></div>
+          <div class="grupo-campo"><label>Teléfono *</label><input id="per-tel" inputmode="tel" value="${esc(p.telefono)}"></div>
           <button class="boton" data-accion="guardar-perfil">Guardar datos</button>
         </section>
         <section class="tarjeta" style="margin-top:12px">
           <h2>Cambiar contraseña</h2>
-          <div class="grupo-campo"><label>Contraseña actual</label><input id="per-actual" type="password" value="demo1234"></div>
+          <div class="grupo-campo"><label>Contraseña actual</label><input id="per-actual" type="password" autocomplete="current-password"></div>
           <div class="fila-form">
-            <div class="grupo-campo"><label>Nueva contraseña *</label><input id="per-nueva" type="password"></div>
-            <div class="grupo-campo"><label>Confirmar contraseña *</label><input id="per-confirma" type="password"></div>
+            <div class="grupo-campo"><label>Nueva contraseña *</label><input id="per-nueva" type="password" autocomplete="new-password"></div>
+            <div class="grupo-campo"><label>Confirmar contraseña *</label><input id="per-confirma" type="password" autocomplete="new-password"></div>
           </div>
           <p class="error" id="error-clave" hidden></p>
           <button class="boton-linea" data-accion="cambiar-clave">Actualizar contraseña</button>
@@ -747,6 +761,138 @@ function paginaPerfil() {
       </aside>
     </div>`;
   return shell("Transporte Exclusivo Estudiantil / Perfil", "/perfil", cuerpo);
+}
+
+const ACCIONES_AUDITORIA = {
+  cambiar_rol: "Cambio de rol",
+  cambiar_verificacion: "Verificación de cuenta",
+  cancelar_salida: "Salida cancelada",
+  editar_tarifas: "Tarifas editadas",
+};
+
+function nombreAccion(a) {
+  if (ACCIONES_AUDITORIA[a]) return ACCIONES_AUDITORIA[a];
+  const [verbo, ...resto] = String(a).split("_");
+  const v = { crear: "Alta", editar: "Edición", eliminar: "Baja" }[verbo] || verbo;
+  return `${v} de ${resto.join(" ")}`;
+}
+
+function paginaAuditoria() {
+  const au = estado.auditoria;
+  if (au.cargando) return shell("Transporte Exclusivo Estudiantil / Auditoría", "/auditoria", "<p class='nota'>Cargando bitácora…</p>");
+  const nombres = Object.fromEntries(estado.usuarios.map((u) => [u.uid ?? u.id, u.nombre]));
+  const quien = (uid) => (uid ? nombres[uid] || uid : "Sistema");
+  const texto = au.texto.trim().toLowerCase();
+  const acciones = [...new Set(au.eventos.map((e) => e.accion))].sort();
+  const lista = au.eventos.filter((e) => {
+    const coincide = !texto || `${e.busqueda || ""} ${quien(e.usuarioId)}`.toLowerCase().includes(texto);
+    return coincide && (au.accion === "todas" || e.accion === au.accion);
+  });
+  const fecha = (d) => (d ? d.toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
+  const json = (o) => (o ? esc(JSON.stringify(o, null, 2)) : "—");
+  const cuerpo = `
+    ${encabezado("Bitácora de auditoría", "Cambios de roles, verificaciones, rutas, salidas, tarifas y unidades, con quién los hizo. No se puede editar ni borrar.")}
+    <div class="herramientas">
+      <label class="buscar">Buscar <input id="busca-aud" data-filtro="aud-texto" placeholder="Usuario, acción o documento" value="${esc(au.texto)}"></label>
+      <select class="campo" data-filtro="aud-accion"><option value="todas">Todas las acciones</option>${acciones.map((a) => `<option value="${esc(a)}" ${au.accion === a ? "selected" : ""}>${esc(nombreAccion(a))}</option>`).join("")}</select>
+      <select class="campo" data-filtro="aud-dias">${[1, 7, 30, 90].map((d) => `<option value="${d}" ${au.dias === d ? "selected" : ""}>Últimos ${d} ${d === 1 ? "día" : "días"}</option>`).join("")}</select>
+    </div>
+    <div class="tarjeta tabla-caja"><table>
+      <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Documento</th></tr></thead>
+      <tbody>${lista.map((e) => `<tr class="fila" data-accion="aud-abrir" data-id="${esc(e.id)}"><td>${esc(fecha(e.fecha))}</td><td>${esc(quien(e.usuarioId))}</td><td>${esc(nombreAccion(e.accion))}</td><td>${esc(e.entidad)} · ${esc(e.entidadId)}</td></tr>${au.abierto === e.id ? `<tr><td colspan="4"><div class="dos"><div><strong>Antes</strong><pre>${json(e.datosPrevios)}</pre></div><div><strong>Después</strong><pre>${json(e.datosNuevos)}</pre></div></div></td></tr>` : ""}`).join("") || `<tr><td colspan="4">No hay cambios registrados en este periodo.</td></tr>`}</tbody>
+    </table></div>
+    <p class="pie-tabla"><span>${lista.length} registros</span></p>`;
+  return shell("Transporte Exclusivo Estudiantil / Auditoría", "/auditoria", cuerpo);
+}
+
+async function cargarAuditoria() {
+  const au = estado.auditoria;
+  au.cargando = true;
+  try {
+    au.eventos = await FB.listarAuditoria(au.dias);
+  } catch {
+    estado.aviso = "No se pudo cargar la bitácora.";
+    au.eventos = [];
+  }
+  au.cargando = false;
+}
+
+const DOCS_UNIDAD = { tarjetaCirculacion: "Tarjeta de circulación", refrendo: "Refrendo", seguro: "Seguro", verificacion: "Verificación vehicular", permiso: "Permiso de transporte" };
+const ESTADOS_UNIDAD = { activa: "Activa", enTaller: "En taller", baja: "Baja" };
+
+function nombreUnidad(u) {
+  return `${u.numeroEconomico || "—"} · ${u.placas || ""}`.trim();
+}
+
+function paginaUnidades() {
+  const un = estado.unidad;
+  const sel = estado.unidades.find((u) => u.id === un.seleccion);
+  const b = un.borrador;
+  const fecha = (d) => (d ? d.toLocaleDateString("es-MX") : "—");
+  const formulario = b ? `
+    <section class="tarjeta"><h2>${b.id ? "Editar unidad" : "Nueva unidad"}</h2>
+      <form id="form-unidad" class="grupo-campo">
+        ${[["uni-num", "Número económico", b.numeroEconomico], ["uni-placas", "Placas", b.placas], ["uni-marca", "Marca", b.marca], ["uni-modelo", "Modelo", b.modelo], ["uni-anio", "Año", b.anio], ["uni-cap", "Capacidad (asientos)", b.capacidad]].map(([id, et, v]) => `<label for="${id}" style="margin-top:8px">${et}</label><input id="${id}" value="${esc(v ?? "")}" required>`).join("")}
+        <label for="uni-estado" style="margin-top:8px">Estado</label><select id="uni-estado">${Object.entries(ESTADOS_UNIDAD).map(([k, v]) => `<option value="${k}" ${b.estado === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+        <button class="boton" type="submit" style="margin-top:12px" ${estado.procesando ? "disabled" : ""}>Guardar unidad</button>
+      </form></section>` : "";
+  const d = un.detalle;
+  const detalle = !sel ? "" : `
+    <section class="tarjeta"><h2>${esc(nombreUnidad(sel))}</h2>
+      <p>${esc(sel.marca || "")} ${esc(sel.modelo || "")} ${esc(sel.anio || "")} · ${esc(sel.capacidad)} asientos · ${punto(ESTADOS_UNIDAD[sel.estado] || sel.estado)}</p>
+      <p>${sel.asignable ? "Se puede asignar a salidas." : "<span class='error'>No se puede asignar: está en taller, de baja o con documentos vencidos.</span>"}</p>
+      <button class="boton-linea" data-accion="uni-editar">Editar datos</button>
+      <h3>Documentos</h3>
+      ${!d ? "<p class='nota'>Cargando…</p>" : `<table><tbody>${Object.entries(DOCS_UNIDAD).map(([tipo, et]) => {
+        const doc = d.documentos.find((x) => x.tipo === tipo);
+        const vencido = doc?.vence && doc.vence < new Date();
+        return `<tr><td>${et}</td><td>${doc ? `${urlSegura(doc.url) ? `<a href="${esc(urlSegura(doc.url))}" target="_blank" rel="noopener">Ver</a> · ` : ""}<span class="${vencido ? "error" : ""}">Vence ${esc(fecha(doc.vence))}</span>` : "<span class='nota'>Sin subir</span>"}</td></tr>`;
+      }).join("")}</tbody></table>
+      <form id="form-doc-unidad" class="grupo-campo" style="margin-top:8px">
+        <label for="doc-tipo">Subir documento</label><select id="doc-tipo">${Object.entries(DOCS_UNIDAD).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+        <label for="doc-vence" style="margin-top:8px">Vence</label><input id="doc-vence" type="date" required>
+        <input id="doc-archivo" type="file" accept="image/*,application/pdf" required style="margin-top:8px">
+        <button class="boton" type="submit" style="margin-top:8px" ${estado.procesando ? "disabled" : ""}>Subir</button>
+      </form>
+      <h3>Mantenimientos</h3>
+      <ul>${d.mantenimientos.map((m) => `<li>${esc(fecha(m.fecha))} · ${esc(m.tipo)} · ${esc(m.taller)}${m.kilometraje ? ` · ${esc(m.kilometraje)} km` : ""}${m.costo ? ` · ${dinero(m.costo)}` : ""}${m.evidencias.map(urlSegura).filter(Boolean).map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">Evidencia ${i + 1}</a>`).join("")}</li>`).join("") || "<li>Sin mantenimientos.</li>"}</ul>
+      <form id="form-mant" class="grupo-campo">
+        <label for="mant-fecha">Fecha</label><input id="mant-fecha" type="date" required>
+        <label for="mant-taller" style="margin-top:8px">Taller</label><input id="mant-taller" required>
+        <label for="mant-tipo" style="margin-top:8px">Servicio</label><input id="mant-tipo" placeholder="Afinación, frenos…" required>
+        <label for="mant-km" style="margin-top:8px">Kilometraje</label><input id="mant-km" inputmode="numeric">
+        <label for="mant-costo" style="margin-top:8px">Costo (MXN)</label><input id="mant-costo" inputmode="decimal">
+        <label for="mant-evid" style="margin-top:8px">Evidencias (fotos o factura)</label><input id="mant-evid" type="file" accept="image/*,application/pdf" multiple>
+        <button class="boton" type="submit" style="margin-top:8px" ${estado.procesando ? "disabled" : ""}>Registrar mantenimiento</button>
+      </form>`}
+    </section>`;
+  const cuerpo = `
+    ${encabezado("Unidades", "Placas, capacidad, documentos con vencimiento y mantenimientos.", `<button class="boton" data-accion="uni-nueva">+ Nueva unidad</button>`)}
+    <div class="dos">
+      <section class="tarjeta tabla-caja"><table>
+        <thead><tr><th>Unidad</th><th>Capacidad</th><th>Estado</th><th>Documentos</th></tr></thead>
+        <tbody>${estado.unidades.map((u) => `<tr class="fila" data-accion="uni-sel" data-id="${esc(u.id)}"><td>${esc(nombreUnidad(u))}</td><td>${esc(u.capacidad)}</td><td>${punto(ESTADOS_UNIDAD[u.estado] || u.estado)}</td><td>${u.vencimientos?.vencidos?.length ? `<span class="error">Vencido: ${u.vencimientos.vencidos.map((t) => DOCS_UNIDAD[t] || t).join(", ")}</span>` : u.vencimientos?.porVencer?.length ? `Vence pronto: ${u.vencimientos.porVencer.map((t) => DOCS_UNIDAD[t] || t).join(", ")}` : "Al día"}</td></tr>`).join("") || `<tr><td colspan="4">Aún no hay unidades.</td></tr>`}</tbody>
+      </table></section>
+      <aside class="lateral">${formulario}${detalle}</aside>
+    </div>
+    <p class="nota">Una unidad en taller, de baja o con documentos vencidos no se puede asignar a una salida. Se avisa al administrador 30 días antes de cada vencimiento.</p>`;
+  return shell("Transporte Exclusivo Estudiantil / Unidades", "/unidades", cuerpo);
+}
+
+async function cargarUnidades() {
+  try {
+    estado.unidades = await FB.listarUnidades();
+  } catch {
+    estado.aviso = "No se pudieron cargar las unidades.";
+  }
+}
+
+function cargarDetalleUnidad(id) {
+  estado.unidad.detalle = null;
+  FB.detalleUnidad(id)
+    .then((d) => { if (estado.unidad.seleccion === id) estado.unidad.detalle = d; })
+    .catch(() => { estado.aviso = "No se pudo cargar la unidad."; })
+    .finally(pintar);
 }
 
 const TIPOS_CASO = { ayuda: "Ayuda", reporteUnidad: "Unidad en mal estado", reporteOperador: "Reporte de operador", unidadDescompuesta: "Unidad descompuesta" };
@@ -776,7 +922,7 @@ function paginaSoporte() {
         <label for="sop-correo" style="margin-top:8px">Correo</label><input id="sop-correo" type="email" required>
         <button class="boton" type="submit" style="margin-top:8px" ${estado.procesando ? "disabled" : ""}>Crear cuenta de soporte</button>
       </form>
-      ${so.enlace ? `<p class="nota">Cuenta creada. Envía este enlace a la persona para que ponga su contraseña:</p><p><a href="${esc(so.enlace)}" target="_blank" rel="noopener">Enlace para la contraseña</a></p>` : ""}
+      ${urlSegura(so.enlace) ? `<p class="nota">Cuenta creada. Envía este enlace a la persona para que ponga su contraseña:</p><p><a href="${esc(urlSegura(so.enlace))}" target="_blank" rel="noopener">Enlace para la contraseña</a></p>` : ""}
       <p class="nota">Soporte responde casos y puede cancelar salidas; no verifica cuentas ni ve ingresos.</p>
     </section>`;
   const cuerpo = `
@@ -884,9 +1030,13 @@ async function montarMapa() {
       const css = document.createElement("link");
       css.rel = "stylesheet";
       css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+      css.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=";
+      css.crossOrigin = "";
       document.head.appendChild(css);
       const js = document.createElement("script");
       js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+      js.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=";
+      js.crossOrigin = "";
       js.onload = listo;
       js.onerror = falla;
       document.head.appendChild(js);
@@ -1020,6 +1170,8 @@ function vista() {
   if (path === "/tarifas") return paginaTarifas();
   if (path === "/monitoreo") return paginaMonitoreo();
   if (path === "/soporte") return paginaSoporte();
+  if (path === "/unidades") return paginaUnidades();
+  if (path === "/auditoria") return paginaAuditoria();
   if (estado.perfil.esSoporte) return paginaSoporte();
   return shell("Panel", "/", `<section class="tarjeta"><h1>Página no encontrada</h1><a class="boton" href="#/">Volver al dashboard</a></section>`);
 }
@@ -1080,6 +1232,7 @@ function aplicarCatalogo(c) {
       estado: textos[s.estado] || s.estado,
       capacidad: s.total,
       reservados: s.total - s.disponibles,
+      unidadId: s.unidadId,
     }));
 }
 
@@ -1218,6 +1371,10 @@ function manejar(accion, datos) {
       pintar();
       return;
     }
+    const pregunta = aprobar
+      ? `¿Aprobar la cuenta de ${item.nombre} (${item.rol})? Podrá usar el servicio.`
+      : `¿Rechazar la cuenta de ${item.nombre} (${item.rol}) por "${motivo}"?`;
+    if (!window.confirm(pregunta)) return;
     estado.procesando = true;
     pintar();
     FB.decidir(item.uid, aprobar, motivo)
@@ -1226,7 +1383,88 @@ function manejar(accion, datos) {
         estado.aviso = aprobar ? `${item.nombre} aprobada.` : `${item.nombre} rechazada.`;
         location.hash = "#/verificaciones";
       })
-      .catch((error) => { estado.aviso = error.message; })
+      .catch((error) => { estado.aviso = mensajeError(error); })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "aud-abrir") {
+    estado.auditoria.abierto = estado.auditoria.abierto === datos.id ? "" : datos.id;
+    pintar();
+    return;
+  }
+  if (accion === "uni-sel") {
+    estado.unidad.seleccion = datos.id;
+    estado.unidad.borrador = null;
+    pintar();
+    cargarDetalleUnidad(datos.id);
+    return;
+  }
+  if (accion === "uni-nueva") {
+    estado.unidad.seleccion = "";
+    estado.unidad.borrador = { id: "", estado: "activa" };
+    pintar();
+    return;
+  }
+  if (accion === "uni-editar") {
+    const u = estado.unidades.find((x) => x.id === estado.unidad.seleccion);
+    if (u) estado.unidad.borrador = { ...u };
+    pintar();
+    return;
+  }
+  if (accion === "uni-guardar") {
+    const leer = (id) => (document.getElementById(id)?.value || "").trim();
+    const b = estado.unidad.borrador;
+    const capacidad = Number(leer("uni-cap"));
+    const anio = Number(leer("uni-anio"));
+    if (!leer("uni-num") || !leer("uni-placas") || !Number.isInteger(capacidad) || capacidad < 1 || !Number.isInteger(anio)) {
+      estado.aviso = "Revisa número económico, placas, año y capacidad.";
+      pintar();
+      return;
+    }
+    if (estado.procesando) return;
+    estado.procesando = true;
+    FB.guardarUnidad({ id: b?.id || "", numeroEconomico: leer("uni-num"), placas: leer("uni-placas").toUpperCase(), marca: leer("uni-marca"), modelo: leer("uni-modelo"), anio, capacidad, estado: leer("uni-estado") || "activa" })
+      .then(async (id) => {
+        await cargarUnidades();
+        estado.unidad.borrador = null;
+        estado.unidad.seleccion = id;
+        estado.aviso = "Unidad guardada.";
+        cargarDetalleUnidad(id);
+      })
+      .catch(() => { estado.aviso = "No se pudo guardar la unidad."; })
+      .finally(() => { estado.procesando = false; pintar(); });
+    return;
+  }
+  if (accion === "uni-doc") {
+    const id = estado.unidad.seleccion;
+    const archivo = document.getElementById("doc-archivo")?.files?.[0];
+    const vence = document.getElementById("doc-vence")?.value;
+    const tipo = document.getElementById("doc-tipo")?.value;
+    if (!id || !archivo || !vence || estado.procesando) return;
+    estado.procesando = true;
+    pintar();
+    FB.guardarDocumentoUnidad(id, tipo, archivo, new Date(`${vence}T12:00`))
+      .then(() => { estado.aviso = "Documento subido."; cargarDetalleUnidad(id); })
+      .catch(() => { estado.aviso = "No se pudo subir el documento (imagen o PDF de menos de 10 MB)."; })
+      .finally(() => { estado.procesando = false; cargarUnidades().then(pintar); });
+    return;
+  }
+  if (accion === "uni-mant") {
+    const id = estado.unidad.seleccion;
+    const leer = (x) => (document.getElementById(x)?.value || "").trim();
+    if (!id || !leer("mant-fecha") || !leer("mant-taller") || !leer("mant-tipo") || estado.procesando) return;
+    const archivos = [...(document.getElementById("mant-evid")?.files || [])];
+    estado.procesando = true;
+    pintar();
+    FB.agregarMantenimiento(id, {
+      fecha: new Date(`${leer("mant-fecha")}T12:00`),
+      taller: leer("mant-taller"),
+      tipo: leer("mant-tipo"),
+      kilometraje: Number(leer("mant-km")) || null,
+      costo: Number(leer("mant-costo")) || null,
+    }, archivos)
+      .then(() => { estado.aviso = "Mantenimiento registrado."; cargarDetalleUnidad(id); })
+      .catch(() => { estado.aviso = "No se pudo registrar el mantenimiento."; })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1277,7 +1515,7 @@ function manejar(accion, datos) {
     pintar();
     FB.crearCuentaSoporte(correo, nombre)
       .then((r) => { estado.soporte.enlace = r.enlace; estado.aviso = "Cuenta de soporte creada."; })
-      .catch((error) => { estado.aviso = error.message; })
+      .catch((error) => { estado.aviso = mensajeError(error); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1377,7 +1615,7 @@ function manejar(accion, datos) {
         estado.aviso = "Ruta guardada.";
         location.hash = "#/rutas";
       })
-      .catch((error) => { b.error = error.message || "No se pudo guardar la ruta."; })
+      .catch((error) => { b.error = mensajeError(error, "No se pudo guardar la ruta."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1400,7 +1638,8 @@ function manejar(accion, datos) {
     }
     estado.procesando = true;
     pintar();
-    FB.guardarSalida({ id: b.id, rutaId: b.rutaId, operadorId: b.operadorId, fecha: new Date(`${b.fecha}T${b.hora}`), total: Number(b.capacidad) })
+    const unidadSel = estado.unidades.find((u) => u.id === b.unidadId);
+    FB.guardarSalida({ id: b.id, rutaId: b.rutaId, operadorId: b.operadorId, fecha: new Date(`${b.fecha}T${b.hora}`), total: Number(b.capacidad), unidadId: b.unidadId, unidad: unidadSel ? nombreUnidad(unidadSel) : "" })
       .then(async () => {
         estado.filtros.salidas.fecha = b.fecha;
         estado.borradorSalida = null;
@@ -1408,7 +1647,7 @@ function manejar(accion, datos) {
         estado.aviso = b.id ? "Salida actualizada." : "Salida publicada.";
         location.hash = "#/salidas";
       })
-      .catch((error) => { estado.aviso = error.message || "No se pudo guardar la salida."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo guardar la salida."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1419,7 +1658,7 @@ function manejar(accion, datos) {
     FB.cancelarSalida(datos.id)
       .then(() => cargarCatalogo())
       .then(() => { estado.aviso = "Salida cancelada."; })
-      .catch((error) => { estado.aviso = error.message || "No se pudo cancelar la salida."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo cancelar la salida."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1432,7 +1671,7 @@ function manejar(accion, datos) {
     FB.actualizarReporte(item.id, nuevo)
       .then(() => cargarIncidencias())
       .then(() => { estado.aviso = "Estado del reporte actualizado."; })
-      .catch((error) => { estado.aviso = error.message || "No se pudo actualizar el reporte."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo actualizar el reporte."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1444,7 +1683,7 @@ function manejar(accion, datos) {
     FB.actualizarReporte(item.id, "Cerrado")
       .then(() => cargarIncidencias())
       .then(() => { estado.aviso = `${item.id} cerrado.`; })
-      .catch((error) => { estado.aviso = error.message || "No se pudo cerrar el reporte."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo cerrar el reporte."); })
       .finally(() => { estado.procesando = false; pintar(); });
     return;
   }
@@ -1455,33 +1694,38 @@ function manejar(accion, datos) {
   }
   if (accion === "guardar-perfil") {
     const nombre = document.getElementById("per-nombre").value.trim();
-    const correo = document.getElementById("per-correo").value.trim();
     const tel = document.getElementById("per-tel").value.trim();
-    const dir = document.getElementById("per-dir").value.trim();
-    if (!nombre || !correo.includes("@") || tel.replace(/\D/g, "").length < 10 || !dir) {
-      estado.aviso = "Revisa nombre, correo, teléfono de 10 dígitos y dirección.";
+    if (nombre.length < 3 || tel.replace(/\D/g, "").length < 10) {
+      estado.aviso = "Revisa el nombre y que el teléfono tenga 10 dígitos.";
       pintar();
       return;
     }
-    estado.perfil.nombre = nombre;
-    estado.perfil.corto = nombre.split(" ").slice(0, 2).join(" ");
-    estado.perfil.correo = correo;
-    estado.perfil.telefono = tel;
-    estado.perfil.direccion = dir;
-    estado.aviso = "Datos de contacto guardados.";
-    pintar();
+    FB.guardarPerfil(nombre, tel)
+      .then(() => {
+        const palabras = nombre.split(/\s+/).filter(Boolean);
+        estado.perfil.nombre = nombre;
+        estado.perfil.corto = palabras.slice(0, 2).join(" ");
+        estado.perfil.iniciales = palabras.slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+        estado.perfil.telefono = tel;
+        estado.aviso = "Datos guardados.";
+      })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudieron guardar tus datos."); })
+      .finally(pintar);
     return;
   }
   if (accion === "cambiar-clave") {
+    const actual = document.getElementById("per-actual").value;
     const nueva = document.getElementById("per-nueva").value;
     const confirma = document.getElementById("per-confirma").value;
-    if (nueva.length < 8 || nueva !== confirma) {
-      estado.aviso = "La contraseña nueva debe tener 8 caracteres y coincidir.";
+    if (!actual || nueva.length < 8 || nueva !== confirma) {
+      estado.aviso = "Escribe tu contraseña actual; la nueva debe tener 8 caracteres y coincidir.";
       pintar();
       return;
     }
-    estado.aviso = "Contraseña actualizada en esta demostración.";
-    pintar();
+    FB.cambiarClave(actual, nueva)
+      .then(() => { estado.aviso = "Contraseña actualizada."; })
+      .catch((error) => { estado.aviso = mensajeError(error, "No se pudo cambiar la contraseña."); })
+      .finally(pintar);
   }
 }
 
@@ -1513,6 +1757,7 @@ document.getElementById("app").addEventListener("input", (evento) => {
   if (filtro === "salidas") estado.filtros.salidas.texto = valor;
   if (filtro === "incidencias") estado.filtros.incidencias.texto = valor;
   if (filtro === "usuarios") estado.filtros.usuarios.texto = valor;
+  if (filtro === "aud-texto") estado.auditoria.texto = valor;
   pintar();
 });
 
@@ -1533,6 +1778,11 @@ document.getElementById("app").addEventListener("change", (evento) => {
   if (filtro === "usr-rol") estado.filtros.usuarios.rol = valor;
   if (filtro === "usr-ver") estado.filtros.usuarios.verificacion = valor;
   if (filtro === "sop-filtro") estado.soporte.filtro = valor;
+  if (filtro === "aud-accion") estado.auditoria.accion = valor;
+  if (filtro === "aud-dias") {
+    estado.auditoria.dias = Number(valor);
+    cargarAuditoria().then(pintar);
+  }
   if (filtro === "mon-ruta") estado.monitoreo.ruta = valor;
   if (filtro === "mon-operador") estado.monitoreo.operador = valor;
   if (filtro === "mon-dias") {
@@ -1552,6 +1802,9 @@ document.getElementById("app").addEventListener("submit", (evento) => {
   if (evento.target.id === "form-tarifas") manejar("guardar-tarifas", {});
   if (evento.target.id === "form-respuesta") manejar("caso-responder", {});
   if (evento.target.id === "form-soporte") manejar("crear-soporte", {});
+  if (evento.target.id === "form-unidad") manejar("uni-guardar", {});
+  if (evento.target.id === "form-doc-unidad") manejar("uni-doc", {});
+  if (evento.target.id === "form-mant") manejar("uni-mant", {});
 });
 
 window.addEventListener("hashchange", () => {
@@ -1578,6 +1831,12 @@ window.addEventListener("hashchange", () => {
   }
   if (estado.sesion && path === "/monitoreo") cargarMonitoreo().then(pintar);
   if (estado.sesion && path === "/soporte") cargarSoporte();
+  if (estado.sesion && path === "/auditoria") {
+    estado.auditoria.cargando = true;
+    pintar();
+    cargarAuditoria().then(pintar);
+  }
+  if (estado.sesion && (path === "/unidades" || path.startsWith("/salidas"))) cargarUnidades().then(repintarSinPerder);
   if (estado.sesion && path === "/tarifas") {
     estado.tarifas.cargando = true;
     pintar();

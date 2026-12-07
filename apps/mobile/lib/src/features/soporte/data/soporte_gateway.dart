@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../auth/data/datasources/firestore_failures.dart';
 import '../domain/entities/caso.dart';
+import '../../../core/logging/app_logger.dart';
 
 /// Casos de soporte y su chat en `casos/{id}/mensajes` (#122).
 abstract interface class SoporteGateway {
@@ -165,7 +166,8 @@ class FirestoreSoporteGateway implements SoporteGateway {
       });
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('soporte_gateway.dart: $e\n$st');
       throw const NetworkFailure();
     }
   }

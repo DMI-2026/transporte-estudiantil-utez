@@ -141,7 +141,7 @@ class _Resumen extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         const AppAlert(
-          title: 'Pago de demostración',
+          title: 'Pago con Mercado Pago',
           message:
               'La reserva queda pendiente de pago. Se abre Mercado Pago; la aprobación la confirma el servidor (webhook), no la app.',
         ),

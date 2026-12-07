@@ -7,16 +7,33 @@ import { MercadoPagoService } from "../services/mercadopago";
 import { PaymentPreferenceRequest, PaymentWebhookPayload } from "../models/pagos";
 import {
   decidirPagoAprobado,
+  esErrorTransitorio,
   limiteParaPagar,
   montoDeSalida,
   pagoOperador,
   precioDeParada,
   reglaDesde,
+  puedeCrearPreferencia,
+  reembolsoLiberaAsiento,
   resumirCobros,
+  webhookPuedeCambiar,
 } from "../utils/cobro";
+import { exigirAdministrador, exigirOperadorAprobado } from "../utils/permisos";
 
 const db = getFirestore();
-const mp = new MercadoPagoService();
+/** Dominio al que vuelve el checkout (#158): `APP_URL` o el de Hosting del proyecto. */
+function urlApp(): string {
+  const configurada = process.env.APP_URL?.replace(/\/+$/, "");
+  return configurada || `https://${process.env.GCLOUD_PROJECT ?? "utebus-4435b"}.web.app`;
+}
+
+let servicioMp: MercadoPagoService | null = null;
+
+/** Se crea al primer uso para que, sin el token, las demás funciones carguen. */
+function mp(): MercadoPagoService {
+  servicioMp ??= new MercadoPagoService();
+  return servicioMp;
+}
 
 /**
  * Crea preferencia de pago en Mercado Pago.
@@ -47,15 +64,21 @@ export const crearPreferenciaPago = onCall<PaymentPreferenceRequest>(
     const cobro = await calcularCobro(reserva.salidaId, reserva.paradaId);
     const monto = cobro.monto;
 
+    // Un pago ya procesado no se vuelve a crear (#132).
+    const pagoPrevio = await db.collection("pagos").doc(reservaId).get();
+    if (!puedeCrearPreferencia(pagoPrevio.data()?.estado)) {
+      throw new HttpsError("failed-precondition", "Este pago ya se procesó.");
+    }
+
     try {
-      const preference = await mp.createPreference({
+      const preference = await mp().createPreference({
         externalReference: reservaId,
         amount: monto,
         paymentMethodId: metodoPago,
         backUrls: {
-          success: `https://utebus-4435b.web.app/pago/exito?reserva=${reservaId}`,
-          failure: `https://utebus-4435b.web.app/pago/fallo?reserva=${reservaId}`,
-          pending: `https://utebus-4435b.web.app/pago/pendiente?reserva=${reservaId}`,
+          success: `${urlApp()}/pago/exito?reserva=${reservaId}`,
+          failure: `${urlApp()}/pago/fallo?reserva=${reservaId}`,
+          pending: `${urlApp()}/pago/pendiente?reserva=${reservaId}`,
         },
       });
 
@@ -153,77 +176,87 @@ export const mercadoPagoWebhook = onRequest(
     }
 
     const paymentId = dataId;
-    const payment = await mp.getPayment(paymentId);
-    const reservaId = payment.external_reference;
+    try {
+      const payment = await mp().getPayment(paymentId);
+      const reservaId = payment.external_reference;
 
-    if (!reservaId) {
+      if (!reservaId) {
+        response.status(200).json({ received: true });
+        return;
+      }
+
+      await db.runTransaction(async (tx: Transaction) => {
+        const pagoRef = db.collection("pagos").doc(reservaId);
+        const reservaRef = db.collection("reservas").doc(reservaId);
+        const pagoSnap = await tx.get(pagoRef);
+        const reservaSnap = await tx.get(reservaRef);
+        if (!pagoSnap.exists || !reservaSnap.exists) {
+          throw new Error("Pago o reserva no encontrado");
+        }
+
+        const salidaId = reservaSnap.data()?.salidaId;
+        if (typeof salidaId !== "string" || salidaId.length === 0) {
+          throw new Error("Reserva sin salidaId");
+        }
+        const salidaRef = db.collection("salidas").doc(salidaId);
+        const pago = pagoSnap.data()!;
+        const reserva = reservaSnap.data()!;
+
+        // Solo un pago pendiente cambia; uno reembolsado no se re-aprueba (#132).
+        if (!webhookPuedeCambiar(pago.estado)) return;
+
+        if (payment.status === "approved") {
+          const decision = decidirPagoAprobado(
+            reserva.estado,
+            pago.monto,
+            payment.transaction_amount,
+          );
+          tx.update(pagoRef, {
+            estado: "aprobado",
+            mpPaymentId: paymentId,
+            externalId: paymentId,
+            montoPagado: payment.transaction_amount,
+            aprobadoEn: FieldValue.serverTimestamp(),
+            // Pagado pero sin asiento (vencida o monto incompleto): el admin reembolsa.
+            requiereReembolso: decision === "montoIncorrecto" || decision === "reservaNoVigente",
+          });
+          if (decision === "confirmar") {
+            tx.update(reservaRef, {
+              estado: "reservada",
+              actualizadoEn: FieldValue.serverTimestamp(),
+            });
+          } else if (decision !== "yaConfirmada") {
+            logger.warn("Pago aprobado que no confirma la reserva", { reservaId, decision });
+          }
+        } else if (payment.status === "rejected" || payment.status === "cancelled") {
+          tx.update(pagoRef, { estado: "rechazado", mpPaymentId: paymentId });
+          if (reserva.estado === "pendientePago") {
+            tx.update(reservaRef, {
+              estado: "cancelada",
+              actualizadoEn: FieldValue.serverTimestamp(),
+            });
+            tx.update(salidaRef, {
+              asientosDisponibles: FieldValue.increment(1),
+              actualizadoEn: FieldValue.serverTimestamp(),
+            });
+          }
+        }
+      });
+
       response.status(200).json({ received: true });
-      return;
+    } catch (error) {
+      // Mercado Pago reintenta ante un 500; lo demás no se arregla reintentando.
+      const transitorio = esErrorTransitorio(error);
+      logger.error("Error en el webhook de Mercado Pago", { error, paymentId, transitorio });
+      response.status(transitorio ? 500 : 200).json({ received: !transitorio });
     }
-
-    await db.runTransaction(async (tx: Transaction) => {
-      const pagoRef = db.collection("pagos").doc(reservaId);
-      const reservaRef = db.collection("reservas").doc(reservaId);
-      const pagoSnap = await tx.get(pagoRef);
-      const reservaSnap = await tx.get(reservaRef);
-      if (!pagoSnap.exists || !reservaSnap.exists) {
-        throw new Error("Pago o reserva no encontrado");
-      }
-
-      const salidaId = reservaSnap.data()?.salidaId;
-      if (typeof salidaId !== "string" || salidaId.length === 0) {
-        throw new Error("Reserva sin salidaId");
-      }
-      const salidaRef = db.collection("salidas").doc(salidaId);
-      const pago = pagoSnap.data()!;
-      const reserva = reservaSnap.data()!;
-
-      if (payment.status === "approved") {
-        if (pago.estado === "aprobado") return;
-        const decision = decidirPagoAprobado(
-          reserva.estado,
-          pago.monto,
-          payment.transaction_amount,
-        );
-        tx.update(pagoRef, {
-          estado: "aprobado",
-          mpPaymentId: paymentId,
-          externalId: paymentId,
-          montoPagado: payment.transaction_amount,
-          aprobadoEn: FieldValue.serverTimestamp(),
-          // Pagado pero sin asiento (vencida o monto incompleto): el admin reembolsa.
-          requiereReembolso: decision === "montoIncorrecto" || decision === "reservaNoVigente",
-        });
-        if (decision === "confirmar") {
-          tx.update(reservaRef, {
-            estado: "reservada",
-            actualizadoEn: FieldValue.serverTimestamp(),
-          });
-        } else if (decision !== "yaConfirmada") {
-          logger.warn("Pago aprobado que no confirma la reserva", { reservaId, decision });
-        }
-      } else if (payment.status === "rejected" || payment.status === "cancelled") {
-        if (pago.estado === "rechazado") return;
-        tx.update(pagoRef, { estado: "rechazado", mpPaymentId: paymentId });
-        if (reserva.estado === "pendientePago") {
-          tx.update(reservaRef, {
-            estado: "cancelada",
-            actualizadoEn: FieldValue.serverTimestamp(),
-          });
-          tx.update(salidaRef, {
-            asientosDisponibles: FieldValue.increment(1),
-            actualizadoEn: FieldValue.serverTimestamp(),
-          });
-        }
-      }
-    });
-
-    response.status(200).json({ received: true });
   }
 );
 
 /**
- * Reembolso de pago (solo administrador/operador).
+ * Reembolso de pago (solo administrador). Idempotente (#137): marca el pago
+ * `reembolsando` en una transacción, pide el reembolso con la clave fija
+ * `reembolso-{reservaId}` y solo después cancela la reserva y ajusta el cupo.
  */
 export const reembolsarPago = onCall<{ reservaId: string; motivo: string }>(
   async (request) => {
@@ -232,54 +265,54 @@ export const reembolsarPago = onCall<{ reservaId: string; motivo: string }>(
 
     if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
 
-    const userDoc = await db.collection("usuarios").doc(uid).get();
-    const role = userDoc.data()?.rol;
-    if (role !== "administrador" && role !== "operador") {
-      throw new HttpsError("permission-denied", "Solo administrador/operador");
+    // Solo el administrador reembolsa (#126).
+    await exigirAdministrador(uid);
+    if (typeof reservaId !== "string" || !reservaId) {
+      throw new HttpsError("invalid-argument", "Falta la reserva");
     }
 
-    const pagoSnap = await db.collection("pagos").doc(reservaId).get();
-    if (!pagoSnap.exists) throw new HttpsError("not-found", "Pago no encontrado");
+    const pagoRef = db.collection("pagos").doc(reservaId);
+    const reservaRef = db.collection("reservas").doc(reservaId);
 
-    const pago = pagoSnap.data()!;
-    if (pago.estado !== "aprobado") {
-      throw new HttpsError("failed-precondition", "Solo pagos aprobados se reembolsan");
-    }
+    // 1. Tomar el pago: solo uno aprobado (o un reembolso que quedó a medias) sigue.
+    const pago = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(pagoRef);
+      const datos = snap.data();
+      if (!datos) throw new HttpsError("not-found", "Pago no encontrado");
+      if (datos.estado !== "aprobado" && datos.estado !== "reembolsando") {
+        throw new HttpsError("failed-precondition", "Solo pagos aprobados se reembolsan");
+      }
+      if (!datos.mpPaymentId) throw new HttpsError("failed-precondition", "Pago sin datos de reembolso");
+      tx.update(pagoRef, { estado: "reembolsando", reembolsoSolicitadoPor: uid });
+      return datos;
+    });
 
-    const reservaSnap = await db.collection("reservas").doc(reservaId).get();
-    const salidaId = pago.salidaId ?? reservaSnap.data()?.salidaId;
-    if (typeof salidaId !== "string" || salidaId.length === 0 || !pago.mpPaymentId) {
-      throw new HttpsError("failed-precondition", "Pago sin datos de reembolso");
-    }
-
+    // 2. Mercado Pago no repite el reembolso aunque se llame dos veces.
     try {
-      await mp.createRefund(pago.mpPaymentId!);
+      await mp().createRefund(pago.mpPaymentId, undefined, `reembolso-${reservaId}`);
+    } catch (error) {
+      logger.error("Error reembolsando", { error, reservaId });
+      await pagoRef.update({ estado: "aprobado" });
+      throw new HttpsError("internal", "Error procesando reembolso");
+    }
 
-      await db.runTransaction(async (tx) => {
-        const pagoRef = db.collection("pagos").doc(reservaId);
-        const reservaRef = db.collection("reservas").doc(reservaId);
-        const salidaRef = db.collection("salidas").doc(salidaId);
-
-        tx.update(pagoRef, {
-          estado: "reembolsado",
-          reembolsoEn: FieldValue.serverTimestamp(),
-          motivoReembolso: motivo,
-        });
-        tx.update(reservaRef, {
-          estado: "cancelada",
-          actualizadoEn: FieldValue.serverTimestamp(),
-        });
-        tx.update(salidaRef, {
+    // 3. Registrar el reembolso y regresar el asiento si la reserva estaba confirmada.
+    await db.runTransaction(async (tx) => {
+      const reserva = (await tx.get(reservaRef)).data();
+      tx.update(pagoRef, {
+        estado: "reembolsado",
+        reembolsoEn: FieldValue.serverTimestamp(),
+        motivoReembolso: motivo,
+      });
+      if (reserva && reembolsoLiberaAsiento(reserva.estado)) {
+        tx.update(reservaRef, { estado: "cancelada", actualizadoEn: FieldValue.serverTimestamp() });
+        tx.update(db.collection("salidas").doc(reserva.salidaId), {
           asientosDisponibles: FieldValue.increment(1),
           actualizadoEn: FieldValue.serverTimestamp(),
         });
-      });
-
-      return { success: true };
-    } catch (error) {
-      logger.error("Error reembolsando", { error, reservaId });
-      throw new HttpsError("internal", "Error procesando reembolso");
-    }
+      }
+    });
+    return { success: true };
   }
 );
 
@@ -329,10 +362,7 @@ function inicioDeSemana(ahora: Date): Date {
 export const gananciasOperador = onCall(async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
-  const usuario = await db.collection("usuarios").doc(uid).get();
-  if (usuario.data()?.rol !== "operador") {
-    throw new HttpsError("permission-denied", "Solo operadores");
-  }
+  await exigirOperadorAprobado(uid);
 
   const salidas = await db
     .collection("salidas")

@@ -1,11 +1,12 @@
 // Servicio Mercado Pago - Wrapper tipado
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { MercadoPagoConfig, Payment, Preference } from "mercadopago";
+import { MercadoPagoConfig, Payment, PaymentRefund, Preference } from "mercadopago";
 import { MercadoPagoPayment, MercadoPagoPreference } from "../models/pagos";
 
 export class MercadoPagoService {
   private readonly preference: Preference;
   private readonly payment: Payment;
+  private readonly refund: PaymentRefund;
 
   constructor() {
     const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
@@ -13,9 +14,11 @@ export class MercadoPagoService {
       throw new Error("MERCADOPAGO_ACCESS_TOKEN no configurado en Functions config");
     }
 
-    const client = new MercadoPagoConfig({ accessToken });
+    // Sin respuesta en 5 s se corta, para no colgar la función (#138).
+    const client = new MercadoPagoConfig({ accessToken, options: { timeout: 5000 } });
     this.preference = new Preference(client);
     this.payment = new Payment(client);
+    this.refund = new PaymentRefund(client);
   }
 
   async createPreference(params: {
@@ -23,12 +26,13 @@ export class MercadoPagoService {
     amount: number;
     paymentMethodId: string;
     backUrls: { success: string; failure: string; pending: string };
-  }): Promise<Preference> {
-    return this.preference.create({
+  }): Promise<MercadoPagoPreference> {
+    const respuesta = await this.preference.create({
       body: {
         external_reference: params.externalReference,
         items: [
           {
+            id: params.externalReference,
             title: "Reserva de asiento transporte UTEZ",
             quantity: 1,
             unit_price: params.amount,
@@ -41,19 +45,29 @@ export class MercadoPagoService {
         },
         back_urls: params.backUrls,
         auto_return: "approved",
-        notification_url: `https://${process.env.GCLOUD_PROJECT}.cloudfunctions.net/mercadoPagoWebhook`,
+        notification_url: `https://us-central1-${process.env.GCLOUD_PROJECT}.cloudfunctions.net/mercadoPagoWebhook`,
       },
-    }) as Promise<MercadoPagoPreference>;
+    });
+    if (!respuesta.id || !respuesta.init_point) {
+      throw new Error("Mercado Pago no devolvió la preferencia");
+    }
+    return {
+      id: respuesta.id,
+      init_point: respuesta.init_point,
+      sandbox_init_point: respuesta.sandbox_init_point ?? "",
+      external_reference: respuesta.external_reference ?? params.externalReference,
+    };
   }
 
   async getPayment(paymentId: string): Promise<MercadoPagoPayment> {
-    return this.payment.get({ id: paymentId }) as Promise<MercadoPagoPayment>;
+    return (await this.payment.get({ id: paymentId })) as unknown as MercadoPagoPayment;
   }
 
-  async createRefund(paymentId: string, amount?: number): Promise<any> {
-    return this.payment.refund({
-      id: paymentId,
+  async createRefund(paymentId: string, amount?: number, idempotencyKey?: string): Promise<unknown> {
+    return this.refund.create({
+      payment_id: paymentId,
       ...(amount === undefined ? {} : { body: { amount } }),
+      ...(idempotencyKey ? { requestOptions: { idempotencyKey } } : {}),
     });
   }
 

@@ -2,6 +2,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue, GeoPoint } from "firebase-admin/firestore";
+import { esOperadorAprobado, exigirOperadorAprobado } from "../utils/permisos";
 
 const db = getFirestore();
 
@@ -25,8 +26,9 @@ export const crearSalida = onCall<{
   const { rutaId, fechaHoraSalida, asientosTotales, operadorId } = request.data;
 
   const operadorSnap = await db.collection("usuarios").doc(operadorId).get();
-  if (!operadorSnap.exists || operadorSnap.data()?.rol !== "operador") {
-    throw new HttpsError("invalid-argument", "Operador inválido");
+  // Solo un operador verificado por administración (expediente aprobado) recibe salidas.
+  if (!esOperadorAprobado(operadorSnap.data())) {
+    throw new HttpsError("failed-precondition", "El operador no está verificado. Aprueba su expediente antes de asignarle salidas.");
   }
 
   const rutaSnap = await db.collection("rutas").doc(rutaId).get();
@@ -64,6 +66,7 @@ export const actualizarUbicacionSalida = onCall<{
   if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
   const salida = salidaSnap.data()!;
+  if (salida.operadorId === uid) await exigirOperadorAprobado(uid);
   if (salida.operadorId !== uid) {
     throw new HttpsError("permission-denied", "No eres el operador de esta salida");
   }
@@ -93,6 +96,7 @@ export const iniciarSalida = onCall<{ salidaId: string }>(async (request) => {
   if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
   const salida = salidaSnap.data()!;
+  if (salida.operadorId === uid) await exigirOperadorAprobado(uid);
   if (salida.operadorId !== uid) {
     throw new HttpsError("permission-denied", "No autorizado");
   }
@@ -123,6 +127,7 @@ export const finalizarSalida = onCall<{ salidaId: string }>(async (request) => {
   if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
   const salida = salidaSnap.data()!;
+  if (salida.operadorId === uid) await exigirOperadorAprobado(uid);
   if (salida.operadorId !== uid) {
     throw new HttpsError("permission-denied", "No autorizado");
   }

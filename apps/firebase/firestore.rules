@@ -78,9 +78,28 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/usuarios/$(operadorUid)).data.estadoVerificacion == 'aprobada';
     }
 
+    function unidadAsignable(unidadId) {
+      return exists(/databases/$(database)/documents/unidades/$(unidadId))
+        && get(/databases/$(database)/documents/unidades/$(unidadId)).data.asignable == true;
+    }
+
+    // Si la escritura cambia la unidad, debe estar activa y con documentos vigentes (#124).
+    function unidadValida() {
+      return !('unidadId' in request.resource.data)
+        || ('unidadId' in resource.data && request.resource.data.unidadId == resource.data.unidadId)
+        || unidadAsignable(request.resource.data.unidadId);
+    }
+
+    // Operador asignado y con cuenta aprobada: uno suspendido pierde el acceso (#126).
     function salidaAsignadaAOperador(salidaId) {
-      return exists(/databases/$(database)/documents/salidas/$(salidaId))
+      return cuentaAprobada()
+        && exists(/databases/$(database)/documents/salidas/$(salidaId))
         && get(/databases/$(database)/documents/salidas/$(salidaId)).data.operadorId == uid();
+    }
+
+    function camposPropiosSiempre() {
+      return ['telefono', 'contactoEmergencia', 'preferenciasNotificacion',
+        'terminosVersion', 'terminosAceptadosEn', 'actualizadoEn'];
     }
 
     match /usuarios/{userId} {
@@ -92,9 +111,14 @@ service cloud.firestore {
         && request.resource.data.rol in ['estudiante', 'operador']
         && request.resource.data.estadoVerificacion == 'pendiente';
 
+      // El usuario solo cambia sus datos de contacto y preferencias. Nombre,
+      // matrícula, carrera y credencial solo mientras no está aprobado (#134).
       allow update: if isSignedIn() && (
         (userId == uid()
-          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rol', 'estadoVerificacion', 'email', 'creadoEn']))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            resource.data.estadoVerificacion == 'aprobada'
+              ? camposPropiosSiempre()
+              : camposPropiosSiempre().concat(['nombreCompleto', 'matricula', 'carrera', 'fotoCredencialUrl'])))
         || isAdmin()
       );
 
@@ -137,10 +161,13 @@ service cloud.firestore {
       allow read: if isSignedIn() && cuentaAprobada();
 
       // Solo se asignan operadores con expediente aprobado (#114).
-      allow create: if isAdmin() && operadorAprobado(request.resource.data.operadorId);
+      allow create: if isAdmin()
+        && operadorAprobado(request.resource.data.operadorId)
+        && (!('unidadId' in request.resource.data) || unidadAsignable(request.resource.data.unidadId));
       allow delete: if isAdmin();
 
       allow update: if (isAdmin()
+        && unidadValida()
         && (request.resource.data.operadorId == resource.data.operadorId
           || operadorAprobado(request.resource.data.operadorId))) || (
         // Soporte solo cancela salidas ya marcadas con aviso (unidad descompuesta).
@@ -150,6 +177,7 @@ service cloud.firestore {
         && 'avisoRetraso' in resource.data
       ) || (
         isOperador()
+        && cuentaAprobada()
         && resource.data.operadorId == uid()
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly([
@@ -179,6 +207,12 @@ service cloud.firestore {
       }
     }
 
+    // Bitácora de auditoría (#24): solo Cloud Functions escribe; nadie borra.
+    match /auditoria/{eventoId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // KPIs diarios (#121): los calcula Cloud Functions.
     match /kpis/{dia} {
       allow read: if isAdmin();
@@ -189,6 +223,27 @@ service cloud.firestore {
     match /eventosConduccion/{eventoId} {
       allow read: if isAdmin();
       allow write: if false;
+    }
+
+    // Unidades con sus documentos y mantenimientos (#124). `asignable` lo
+    // calcula Cloud Functions (activa y sin documentos vencidos).
+    match /unidades/{unidadId} {
+      allow read: if isSignedIn() && cuentaAprobada();
+      allow create: if isAdmin();
+      allow update: if isAdmin()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['asignable', 'vencimientos']);
+      allow delete: if isAdmin();
+
+      match /documentos/{tipo} {
+        allow read: if isAdmin() || isSoporte();
+        allow write: if isAdmin()
+          && tipo in ['tarjetaCirculacion', 'refrendo', 'seguro', 'verificacion', 'permiso'];
+      }
+
+      match /mantenimientos/{mantenimientoId} {
+        allow read: if isAdmin() || isSoporte();
+        allow write: if isAdmin();
+      }
     }
 
     // Casos de soporte con su chat (#122).
@@ -243,7 +298,8 @@ service cloud.firestore {
 
     // Alertas de desvío y detención (#116): las crea y cierra Cloud Functions.
     match /alertas/{alertaId} {
-      allow read: if isAdmin() || (isOperador() && resource.data.operadorId == uid());
+      allow read: if isAdmin()
+        || (isOperador() && cuentaAprobada() && resource.data.operadorId == uid());
       allow write: if false;
     }
 
@@ -303,14 +359,15 @@ service cloud.firestore {
         resource.data.estudianteId == uid() || isAdmin()
       );
 
-      allow create: if isSignedIn()
-        && isEstudiante()
-        && cuentaAprobada()
-        && request.resource.data.estudianteId == uid()
-        && request.resource.data.estado == 'pendiente'
-        && request.resource.data.keys().hasAll(['reservaId', 'salidaId', 'estudianteId', 'estado', 'creadoEn']);
+      // Solo crearPreferenciaPago (Admin SDK) escribe pagos, con el monto del servidor (#133).
+      allow create, update, delete: if false;
+    }
 
-      allow update, delete: if false;
+    // La evidencia solo puede ser una URL de Firebase Storage (#135).
+    function fotoUrlValida() {
+      return !('fotoUrl' in request.resource.data)
+        || (request.resource.data.fotoUrl is string
+          && request.resource.data.fotoUrl.matches('https://firebasestorage[.]googleapis[.]com/.*'));
     }
 
     match /reportes/{reporteId} {
@@ -326,6 +383,7 @@ service cloud.firestore {
         && cuentaAprobada()
         && request.resource.data.reportadoPor == uid()
         && request.resource.data.estado == 'abierto'
+        && fotoUrlValida()
         && request.resource.data.keys().hasAll(['reportadoPor', 'tipo', 'descripcion', 'estado', 'creadoEn'])
         // Con salida, solo quien participa en ella (#119).
         && (!('salidaId' in request.resource.data)
@@ -337,6 +395,7 @@ service cloud.firestore {
         isAdmin()
         || (resource.data.reportadoPor == uid()
           && request.resource.data.reportadoPor == uid()
+          && fotoUrlValida()
           && request.resource.data.estado in ['abierto', 'cerrado'])
       );
 

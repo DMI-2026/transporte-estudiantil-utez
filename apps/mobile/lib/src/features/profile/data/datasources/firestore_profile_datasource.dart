@@ -5,6 +5,7 @@ import '../../../auth/data/datasources/firestore_failures.dart';
 import '../../domain/entities/perfil_estudiante.dart';
 import '../models/perfil_firestore_mapper.dart';
 import 'profile_datasource.dart';
+import '../../../../core/logging/app_logger.dart';
 
 /// Perfil del estudiante en `usuarios/{uid}`.
 ///
@@ -52,7 +53,8 @@ class FirestoreProfileDataSource implements ProfileDataSource {
       rethrow;
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_profile_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
@@ -65,8 +67,9 @@ class FirestoreProfileDataSource implements ProfileDataSource {
     try {
       await _doc().update({
         'telefono': telefono,
-        'contactoEmergencia':
-            PerfilFirestoreMapper.contactoAFirestore(contactoEmergencia),
+        'contactoEmergencia': PerfilFirestoreMapper.contactoAFirestore(
+          contactoEmergencia,
+        ),
         'actualizadoEn': FieldValue.serverTimestamp(),
       });
       return await fetchPerfil();
@@ -74,7 +77,8 @@ class FirestoreProfileDataSource implements ProfileDataSource {
       rethrow;
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_profile_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
@@ -94,7 +98,8 @@ class FirestoreProfileDataSource implements ProfileDataSource {
       rethrow;
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_profile_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
@@ -114,7 +119,8 @@ class FirestoreProfileDataSource implements ProfileDataSource {
       rethrow;
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_profile_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }

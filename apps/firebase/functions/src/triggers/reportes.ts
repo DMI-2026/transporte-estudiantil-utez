@@ -2,7 +2,8 @@
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import * as logger from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
-import { getMessaging, Message } from "firebase-admin/messaging";
+import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
+import { avisar } from "../utils/avisos";
 
 const db = getFirestore();
 const messaging = getMessaging();
@@ -40,28 +41,12 @@ export const onReporteCreated = onDocumentCreated("reportes/{reporteId}", async 
       ? `${reporte.descripcion.slice(0, 100)}...`
       : (reporte.descripcion as string) || String(tipo ?? "incidencia");
 
-  for (const destId of destinatarios) {
-    const tokensSnap = await db
-      .collection("usuarios")
-      .doc(destId)
-      .collection("dispositivos")
-      .get();
-    const tokens = tokensSnap.docs
-      .map((doc) => doc.data().fcmToken ?? doc.data().token)
-      .filter(Boolean);
-    if (tokens.length === 0) continue;
-
-    const message: Message = {
-      notification: { title, body },
-      data: {
-        reporteId,
-        tipo: String(tipo ?? ""),
-        salidaId: salidaId || "",
-      },
-      tokens,
-    };
-    await messaging.sendEachForMulticast(message);
-  }
+  // Un token inválido ya no corta el envío al resto (#150).
+  await avisar(destinatarios, title, body, {
+    reporteId,
+    tipo: String(tipo ?? ""),
+    salidaId: salidaId || "",
+  });
 
   logger.info("Notificación reporte enviada", {
     reporteId,
@@ -91,7 +76,7 @@ export const onReporteUpdated = onDocumentUpdated("reportes/{reporteId}", async 
     .filter(Boolean);
   if (tokens.length === 0) return;
 
-  const message: Message = {
+  const message: MulticastMessage = {
     notification: {
       title: "Tu reporte fue atendido",
       body: "El equipo revisó tu reporte",

@@ -15,7 +15,7 @@ void main() {
     await montar(tester, repo);
 
     expect(find.text('Iniciar sesión'), findsOneWidget);
-    expect(find.text('Bienvenida de nuevo'), findsOneWidget);
+    expect(find.text('Te damos la bienvenida'), findsOneWidget);
 
     await tester.enterText(
       find.byKey(const Key('campo-correo')),
@@ -63,5 +63,21 @@ void main() {
     expect(find.text('No pudimos iniciar sesión'), findsOneWidget);
     expect(find.textContaining('conexión'), findsOneWidget);
     expect(find.textContaining('Instance of'), findsNothing);
+  });
+
+  testWidgets('en release no muestra credenciales demo ni avisos técnicos', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LoginPage(
+          repository: FakeAuthRepository(isAvailable: false),
+          ayudasDeDesarrollo: false,
+        ),
+      ),
+    );
+    expect(find.text('Datos de demostración'), findsNothing);
+    expect(find.text('Firebase desactivado'), findsNothing);
+    expect(find.text('Servicio no disponible'), findsOneWidget);
   });
 }

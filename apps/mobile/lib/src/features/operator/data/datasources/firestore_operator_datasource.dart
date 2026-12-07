@@ -16,6 +16,7 @@ import 'llegada_gateway.dart';
 import 'operator_datasource.dart';
 import 'pasajeros_gateway.dart';
 import 'validador_qr_gateway.dart';
+import '../../../../core/logging/app_logger.dart';
 
 /// Salidas, reportes y perfil del operador en Firestore.
 class FirestoreOperatorDataSource implements OperatorDataSource {
@@ -219,7 +220,8 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
       throw firestoreFailureDesde(e.code);
     } on AppFailure {
       rethrow;
-    } catch (_) {
+    } catch (e, st) {
+      AppLogger.error('firestore_operator_datasource.dart: $e\n$st');
       throw const FirestoreFailure();
     }
   }
@@ -284,8 +286,9 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   Future<Reporte> enviarReporte(NuevoReporte reporte) => _proteger(() async {
     final uid = _requireUid();
     final doc = firestore.collection('reportes').doc();
-    final salidaId =
-        ReporteFirestoreMapper.salidaIdDesdeReferencia(reporte.referencia);
+    final salidaId = ReporteFirestoreMapper.salidaIdDesdeReferencia(
+      reporte.referencia,
+    );
 
     String? fotoUrl;
     final evidenciaLocal = reporte.evidencia;
@@ -340,8 +343,9 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
     }
 
     final contacto = data['contactoEmergencia'];
-    final contactoMap =
-        contacto is Map ? Map<String, dynamic>.from(contacto) : null;
+    final contactoMap = contacto is Map
+        ? Map<String, dynamic>.from(contacto)
+        : null;
 
     return PerfilOperador(
       nombre: (data['nombreCompleto'] as String?)?.trim().isNotEmpty == true
@@ -355,18 +359,18 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
       direccion: 'No disponible',
       unidad: unidad,
       cupoUnidad: cupo,
-      contactoNombre: (contactoMap?['nombre'] as String?)?.trim().isNotEmpty ==
-              true
+      contactoNombre:
+          (contactoMap?['nombre'] as String?)?.trim().isNotEmpty == true
           ? (contactoMap!['nombre'] as String).trim()
           : 'No disponible',
       contactoParentesco:
           (contactoMap?['parentesco'] as String?)?.trim().isNotEmpty == true
-              ? (contactoMap!['parentesco'] as String).trim()
-              : '—',
+          ? (contactoMap!['parentesco'] as String).trim()
+          : '—',
       contactoTelefono:
           (contactoMap?['telefono'] as String?)?.trim().isNotEmpty == true
-              ? (contactoMap!['telefono'] as String).trim()
-              : 'No disponible',
+          ? (contactoMap!['telefono'] as String).trim()
+          : 'No disponible',
       licencia: 'No disponible',
       vigenciaLicencia: DateTime(2099, 1, 1),
       documentos: const [],

@@ -1,8 +1,9 @@
 // Endpoints de Notificaciones Push (FCM)
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import { getMessaging, Message } from "firebase-admin/messaging";
+import { getFirestore } from "firebase-admin/firestore";
+import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
+import { esOperadorAprobado, exigirAdministrador } from "../utils/permisos";
 
 const db = getFirestore();
 const messaging = getMessaging();
@@ -24,12 +25,8 @@ export const enviarNotificacion = onCall<SendNotificationRequest>(
 
     if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
 
-    // Solo admin/operador puede enviar notificaciones arbitrarias
-    const userDoc = await db.collection("usuarios").doc(uid).get();
-    const role = userDoc.data()?.rol;
-    if (role !== "administrador" && role !== "operador") {
-      throw new HttpsError("permission-denied", "Solo administrador/operador");
-    }
+    // Push a cualquier usuario: solo el administrador (#126).
+    await exigirAdministrador(uid);
 
     // Obtener tokens FCM del usuario
     const tokensSnap = await db.collection("usuarios").doc(userId).collection("dispositivos").get();
@@ -41,7 +38,7 @@ export const enviarNotificacion = onCall<SendNotificationRequest>(
       return { sent: 0, message: "Usuario sin dispositivos registrados" };
     }
 
-    const message: Message = {
+    const message: MulticastMessage = {
       notification: { title, body },
       data: data || {},
       tokens,
@@ -60,11 +57,12 @@ export const enviarNotificacion = onCall<SendNotificationRequest>(
           }
         });
         if (invalidTokens.length > 0) {
-          const batch = db.batch();
-          invalidTokens.forEach((token) => {
-            const deviceRef = db.collection("usuarios").doc(userId).collection("dispositivos").where("token", "==", token).limit(1);
-            // Nota: en producción usar query snapshot para borrar
-          });
+          // Borrar los dispositivos cuyo token ya no existe.
+          const dispositivos = db.collection("usuarios").doc(userId).collection("dispositivos");
+          for (const token of invalidTokens) {
+            const snap = await dispositivos.where("token", "==", token).get();
+            await Promise.all(snap.docs.map((d) => d.ref.delete()));
+          }
         }
       }
 
@@ -91,8 +89,9 @@ export const notificarPasajerosSalida = onCall<{ salidaId: string; title: string
     if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
     const salida = salidaSnap.data()!;
-    const callerRol = (await db.collection("usuarios").doc(uid).get()).data()?.rol;
-    if (salida.operadorId !== uid && callerRol !== "administrador") {
+    const caller = (await db.collection("usuarios").doc(uid).get()).data();
+    const esSuOperador = salida.operadorId === uid && esOperadorAprobado(caller);
+    if (!esSuOperador && caller?.rol !== "administrador") {
       throw new HttpsError("permission-denied", "No autorizado");
     }
 
@@ -120,7 +119,7 @@ export const notificarPasajerosSalida = onCall<{ salidaId: string; title: string
         .filter(Boolean);
       if (tokens.length === 0) continue;
 
-      const message: Message = {
+      const message: MulticastMessage = {
         notification: { title, body },
         data: { salidaId, tipo: "salida" },
         tokens,

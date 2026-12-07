@@ -9,4 +9,7 @@ if (-not (Test-Path "node_modules")) {
   npm install
 }
 
+$confirmacion = Read-Host "Esto escribe datos y cuentas demo en el proyecto real utebus-4435b. Escribe utebus-4435b para continuar"
+if ($confirmacion -ne "utebus-4435b") { Write-Host "Cancelado."; exit 1 }
+$env:SEED_CONFIRMAR_PROYECTO = "utebus-4435b"
 node seed-demo-data.mjs

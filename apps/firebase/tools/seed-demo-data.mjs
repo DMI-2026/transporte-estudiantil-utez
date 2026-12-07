@@ -13,6 +13,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
+import { randomBytes } from 'node:crypto';
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp, GeoPoint } from 'firebase-admin/firestore';
@@ -23,7 +24,24 @@ const FIREBASE_CLIENT_ID = process.env.FIREBASE_TOOLS_CLIENT_ID ?? null;
 const FIREBASE_CLIENT_SECRET = process.env.FIREBASE_TOOLS_CLIENT_SECRET ?? null;
 
 const projectId = process.env.FIREBASE_PROJECT_ID ?? 'utebus-4435b';
-const demoPassword = 'Pass123!';
+// La contraseña de las cuentas demo no se versiona (#125): SEED_DEMO_PASSWORD=...
+const demoPassword = process.env.SEED_DEMO_PASSWORD ?? '';
+
+/**
+ * El seed crea cuentas demo, incluida una de administrador (#125). Fuera del
+ * emulador exige confirmar el proyecto para no escribir en el real por error.
+ */
+function confirmarDestino() {
+  if (demoPassword.length < 8) {
+    throw new Error('Define SEED_DEMO_PASSWORD (mínimo 8 caracteres) con la contraseña de las cuentas demo.');
+  }
+  if (process.env.FIRESTORE_EMULATOR_HOST) return;
+  if (process.env.SEED_CONFIRMAR_PROYECTO === projectId) return;
+  throw new Error(
+    `El seed escribiría en el proyecto real "${projectId}" (crea cuentas demo, incluida una de administrador). ` +
+      `Para confirmarlo define SEED_CONFIRMAR_PROYECTO=${projectId}; para probar usa el emulador (FIRESTORE_EMULATOR_HOST).`,
+  );
+}
 let adminAppReady = false;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const backendRoot = path.resolve(__dirname, '..');
@@ -197,6 +215,7 @@ async function ensureDemoAuthUsers() {
 }
 
 async function seed() {
+  confirmarDestino();
   const db = await createDb();
   const now = Timestamp.now();
   const tomorrow = Timestamp.fromDate(
@@ -298,6 +317,8 @@ async function seed() {
     .doc('qr')
     .set({
       qrSecret: 'demo-qr-secret-no-usar-en-produccion',
+      // Clave de firma de los pases (#144): aleatoria aun en demo.
+      claveFirma: randomBytes(32).toString('base64url'),
       qrExpiraEn: Timestamp.fromDate(
         new Date(Date.now() + 48 * 60 * 60 * 1000),
       ),

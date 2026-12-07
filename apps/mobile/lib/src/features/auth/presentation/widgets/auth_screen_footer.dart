@@ -4,11 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 
 /// Pie de pantallas de autenticación: privacidad y datos demo.
 class AuthScreenFooter extends StatelessWidget {
-  const AuthScreenFooter({
-    super.key,
-    this.onDemoData,
-    this.onPrivacy,
-  });
+  const AuthScreenFooter({super.key, this.onDemoData, this.onPrivacy});
 
   final VoidCallback? onDemoData;
   final VoidCallback? onPrivacy;
@@ -34,12 +30,15 @@ class AuthScreenFooter extends StatelessWidget {
             Text('Transporte estudiantil', style: muted),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
-        _FooterTap(
-          label: 'Datos de demostración',
-          style: link,
-          onTap: onDemoData,
-        ),
+        // Sin callback (builds de release) no se ofrecen datos demo (#125).
+        if (onDemoData != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _FooterTap(
+            label: 'Datos de demostración',
+            style: link,
+            onTap: onDemoData,
+          ),
+        ],
       ],
     );
   }
@@ -56,7 +55,14 @@ class _FooterTap extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      child: Text(label, style: style, textAlign: TextAlign.center),
+      child: ConstrainedBox(
+        // Área táctil mínima de 48 dp (#170).
+        constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+        child: Center(
+          widthFactor: 1,
+          child: Text(label, style: style, textAlign: TextAlign.center),
+        ),
+      ),
     );
   }
 }

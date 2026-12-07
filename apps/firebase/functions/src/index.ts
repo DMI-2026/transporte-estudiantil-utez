@@ -1,6 +1,5 @@
 // Punto de entrada principal - exporta todas las Cloud Functions
 import "./init";
-import * as functions from "firebase-functions";
 
 // API endpoints por feature
 export * from "./api/pagos";
@@ -26,3 +25,5 @@ export * from "./triggers/reportes";
 export * from "./triggers/seguridad";
 export * from "./triggers/reportesViaje";
 export * from "./triggers/soporte";
+export * from "./triggers/unidades";
+export * from "./triggers/auditoria";

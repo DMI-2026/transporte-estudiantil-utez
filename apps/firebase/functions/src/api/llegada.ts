@@ -3,6 +3,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 import { evaluarLlegada } from "../utils/llegada";
+import { exigirOperadorAprobado } from "../utils/permisos";
 
 const db = getFirestore();
 
@@ -27,6 +28,7 @@ export const registrarLlegada = onCall<{ salidaId?: string; motivoManual?: strin
     const salida = snap.data();
     if (!salida) throw new HttpsError("not-found", "Salida no encontrada");
     if (salida.operadorId !== uid) throw new HttpsError("permission-denied", "No es tu salida");
+    await exigirOperadorAprobado(uid);
     if (salida.estado !== "enCurso") throw new HttpsError("failed-precondition", "El recorrido no está en curso.");
 
     const paradas = await tx.get(

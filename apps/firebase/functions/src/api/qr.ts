@@ -3,6 +3,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getFirestore, FieldValue, Transaction } from "firebase-admin/firestore";
 import { v4 as uuidv4 } from "uuid";
+import { exigirOperadorAprobado } from "../utils/permisos";
+import { nuevaClaveFirma, verificarPase } from "../utils/firmaPase";
 
 const db = getFirestore();
 
@@ -20,6 +22,7 @@ export const generarQrSalida = onCall<{ salidaId: string }>(
     if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
     const salida = salidaSnap.data()!;
+    if (salida.operadorId === uid) await exigirOperadorAprobado(uid);
     if (salida.operadorId !== uid) {
       throw new HttpsError("permission-denied", "No eres el operador de esta salida");
     }
@@ -36,6 +39,8 @@ export const generarQrSalida = onCall<{ salidaId: string }>(
     const vigente = (await qrRef.get()).data();
     // Conserva el secreto vigente para no invalidar pases ya mostrados.
     if (vigente?.qrSecret && vigente.qrExpiraEn?.toDate() > new Date()) {
+      // QR generado antes de #144: agrega la clave de firma de los pases.
+      if (!vigente.claveFirma) await qrRef.update({ claveFirma: nuevaClaveFirma() });
       return {
         qrSecret: vigente.qrSecret as string,
         expiraEn: vigente.qrExpiraEn.toDate().toISOString(),
@@ -48,6 +53,8 @@ export const generarQrSalida = onCall<{ salidaId: string }>(
 
     await qrRef.set({
       qrSecret,
+      // Firma los pases de los estudiantes; nunca se entrega a ningún cliente.
+      claveFirma: nuevaClaveFirma(),
       qrExpiraEn: expiraEn,
       generadoEn: FieldValue.serverTimestamp(),
       generadoPor: uid,
@@ -66,8 +73,7 @@ export const generarQrSalida = onCall<{ salidaId: string }>(
 
 /**
  * Valida el pase del estudiante escaneado por el operador.
- * Payload esperado del QR estudiante: `{reservaId}|{salidaId}|{qrSecret}`
- * o solo el secreto de la salida si se valida junto con reservaId.
+ * Payload exigido: `{reservaId}|{salidaId}|{firma}` (ver `utils/firmaPase`).
  */
 export const validarQrAbordaje = onCall<{
   salidaId: string;
@@ -84,6 +90,7 @@ export const validarQrAbordaje = onCall<{
     if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
     const salida = salidaSnap.data()!;
+    if (salida.operadorId === uid) await exigirOperadorAprobado(uid);
     if (salida.operadorId !== uid) {
       throw new HttpsError("permission-denied", "No autorizado");
     }
@@ -102,25 +109,21 @@ export const validarQrAbordaje = onCall<{
       throw new HttpsError("failed-precondition", "QR no generado para esta salida");
     }
 
-    const qrData = qrSnap.data()!;
-    const { qrSecret, qrExpiraEn } = qrData;
+    const { claveFirma, qrExpiraEn } = qrSnap.data()!;
+    if (typeof claveFirma !== "string" || !claveFirma) {
+      throw new HttpsError("failed-precondition", "QR no generado para esta salida");
+    }
 
-    const secretoEscaneado = qrScaneado.includes("|")
-      ? qrScaneado.split("|").pop()!
-      : qrScaneado;
-
-    if (secretoEscaneado !== qrSecret) {
+    const verificacion = verificarPase(claveFirma, String(qrScaneado ?? ""), reservaId, salidaId);
+    if (verificacion === "otraReserva") {
+      return { valido: false, motivo: "Reserva no corresponde a esta salida" };
+    }
+    if (verificacion !== "valido") {
       return { valido: false, motivo: "QR inválido" };
     }
 
     if (qrExpiraEn && typeof qrExpiraEn.toDate === "function" && new Date() > qrExpiraEn.toDate()) {
       return { valido: false, motivo: "QR expirado" };
-    }
-
-    // El pase identifica su reserva y su salida: deben ser las solicitadas.
-    const partes = qrScaneado.split("|");
-    if (partes.length === 3 && (partes[0] !== reservaId || partes[1] !== salidaId)) {
-      return { valido: false, motivo: "Reserva no corresponde a esta salida" };
     }
 
     // Lectura y cambio en la misma transacción: dos escaneos no cuentan doble.

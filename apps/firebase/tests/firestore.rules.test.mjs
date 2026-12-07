@@ -28,7 +28,7 @@ test('usuarios: cada quien lee su perfil; el admin lee cualquiera; un anónimo n
   await assertFails(getDoc(doc(anonimo(env), 'usuarios', UIDS.estudiante)));
 });
 
-test('usuarios: el cliente no cambia rol, estadoVerificacion ni email; sí su nombre', async () => {
+test('usuarios: el cliente no cambia rol, estadoVerificacion ni email', async () => {
   const yo = doc(como(env, UIDS.estudiante), 'usuarios', UIDS.estudiante);
   await assertFails(updateDoc(yo, { rol: 'administrador' }));
   await assertFails(updateDoc(yo, { estadoVerificacion: 'rechazada' }));
@@ -36,7 +36,34 @@ test('usuarios: el cliente no cambia rol, estadoVerificacion ni email; sí su no
   const pendiente = doc(como(env, UIDS.estudiantePendiente), 'usuarios', UIDS.estudiantePendiente);
   await assertFails(updateDoc(pendiente, { estadoVerificacion: 'aprobada' }));
   await assertFails(updateDoc(yo, { email: 'otro@utez.edu.mx' }));
-  await assertSucceeds(updateDoc(yo, { nombreCompleto: 'Nuevo nombre' }));
+});
+
+test('usuarios: aprobado no cambia su identidad sin reverificar; pendiente sí corrige sus datos (#134)', async () => {
+  const yo = doc(como(env, UIDS.estudiante), 'usuarios', UIDS.estudiante);
+  await assertFails(updateDoc(yo, { nombreCompleto: 'Otra persona' }));
+  await assertFails(updateDoc(yo, { matricula: '20230000' }));
+  await assertFails(updateDoc(yo, { fotoCredencialUrl: 'https://firebasestorage.googleapis.com/otra.jpg' }));
+  await assertFails(updateDoc(yo, { campoInventado: true }));
+  await assertSucceeds(
+    updateDoc(yo, {
+      telefono: '7771234567',
+      contactoEmergencia: { nombre: 'Ana', parentesco: 'Madre', telefono: '7770000000' },
+      preferenciasNotificacion: { recordatoriosSalida: true },
+      terminosVersion: '1.0',
+      terminosAceptadosEn: new Date(),
+      actualizadoEn: new Date(),
+    }),
+  );
+
+  const pendiente = doc(como(env, UIDS.estudiantePendiente), 'usuarios', UIDS.estudiantePendiente);
+  await assertSucceeds(
+    updateDoc(pendiente, {
+      nombreCompleto: 'Nombre corregido',
+      matricula: '20231234',
+      fotoCredencialUrl: 'https://firebasestorage.googleapis.com/cred.jpg',
+    }),
+  );
+  await assertFails(updateDoc(pendiente, { campoInventado: true }));
 });
 
 test('usuarios: al registrarse solo se permite estudiante u operador en estado pendiente', async () => {
@@ -441,6 +468,77 @@ test('soporte: cada quien ve sus casos; soporte y admin ven y responden todos', 
   await assertFails(getDoc(doc(como(env, 'soporte-1'), 'pagos', 'pago1')));
 });
 
+// --- unidades ---------------------------------------------------------------
+
+test('unidades: solo el admin las edita; una unidad no asignable no se pone en una salida', async () => {
+  const unidad = {
+    placas: 'ABC-123',
+    numeroEconomico: '07',
+    capacidad: 40,
+    estado: 'activa',
+    asignable: true,
+  };
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'unidades', 'u-ok'), unidad);
+    await setDoc(doc(ctx.firestore(), 'unidades', 'u-taller'), { ...unidad, estado: 'enTaller', asignable: false });
+  });
+  const admin = como(env, UIDS.admin);
+  await assertSucceeds(setDoc(doc(admin, 'unidades', 'u-nueva'), unidad));
+  await assertFails(setDoc(doc(como(env, UIDS.operador), 'unidades', 'u-x'), unidad));
+  await assertSucceeds(getDoc(doc(como(env, UIDS.operador), 'unidades', 'u-ok')));
+  // El admin no marca asignable a mano: lo calcula el servidor.
+  await assertFails(updateDoc(doc(admin, 'unidades', 'u-taller'), { asignable: true }));
+
+  await assertSucceeds(setDoc(doc(admin, 'unidades', 'u-ok', 'documentos', 'seguro'), { archivo: 'unidades/u-ok/seguro/a.pdf', vence: new Date() }));
+  await assertSucceeds(setDoc(doc(admin, 'unidades', 'u-ok', 'mantenimientos', 'm1'), { fecha: new Date(), taller: 'Morelos', tipo: 'Afinación' }));
+  await assertFails(getDoc(doc(como(env, UIDS.operador), 'unidades', 'u-ok', 'mantenimientos', 'm1')));
+
+  await assertSucceeds(updateDoc(doc(admin, 'salidas', 's1'), { unidadId: 'u-ok' }));
+  await assertFails(updateDoc(doc(admin, 'salidas', 's1'), { unidadId: 'u-taller' }));
+});
+
+test('un operador suspendido pierde el acceso a sus salidas (#126)', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'usuarios', UIDS.operador), { estadoVerificacion: 'pendiente' });
+  });
+  const db = como(env, UIDS.operador);
+  await assertFails(updateDoc(doc(db, 'salidas', 's1'), { estado: 'enCurso' }));
+  await assertFails(updateDoc(doc(db, 'reservas', `s1_${UIDS.estudiante}`), { estado: 'abordada', actualizadoEn: new Date() }));
+  await assertFails(getDoc(doc(db, 'salidas', 's1', 'privado', 'qr')));
+  await assertFails(getDoc(doc(db, 'reservas', `s1_${UIDS.estudiante}`)));
+});
+
+test('reportes: fotoUrl solo acepta Firebase Storage (#135)', async () => {
+  const base = {
+    reportadoPor: UIDS.otroOperador,
+    tipo: 'otro',
+    descripcion: 'x',
+    estado: 'abierto',
+    creadoEn: new Date(),
+  };
+  const db = como(env, UIDS.otroOperador);
+  await assertSucceeds(
+    setDoc(doc(db, 'reportes', 'f-ok'), {
+      ...base,
+      fotoUrl: 'https://firebasestorage.googleapis.com/v0/b/utebus/o/reportes%2Fa.jpg?alt=media',
+    }),
+  );
+  await assertFails(setDoc(doc(db, 'reportes', 'f-js'), { ...base, fotoUrl: 'javascript:alert(1)' }));
+  await assertFails(setDoc(doc(db, 'reportes', 'f-otro'), { ...base, fotoUrl: 'https://malo.example/x.jpg' }));
+  await assertFails(updateDoc(doc(db, 'reportes', 'f-ok'), { fotoUrl: 'javascript:alert(1)' }));
+});
+
+test('auditoria: solo la lee el admin; nadie la escribe ni la borra (#24)', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'auditoria', 'a1'), { accion: 'cambiar_rol', usuarioId: UIDS.admin });
+  });
+  await assertSucceeds(getDoc(doc(como(env, UIDS.admin), 'auditoria', 'a1')));
+  await assertFails(getDoc(doc(como(env, UIDS.operador), 'auditoria', 'a1')));
+  await assertFails(setDoc(doc(como(env, UIDS.admin), 'auditoria', 'a2'), { accion: 'falsa' }));
+  await assertFails(updateDoc(doc(como(env, UIDS.admin), 'auditoria', 'a1'), { accion: 'otra' }));
+  await assertFails(deleteDoc(doc(como(env, UIDS.admin), 'auditoria', 'a1')));
+});
+
 // --- tarifas ---------------------------------------------------------------
 
 test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y con valores válidos', async () => {
@@ -465,7 +563,7 @@ test('tarifas: las cuentas aprobadas leen la fórmula; solo el admin la cambia y
 
 // --- pagos ------------------------------------------------------------------
 
-test('pagos: el cliente solo crea en pendiente y nunca actualiza', async () => {
+test('pagos: los crea solo Cloud Functions; el cliente no crea ni actualiza (#133)', async () => {
   const base = {
     reservaId: `s1_${UIDS.estudiante}`,
     salidaId: 's1',
@@ -474,7 +572,9 @@ test('pagos: el cliente solo crea en pendiente y nunca actualiza', async () => {
     creadoEn: new Date(),
   };
   const db = como(env, UIDS.estudiante);
-  await assertSucceeds(setDoc(doc(db, 'pagos', 'nuevo-pendiente'), { ...base, estado: 'pendiente' }));
+  await assertFails(setDoc(doc(db, 'pagos', 'nuevo-pendiente'), { ...base, estado: 'pendiente' }));
+  await assertFails(setDoc(doc(db, 'pagos', `s1_${UIDS.estudiante}`), { ...base, estado: 'pendiente', monto: 0.01 }));
+  await assertSucceeds(getDoc(doc(db, 'pagos', 'pago1')));
   await assertFails(setDoc(doc(db, 'pagos', 'nuevo-aprobado'), { ...base, estado: 'aprobado' }));
   await assertFails(updateDoc(doc(db, 'pagos', 'pago1'), { estado: 'aprobado' }));
   await assertFails(updateDoc(doc(como(env, UIDS.admin), 'pagos', 'pago1'), { estado: 'aprobado' }));
@@ -489,4 +589,55 @@ test('reportes: el autor y el admin leen; el operador solo los de sus salidas', 
   await assertSucceeds(getDoc(doc(como(env, UIDS.operador), 'reportes', 'rep-con-salida')));
   await assertFails(getDoc(doc(como(env, UIDS.otroOperador), 'reportes', 'rep-con-salida')));
   await assertFails(getDoc(doc(como(env, UIDS.operador), 'reportes', 'rep-sin-salida')));
+});
+
+// --- cobertura adicional (#154) --------------------------------------------
+
+test('paradas: cuentas aprobadas leen; pendientes y anónimos no; solo el admin escribe', async () => {
+  await assertSucceeds(getDoc(doc(como(env, UIDS.estudiante), 'paradas', 'p1')));
+  await assertSucceeds(getDoc(doc(como(env, UIDS.operador), 'paradas', 'p1')));
+  await assertFails(getDoc(doc(como(env, UIDS.estudiantePendiente), 'paradas', 'p1')));
+  await assertFails(getDoc(doc(anonimo(env), 'paradas', 'p1')));
+  await assertFails(updateDoc(doc(como(env, UIDS.operador), 'paradas', 'p1'), { nombre: 'Otra' }));
+  await assertFails(deleteDoc(doc(como(env, UIDS.estudiante), 'paradas', 'p1')));
+  await assertSucceeds(updateDoc(doc(como(env, UIDS.admin), 'paradas', 'p1'), { nombre: 'Otra' }));
+});
+
+test('dispositivos: cada quien registra y lee solo los suyos', async () => {
+  const mio = doc(como(env, UIDS.estudiante), 'usuarios', UIDS.estudiante, 'dispositivos', 'd1');
+  await assertSucceeds(setDoc(mio, { token: 't1', plataforma: 'android' }));
+  await assertSucceeds(getDoc(mio));
+  await assertFails(setDoc(doc(como(env, UIDS.estudiante), 'usuarios', UIDS.operador, 'dispositivos', 'd1'), { token: 'x' }));
+  await assertFails(getDoc(doc(como(env, UIDS.operador), 'usuarios', UIDS.estudiante, 'dispositivos', 'd1')));
+  await assertFails(setDoc(doc(anonimo(env), 'usuarios', UIDS.estudiante, 'dispositivos', 'd2'), { token: 'x' }));
+});
+
+test('mensajes de soporte: autor del caso y admin escriben; otro usuario no; nadie edita ni borra', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'casos', 'c9'), { creadoPor: UIDS.estudiante, estado: 'abierto', tipo: 'ayuda', asunto: 'Hola' });
+    await setDoc(doc(ctx.firestore(), 'casos', 'c9', 'mensajes', 'm0'), { autor: UIDS.estudiante, texto: 'Hola' });
+  });
+  const msg = (quien, id, extra = {}) =>
+    setDoc(doc(como(env, quien), 'casos', 'c9', 'mensajes', id), { autor: quien, texto: 'Texto', ...extra });
+  await assertSucceeds(msg(UIDS.estudiante, 'm1'));
+  await assertSucceeds(msg(UIDS.admin, 'm2'));
+  await assertFails(msg(UIDS.operador, 'm3'));
+  // No se puede firmar como otra persona ni mandar texto vacío o enorme.
+  await assertFails(setDoc(doc(como(env, UIDS.estudiante), 'casos', 'c9', 'mensajes', 'm4'), { autor: UIDS.admin, texto: 'x' }));
+  await assertFails(msg(UIDS.estudiante, 'm5', { texto: '' }));
+  await assertFails(msg(UIDS.estudiante, 'm6', { texto: 'x'.repeat(1001) }));
+  await assertSucceeds(getDoc(doc(como(env, UIDS.estudiante), 'casos', 'c9', 'mensajes', 'm0')));
+  await assertFails(getDoc(doc(como(env, UIDS.operador), 'casos', 'c9', 'mensajes', 'm0')));
+  await assertFails(updateDoc(doc(como(env, UIDS.estudiante), 'casos', 'c9', 'mensajes', 'm0'), { texto: 'editado' }));
+  await assertFails(deleteDoc(doc(como(env, UIDS.admin), 'casos', 'c9', 'mensajes', 'm0')));
+});
+
+test('casos: solo el autor, admin o soporte los leen', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'casos', 'c8'), { creadoPor: UIDS.estudiante, estado: 'abierto', tipo: 'ayuda', asunto: 'Hola' });
+  });
+  await assertSucceeds(getDoc(doc(como(env, UIDS.estudiante), 'casos', 'c8')));
+  await assertSucceeds(getDoc(doc(como(env, UIDS.admin), 'casos', 'c8')));
+  await assertFails(getDoc(doc(como(env, UIDS.operador), 'casos', 'c8')));
+  await assertFails(getDoc(doc(anonimo(env), 'casos', 'c8')));
 });
