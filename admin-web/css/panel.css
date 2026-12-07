@@ -743,3 +743,5 @@ table.cambios td { padding: 6px 10px; font-size: 14px; border-bottom: 1px solid 
 .acciones-fila { display: inline-flex; gap: 6px; }
 .boton-icono.peligro { color: var(--rojo); }
 .boton-icono.peligro:hover { background: var(--rojo-suave); color: var(--rojo); }
+.perfil-cabecera .perfil-accion { margin-left: auto; align-self: center; white-space: nowrap; }
+@media (max-width: 800px) { .perfil-cabecera { flex-wrap: wrap; } .perfil-cabecera .perfil-accion { margin-left: 0; } }

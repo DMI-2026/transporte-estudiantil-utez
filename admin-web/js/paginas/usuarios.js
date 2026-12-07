@@ -77,6 +77,8 @@ export function paginaDetalleUsuario(id) {
       ${ficha(pares)}
     </section>`;
   const esEstudiante = usuario.rol === "Estudiante";
+  // Solo estudiantes y operadores pasan por verificación; mientras no se aprueba, el acceso es limitado.
+  const sinVerificar = ["Estudiante", "Operador"].includes(usuario.rol) && usuario.verificacion !== "Aprobada";
   const cuerpo = `
     <a class="volver" href="#/usuarios">‹ Usuarios</a>
     <section class="tarjeta perfil-cabecera">
@@ -86,6 +88,7 @@ export function paginaDetalleUsuario(id) {
         <p>${esc(usuario.correo)}</p>
         <div class="perfil-etiquetas"><span class="chip">${esc(usuario.rol)}</span>${punto(usuario.verificacion)}${punto(usuario.acceso)}</div>
       </div>
+      ${sinVerificar ? `<a class="${usuario.verificacion === "Pendiente" ? "boton" : "boton-borde"} perfil-accion" href="#/verificaciones/${encodeURIComponent(usuario.id)}">${icono("escudo")} ${usuario.verificacion === "Pendiente" ? "Revisar solicitud de verificación" : "Ver solicitud de verificación"}</a>` : ""}
     </section>
     <div class="dos-iguales">
       ${seccion("user", "Datos personales", [["Identificador", esc(usuario.identificador)], [esEstudiante ? "Carrera" : "Puesto", esc(usuario.carrera)], ["Rol", esc(usuario.rol)], ["Teléfono", esc(usuario.telefono)]])}
