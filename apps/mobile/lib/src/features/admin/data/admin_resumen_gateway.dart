@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../auth/data/datasources/firestore_failures.dart';
 import '../domain/resumen_admin.dart';
+import '../../../core/firestore/constantes.dart';
 
 abstract interface class AdminResumenGateway {
   Future<ResumenAdmin> resumen();
@@ -40,20 +41,22 @@ class FirestoreAdminResumenGateway implements AdminResumenGateway {
       final resultados = await Future.wait([
         _contar(
           firestore
-              .collection('usuarios')
+              .collection(Colecciones.usuarios)
               .where('estadoVerificacion', isEqualTo: 'pendiente'),
         ),
         _contar(
-          firestore.collection('alertas').where('estado', isEqualTo: 'abierta'),
+          firestore
+              .collection(Colecciones.alertas)
+              .where('estado', isEqualTo: 'abierta'),
         ),
         _contar(
           firestore
-              .collection('casos')
+              .collection(Colecciones.casos)
               .where('estado', whereIn: ['abierto', 'enAtencion']),
         ),
         _contar(
           firestore
-              .collection('salidas')
+              .collection(Colecciones.salidas)
               .where(
                 'fechaHoraSalida',
                 isGreaterThanOrEqualTo: Timestamp.fromDate(inicio),

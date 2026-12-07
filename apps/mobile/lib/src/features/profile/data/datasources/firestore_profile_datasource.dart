@@ -6,6 +6,7 @@ import '../../domain/entities/perfil_estudiante.dart';
 import '../models/perfil_firestore_mapper.dart';
 import 'profile_datasource.dart';
 import '../../../../core/logging/app_logger.dart';
+import '../../../../core/firestore/constantes.dart';
 
 /// Perfil del estudiante en `usuarios/{uid}`.
 ///
@@ -23,7 +24,7 @@ class FirestoreProfileDataSource implements ProfileDataSource {
   final String? Function() currentUid;
 
   CollectionReference<Map<String, dynamic>> get _usuarios =>
-      firestore.collection('usuarios');
+      firestore.collection(Colecciones.usuarios);
 
   String _requireUid() {
     final uid = currentUid();

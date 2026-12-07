@@ -8,6 +8,7 @@ import '../../domain/entities/viaje_en_curso.dart';
 import '../../domain/repositories/trip_repository.dart';
 import '../datasources/eta_gateway.dart';
 import '../polyline_decoder.dart';
+import '../../../../core/firestore/constantes.dart';
 
 /// Viaje en curso desde reserva + salida `enCurso` + ETA callable.
 class FirestoreTripRepository implements TripRepository {
@@ -45,12 +46,16 @@ class FirestoreTripRepository implements TripRepository {
         );
       }
 
-      final reservaSnap =
-          await firestore.collection('reservas').doc(folio).get();
+      final reservaSnap = await firestore
+          .collection(Colecciones.reservas)
+          .doc(folio)
+          .get();
       final paradaId = reservaSnap.data()?['paradaId'];
 
-      final salidaSnap =
-          await firestore.collection('salidas').doc(reserva.salida.id).get();
+      final salidaSnap = await firestore
+          .collection(Colecciones.salidas)
+          .doc(reserva.salida.id)
+          .get();
       final salidaData = salidaSnap.data();
       if (salidaData == null) {
         return (
@@ -60,7 +65,8 @@ class FirestoreTripRepository implements TripRepository {
       }
 
       final estadoSalida = salidaData['estado'] as String?;
-      if (estadoSalida != 'enCurso' && estadoSalida != 'programada') {
+      if (estadoSalida != EstadosSalida.enCurso &&
+          estadoSalida != EstadosSalida.programada) {
         return (
           value: null,
           failure: const GenericFailure(
@@ -72,8 +78,10 @@ class FirestoreTripRepository implements TripRepository {
       final combi = _puntoDesde(salidaData['ubicacionActual']);
       PuntoMapa? paradaPunto;
       if (paradaId is String && paradaId.isNotEmpty) {
-        final paradaSnap =
-            await firestore.collection('paradas').doc(paradaId).get();
+        final paradaSnap = await firestore
+            .collection(Colecciones.paradas)
+            .doc(paradaId)
+            .get();
         if (paradaSnap.exists) {
           paradaPunto = _puntoDesde(paradaSnap.data()?['ubicacion']);
         }
@@ -82,7 +90,10 @@ class FirestoreTripRepository implements TripRepository {
       var polyline = <PuntoMapa>[];
       final rutaId = salidaData['rutaId'];
       if (rutaId is String && rutaId.isNotEmpty) {
-        final rutaSnap = await firestore.collection('rutas').doc(rutaId).get();
+        final rutaSnap = await firestore
+            .collection(Colecciones.rutas)
+            .doc(rutaId)
+            .get();
         final encoded = rutaSnap.data()?['polyline'];
         if (encoded is String && encoded.isNotEmpty) {
           polyline = PolylineDecoder.decode(encoded);

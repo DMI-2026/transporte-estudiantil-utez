@@ -9,6 +9,7 @@ import '../../domain/entities/reporte.dart';
 import '../models/reporte_firestore_mapper.dart';
 import 'incidents_datasource.dart';
 import '../../../../core/logging/app_logger.dart';
+import '../../../../core/firestore/constantes.dart';
 
 /// Reportes del estudiante en Firestore; evidencia opcional en Storage.
 ///
@@ -25,7 +26,7 @@ class FirestoreIncidentsDataSource implements IncidentsDataSource {
   final String? Function() currentUid;
 
   CollectionReference<Map<String, dynamic>> get _reportes =>
-      firestore.collection('reportes');
+      firestore.collection(Colecciones.reportes);
 
   String _requireUid() {
     final uid = currentUid();

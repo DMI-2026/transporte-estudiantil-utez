@@ -2,6 +2,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { paseFirmado } from "../utils/firmaPase";
+import { COL } from "../constants";
 
 const db = getFirestore();
 
@@ -21,7 +22,7 @@ export const obtenerPaseAbordaje = onCall<{ reservaId: string }>(
       throw new HttpsError("invalid-argument", "reservaId es obligatorio");
     }
 
-    const reservaSnap = await db.collection("reservas").doc(reservaId).get();
+    const reservaSnap = await db.collection(COL.reservas).doc(reservaId).get();
     if (!reservaSnap.exists) {
       throw new HttpsError("not-found", "Reserva no encontrada");
     }
@@ -38,9 +39,9 @@ export const obtenerPaseAbordaje = onCall<{ reservaId: string }>(
 
     const salidaId = reserva.salidaId as string;
     const qrSnap = await db
-      .collection("salidas")
+      .collection(COL.salidas)
       .doc(salidaId)
-      .collection("privado")
+      .collection(COL.privado)
       .doc("qr")
       .get();
     if (!qrSnap.exists) {

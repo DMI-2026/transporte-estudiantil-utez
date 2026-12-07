@@ -1,3 +1,4 @@
+import { ESTADO_SALIDA } from "../constants";
 // Viaje compartido por enlace (#117): qué se publica y quién puede compartir.
 
 export const ESTADOS_RESERVA_QUE_COMPARTEN = ["reservada", "abordada"];
@@ -7,7 +8,7 @@ export function puedeCompartir(p: {
   salida: { operadorId?: unknown; estado?: unknown };
   estadoReserva?: unknown;
 }): boolean {
-  if (p.salida.estado !== "enCurso") return false;
+  if (p.salida.estado !== ESTADO_SALIDA.enCurso) return false;
   if (p.salida.operadorId === p.uid) return true;
   return ESTADOS_RESERVA_QUE_COMPARTEN.includes(String(p.estadoReserva));
 }
@@ -34,7 +35,7 @@ export function viajePublico(p: {
   operador: Record<string, any> | undefined;
   paradas: Record<string, any>[];
 }): ViajePublico {
-  if (!p.activo || !p.salida || p.salida.estado !== "enCurso") return { terminado: true };
+  if (!p.activo || !p.salida || p.salida.estado !== ESTADO_SALIDA.enCurso) return { terminado: true };
   const nombres = p.paradas.map((d) => String(d.nombre ?? "Parada"));
   const indice = typeof p.salida.paradaActual === "number" ? p.salida.paradaActual : 0;
   const u = p.salida.ubicacionActual;

@@ -4,6 +4,7 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 import { evaluarLlegada } from "../utils/llegada";
 import { exigirOperadorAprobado } from "../utils/permisos";
+import { COL, ESTADO_SALIDA } from "../constants";
 
 const db = getFirestore();
 
@@ -21,7 +22,7 @@ export const registrarLlegada = onCall<{ salidaId?: string; motivoManual?: strin
     throw new HttpsError("invalid-argument", "Falta la salida");
   }
   const motivoManual = request.data?.motivoManual;
-  const salidaRef = db.collection("salidas").doc(salidaId);
+  const salidaRef = db.collection(COL.salidas).doc(salidaId);
 
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(salidaRef);
@@ -29,10 +30,10 @@ export const registrarLlegada = onCall<{ salidaId?: string; motivoManual?: strin
     if (!salida) throw new HttpsError("not-found", "Salida no encontrada");
     if (salida.operadorId !== uid) throw new HttpsError("permission-denied", "No es tu salida");
     await exigirOperadorAprobado(uid);
-    if (salida.estado !== "enCurso") throw new HttpsError("failed-precondition", "El recorrido no está en curso.");
+    if (salida.estado !== ESTADO_SALIDA.enCurso) throw new HttpsError("failed-precondition", "El recorrido no está en curso.");
 
     const paradas = await tx.get(
-      db.collection("paradas").where("rutaId", "==", salida.rutaId).orderBy("orden"),
+      db.collection(COL.paradas).where("rutaId", "==", salida.rutaId).orderBy("orden"),
     );
     const actual = typeof salida.paradaActual === "number" ? salida.paradaActual : 0;
     const siguiente = paradas.docs[actual + 1];
@@ -53,7 +54,7 @@ export const registrarLlegada = onCall<{ salidaId?: string; motivoManual?: strin
       actualizadoEn: FieldValue.serverTimestamp(),
     });
     if (evaluacion.manual) {
-      tx.create(salidaRef.collection("llegadasManuales").doc(), {
+      tx.create(salidaRef.collection(COL.llegadasManuales).doc(), {
         paradaId: siguiente.id,
         operadorId: uid,
         motivo: String(motivoManual).trim().slice(0, 120),

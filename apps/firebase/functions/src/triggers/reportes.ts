@@ -4,6 +4,7 @@ import * as logger from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging, MulticastMessage } from "firebase-admin/messaging";
 import { avisar } from "../utils/avisos";
+import { COL, ROL } from "../constants";
 
 const db = getFirestore();
 const messaging = getMessaging();
@@ -16,14 +17,14 @@ export const onReporteCreated = onDocumentCreated("reportes/{reporteId}", async 
   const reporteId = event.params.reporteId;
 
   const adminsSnap = await db
-    .collection("usuarios")
-    .where("rol", "==", "administrador")
+    .collection(COL.usuarios)
+    .where("rol", "==", ROL.administrador)
     .get();
   const adminIds = adminsSnap.docs.map((doc) => doc.id);
 
   let operadorId: string | null = null;
   if (salidaId) {
-    const salidaSnap = await db.collection("salidas").doc(salidaId).get();
+    const salidaSnap = await db.collection(COL.salidas).doc(salidaId).get();
     operadorId = salidaSnap.data()?.operadorId ?? null;
   }
 
@@ -67,9 +68,9 @@ export const onReporteUpdated = onDocumentUpdated("reportes/{reporteId}", async 
   if (typeof reportadoPor !== "string") return;
 
   const tokensSnap = await db
-    .collection("usuarios")
+    .collection(COL.usuarios)
     .doc(reportadoPor)
-    .collection("dispositivos")
+    .collection(COL.dispositivos)
     .get();
   const tokens = tokensSnap.docs
     .map((doc) => doc.data().fcmToken ?? doc.data().token)

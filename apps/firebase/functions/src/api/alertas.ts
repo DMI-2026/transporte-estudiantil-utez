@@ -1,6 +1,7 @@
 // El operador justifica una alerta de su salida; el admin la puede cerrar (#116).
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { COL, ESTADO_SALIDA, ROL } from "../constants";
 
 const db = getFirestore();
 
@@ -12,22 +13,22 @@ export const justificarAlerta = onCall<{ alertaId?: string; motivo?: string }>(a
   if (typeof alertaId !== "string" || !alertaId) throw new HttpsError("invalid-argument", "Falta la alerta");
   if (motivo.length < 5) throw new HttpsError("invalid-argument", "Escribe el motivo.");
 
-  const rol = (await db.collection("usuarios").doc(uid).get()).data()?.rol;
-  const alertaRef = db.collection("alertas").doc(alertaId);
+  const rol = (await db.collection(COL.usuarios).doc(uid).get()).data()?.rol;
+  const alertaRef = db.collection(COL.alertas).doc(alertaId);
   await db.runTransaction(async (tx) => {
     const alerta = (await tx.get(alertaRef)).data();
     if (!alerta) throw new HttpsError("not-found", "Alerta no encontrada");
-    if (alerta.operadorId !== uid && alerta.activadaPor !== uid && rol !== "administrador") {
+    if (alerta.operadorId !== uid && alerta.activadaPor !== uid && rol !== ROL.administrador) {
       throw new HttpsError("permission-denied", "No es tu alerta");
     }
     if (alerta.estado !== "abierta") throw new HttpsError("failed-precondition", "La alerta ya se atendió.");
     tx.update(alertaRef, {
-      estado: rol === "administrador" ? "cerrada" : "justificada",
+      estado: rol === ROL.administrador ? "cerrada" : "justificada",
       motivo: motivo.slice(0, 200),
       atendidaPor: uid,
       atendidaEn: FieldValue.serverTimestamp(),
     });
-    const salidaRef = db.collection("salidas").doc(alerta.salidaId);
+    const salidaRef = db.collection(COL.salidas).doc(alerta.salidaId);
     const salida = (await tx.get(salidaRef)).data();
     if (salida?.alertaActiva?.id === alertaId) {
       tx.update(salidaRef, { alertaActiva: null, vigilancia: FieldValue.delete() });
@@ -42,7 +43,7 @@ export const confirmarBienestar = onCall<{ salidaId?: string }>(async (request) 
   const salidaId = request.data?.salidaId;
   if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
   if (typeof salidaId !== "string" || !salidaId) throw new HttpsError("invalid-argument", "Falta la salida");
-  const ref = db.collection("salidas").doc(salidaId);
+  const ref = db.collection(COL.salidas).doc(salidaId);
   const salida = (await ref.get()).data();
   if (!salida || salida.operadorId !== uid) throw new HttpsError("permission-denied", "No es tu salida");
   await ref.update({ verificacionBienestar: null });
@@ -64,12 +65,12 @@ export const reportarImpacto = onCall<{ salidaId?: string; fuerzaG?: number }>(a
   if (typeof fuerzaG !== "number" || !Number.isFinite(fuerzaG) || fuerzaG < FUERZA_MINIMA_G) {
     throw new HttpsError("invalid-argument", "Fuerza inválida");
   }
-  const ref = db.collection("salidas").doc(salidaId);
+  const ref = db.collection(COL.salidas).doc(salidaId);
   const salida = (await ref.get()).data();
   if (!salida || salida.operadorId !== uid) throw new HttpsError("permission-denied", "No es tu salida");
-  if (salida.estado !== "enCurso") throw new HttpsError("failed-precondition", "La salida no está en curso");
+  if (salida.estado !== ESTADO_SALIDA.enCurso) throw new HttpsError("failed-precondition", "La salida no está en curso");
 
-  await db.collection("eventosConduccion").add({
+  await db.collection(COL.eventosConduccion).add({
     tipo: "impacto",
     fuerzaG,
     salidaId,

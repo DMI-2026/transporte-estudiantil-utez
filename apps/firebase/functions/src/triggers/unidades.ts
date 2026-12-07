@@ -4,14 +4,15 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { getFirestore } from "firebase-admin/firestore";
 import { evaluarUnidad, mismaEvaluacion } from "../utils/unidades";
 import { avisar, uidsAdministradores } from "../utils/avisos";
+import { COL } from "../constants";
 
 const db = getFirestore();
 
 async function recalcular(unidadId: string) {
-  const ref = db.collection("unidades").doc(unidadId);
+  const ref = db.collection(COL.unidades).doc(unidadId);
   const unidad = (await ref.get()).data();
   if (!unidad) return null;
-  const docs = await ref.collection("documentos").get();
+  const docs = await ref.collection(COL.documentos).get();
   const evaluacion = evaluarUnidad({
     estado: unidad.estado,
     documentos: docs.docs.map((d) => ({ tipo: d.id, vence: d.data().vence?.toDate?.() ?? null })),
@@ -40,7 +41,7 @@ export const onDocumentoUnidad = onDocumentWritten("unidades/{unidadId}/document
 
 /** Cada mañana recalcula y avisa al admin lo vencido o por vencer en 30 días. */
 export const revisarUnidades = onSchedule({ schedule: "every day 07:00", timeZone: "America/Mexico_City" }, async () => {
-  const unidades = await db.collection("unidades").where("estado", "in", ["activa", "enTaller"]).get();
+  const unidades = await db.collection(COL.unidades).where("estado", "in", ["activa", "enTaller"]).get();
   const avisos: string[] = [];
   for (const u of unidades.docs) {
     const r = await recalcular(u.id);

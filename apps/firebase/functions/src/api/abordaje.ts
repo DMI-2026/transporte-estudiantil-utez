@@ -2,6 +2,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, DocumentReference } from "firebase-admin/firestore";
 import { exigirOperadorAprobado } from "../utils/permisos";
+import { COL } from "../constants";
 
 const db = getFirestore();
 
@@ -18,7 +19,7 @@ export const listarPasajerosSalida = onCall<{ salidaId: string }>(
       throw new HttpsError("invalid-argument", "salidaId es obligatorio");
     }
 
-    const salida = (await db.collection("salidas").doc(salidaId).get()).data();
+    const salida = (await db.collection(COL.salidas).doc(salidaId).get()).data();
     if (!salida) throw new HttpsError("not-found", "Salida no encontrada");
     if (salida.operadorId === uid) await exigirOperadorAprobado(uid);
     if (salida.operadorId !== uid) {
@@ -26,7 +27,7 @@ export const listarPasajerosSalida = onCall<{ salidaId: string }>(
     }
 
     const reservas = await db
-      .collection("reservas")
+      .collection(COL.reservas)
       .where("salidaId", "==", salidaId)
       .where("estado", "in", ["reservada", "abordada"])
       .get();
@@ -40,10 +41,10 @@ export const listarPasajerosSalida = onCall<{ salidaId: string }>(
         return {
           reservaId: doc.id,
           nombre:
-            (await leer(db.collection("usuarios").doc(estudianteId), "nombreCompleto")) ??
+            (await leer(db.collection(COL.usuarios).doc(estudianteId), "nombreCompleto")) ??
             "Estudiante",
           parada: paradaId
-            ? (await leer(db.collection("paradas").doc(paradaId), "nombre")) ?? "Parada"
+            ? (await leer(db.collection(COL.paradas).doc(paradaId), "nombre")) ?? "Parada"
             : "Parada",
         };
       }),

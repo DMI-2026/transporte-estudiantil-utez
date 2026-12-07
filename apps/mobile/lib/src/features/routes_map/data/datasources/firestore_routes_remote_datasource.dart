@@ -7,6 +7,7 @@ import '../../../trip/data/polyline_decoder.dart';
 import '../../domain/entities/bus_route.dart';
 import 'routes_remote_datasource.dart';
 import '../../../../core/logging/app_logger.dart';
+import '../../../../core/firestore/constantes.dart';
 
 class FirestoreRoutesRemoteDataSource implements RoutesRemoteDataSource {
   FirestoreRoutesRemoteDataSource(this.firestore, {DateTime Function()? ahora})
@@ -22,7 +23,7 @@ class FirestoreRoutesRemoteDataSource implements RoutesRemoteDataSource {
   Future<List<BusRoute>> fetchRoutes() async {
     try {
       final snap = await firestore
-          .collection('rutas')
+          .collection(Colecciones.rutas)
           .where('activa', isEqualTo: true)
           .get();
       final rutas = await Future.wait([
@@ -48,12 +49,12 @@ class FirestoreRoutesRemoteDataSource implements RoutesRemoteDataSource {
     if (nombre is! String || nombre.trim().isEmpty) return null;
 
     final paradasSnap = await firestore
-        .collection('paradas')
+        .collection(Colecciones.paradas)
         .where('rutaId', isEqualTo: doc.id)
         .orderBy('orden')
         .get();
     final salidasSnap = await firestore
-        .collection('salidas')
+        .collection(Colecciones.salidas)
         .where('rutaId', isEqualTo: doc.id)
         .where(
           'fechaHoraSalida',
@@ -95,7 +96,7 @@ class FirestoreRoutesRemoteDataSource implements RoutesRemoteDataSource {
           : const [],
       salidas: [
         for (final s in salidasSnap.docs)
-          if (s.data()['estado'] == 'programada' &&
+          if (s.data()['estado'] == EstadosSalida.programada &&
               s.data()['fechaHoraSalida'] is Timestamp)
             (s.data()['fechaHoraSalida'] as Timestamp).toDate(),
       ].take(salidasPorRuta).toList(),

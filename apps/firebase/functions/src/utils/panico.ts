@@ -1,3 +1,4 @@
+import { ESTADO_SALIDA } from "../constants";
 // Botón de pánico (#118).
 
 export const ESTADOS_RESERVA_PANICO = ["reservada", "abordada"];
@@ -8,7 +9,7 @@ export function rolDePanico(p: {
   salida: { operadorId?: unknown; estado?: unknown };
   estadoReserva?: unknown;
 }): "operador" | "estudiante" | null {
-  if (p.salida.estado !== "enCurso") return null;
+  if (p.salida.estado !== ESTADO_SALIDA.enCurso) return null;
   if (p.salida.operadorId === p.uid) return "operador";
   if (ESTADOS_RESERVA_PANICO.includes(String(p.estadoReserva))) return "estudiante";
   return null;

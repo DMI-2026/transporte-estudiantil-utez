@@ -11,6 +11,7 @@ import {
   pagoRequiereReembolso,
   reservaLiberaAsiento,
 } from "../utils/bajaCuenta";
+import { COL } from "../constants";
 
 const db = getFirestore();
 const auth = getAuth();
@@ -43,13 +44,13 @@ export const eliminarCuenta = onCall(async (request) => {
     }
 
     // 2. Reservas: cancelar las vigentes (asiento y pago) y borrarlas.
-    const reservas = await db.collection("reservas").where("estudianteId", "==", uid).get();
+    const reservas = await db.collection(COL.reservas).where("estudianteId", "==", uid).get();
     for (const r of reservas.docs) {
       await db.runTransaction(async (tx) => {
         const reserva = (await tx.get(r.ref)).data();
         if (!reserva) return;
-        const salidaRef = db.collection("salidas").doc(String(reserva.salidaId));
-        const pagoRef = db.collection("pagos").doc(r.id);
+        const salidaRef = db.collection(COL.salidas).doc(String(reserva.salidaId));
+        const pagoRef = db.collection(COL.pagos).doc(r.id);
         const [salida, pago] = await Promise.all([tx.get(salidaRef), tx.get(pagoRef)]);
         const libera = reservaLiberaAsiento(reserva.estado, salida.data()?.estado);
         if (libera) {
@@ -69,23 +70,23 @@ export const eliminarCuenta = onCall(async (request) => {
     }
 
     // 3. Pagos sueltos (sin reserva): conservar sin el uid.
-    const pagos = await db.collection("pagos").where("estudianteId", "==", uid).get();
+    const pagos = await db.collection(COL.pagos).where("estudianteId", "==", uid).get();
     await Promise.all(pagos.docs.map((p) => p.ref.update({ estudianteId: CUENTA_ELIMINADA })));
 
     // 4. Reportes: conservar sin autor ni foto.
-    const reportes = await db.collection("reportes").where("reportadoPor", "==", uid).get();
+    const reportes = await db.collection(COL.reportes).where("reportadoPor", "==", uid).get();
     await Promise.all(
       reportes.docs.map((r) => r.ref.update({ reportadoPor: CUENTA_ELIMINADA, fotoUrl: FieldValue.delete() })),
     );
 
     // 5. Casos de soporte (con su chat) y viajes compartidos.
-    const casos = await db.collection("casos").where("creadoPor", "==", uid).get();
+    const casos = await db.collection(COL.casos).where("creadoPor", "==", uid).get();
     for (const c of casos.docs) await db.recursiveDelete(c.ref);
-    const compartidos = await db.collection("viajesCompartidos").where("creadoPor", "==", uid).get();
+    const compartidos = await db.collection(COL.viajesCompartidos).where("creadoPor", "==", uid).get();
     await Promise.all(compartidos.docs.map((v) => v.ref.delete()));
 
     // 6. Perfil con expediente y dispositivos.
-    await db.recursiveDelete(db.collection("usuarios").doc(uid));
+    await db.recursiveDelete(db.collection(COL.usuarios).doc(uid));
   } catch (error) {
     logger.error("No se pudieron eliminar los datos", { uid, error });
     throw new HttpsError("internal", "No se pudieron eliminar tus datos. Inténtalo de nuevo.");

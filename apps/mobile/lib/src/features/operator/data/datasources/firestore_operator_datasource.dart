@@ -17,6 +17,7 @@ import 'operator_datasource.dart';
 import 'pasajeros_gateway.dart';
 import 'validador_qr_gateway.dart';
 import '../../../../core/logging/app_logger.dart';
+import '../../../../core/firestore/constantes.dart';
 
 /// Salidas, reportes y perfil del operador en Firestore.
 class FirestoreOperatorDataSource implements OperatorDataSource {
@@ -39,7 +40,7 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   final String? Function() currentUid;
 
   CollectionReference<Map<String, dynamic>> get _salidas =>
-      firestore.collection('salidas');
+      firestore.collection(Colecciones.salidas);
 
   String _requireUid() {
     final uid = currentUid();
@@ -90,7 +91,7 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   Future<SalidaOperador> iniciarRecorrido(String id) => _proteger(() async {
     final enCurso = await _salidas
         .where('operadorId', isEqualTo: _requireUid())
-        .where('estado', isEqualTo: 'enCurso')
+        .where('estado', isEqualTo: EstadosSalida.enCurso)
         .limit(1)
         .get();
     if (enCurso.docs.isNotEmpty) {
@@ -100,10 +101,10 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
     }
     await _cambiar(
       id,
-      desde: 'programada',
+      desde: EstadosSalida.programada,
       error: 'Este recorrido ya se inició.',
       cambios: (_) => {
-        'estado': 'enCurso',
+        'estado': EstadosSalida.enCurso,
         'paradaActual': 0,
         'iniciadaEn': FieldValue.serverTimestamp(),
         'llegadaParadaEn': FieldValue.serverTimestamp(),
@@ -139,10 +140,10 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   Future<SalidaOperador> finalizarRecorrido(String id) => _proteger(() async {
     await _cambiar(
       id,
-      desde: 'enCurso',
+      desde: EstadosSalida.enCurso,
       error: 'Este recorrido no está en curso.',
       cambios: (_) => {
-        'estado': 'finalizada',
+        'estado': EstadosSalida.finalizada,
         'finalizadaEn': FieldValue.serverTimestamp(),
       },
     );
@@ -154,7 +155,7 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
       _proteger(
         () => _cambiar(
           salidaId,
-          desde: 'enCurso',
+          desde: EstadosSalida.enCurso,
           error: 'Este recorrido no está en curso.',
           cambios: (_) => {
             'ubicacionActual': GeoPoint(posicion.latitud, posicion.longitud),
@@ -193,16 +194,17 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
     Map<String, dynamic>? ruta;
     var paradas = <Map<String, dynamic>>[];
     if (rutaId is String && rutaId.isNotEmpty) {
-      ruta = (await firestore.collection('rutas').doc(rutaId).get()).data();
+      ruta = (await firestore.collection(Colecciones.rutas).doc(rutaId).get())
+          .data();
       final snap = await firestore
-          .collection('paradas')
+          .collection(Colecciones.paradas)
           .where('rutaId', isEqualTo: rutaId)
           .orderBy('orden')
           .get();
       paradas = [for (final p in snap.docs) p.data()];
     }
     final reservas = await firestore
-        .collection('reservas')
+        .collection(Colecciones.reservas)
         .where('salidaId', isEqualTo: id)
         .get();
     return SalidaOperadorMapper.desde(
@@ -234,7 +236,7 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   Stream<List<Pasajero>> observarPasajeros(String salidaId) {
     final lista = ListaPasajeros(pasajeros, salidaId);
     return firestore
-        .collection('reservas')
+        .collection(Colecciones.reservas)
         .where('salidaId', isEqualTo: salidaId)
         .snapshots()
         .asyncMap(
@@ -261,7 +263,10 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   );
 
   Future<String> _nombreParada(String paradaId) async {
-    final snap = await firestore.collection('paradas').doc(paradaId).get();
+    final snap = await firestore
+        .collection(Colecciones.paradas)
+        .doc(paradaId)
+        .get();
     return snap.data()?['nombre'] as String? ?? 'Parada';
   }
 
@@ -269,7 +274,7 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   Future<List<Reporte>> fetchMisReportes() => _proteger(() async {
     final uid = _requireUid();
     final snap = await firestore
-        .collection('reportes')
+        .collection(Colecciones.reportes)
         .where('reportadoPor', isEqualTo: uid)
         .orderBy('creadoEn', descending: true)
         .get();
@@ -289,7 +294,7 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   @override
   Future<Reporte> enviarReporte(NuevoReporte reporte) => _proteger(() async {
     final uid = _requireUid();
-    final doc = firestore.collection('reportes').doc();
+    final doc = firestore.collection(Colecciones.reportes).doc();
     final salidaId = ReporteFirestoreMapper.salidaIdDesdeReferencia(
       reporte.referencia,
     );
@@ -330,7 +335,10 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
   @override
   Future<PerfilOperador> fetchPerfil() => _proteger(() async {
     final uid = _requireUid();
-    final snap = await firestore.collection('usuarios').doc(uid).get();
+    final snap = await firestore
+        .collection(Colecciones.usuarios)
+        .doc(uid)
+        .get();
     final data = snap.data();
     if (data == null) {
       throw const GenericFailure('No encontramos tu perfil de operador.');

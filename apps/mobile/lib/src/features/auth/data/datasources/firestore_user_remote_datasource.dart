@@ -7,6 +7,7 @@ import '../../../../core/errors/app_failure.dart';
 import 'firestore_failures.dart';
 import 'user_remote_datasource.dart';
 import '../../../../core/logging/app_logger.dart';
+import '../../../../core/firestore/constantes.dart';
 
 class FirestoreUserRemoteDataSource implements UserRemoteDataSource {
   FirestoreUserRemoteDataSource(this.firestore, {required this.storage});
@@ -15,7 +16,7 @@ class FirestoreUserRemoteDataSource implements UserRemoteDataSource {
   final FirebaseStorage storage;
 
   CollectionReference<Map<String, dynamic>> get _users =>
-      firestore.collection('usuarios');
+      firestore.collection(Colecciones.usuarios);
 
   @override
   Future<Map<String, dynamic>?> fetchProfile(String uid) async {

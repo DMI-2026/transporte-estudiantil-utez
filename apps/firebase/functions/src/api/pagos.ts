@@ -19,6 +19,7 @@ import {
   webhookPuedeCambiar,
 } from "../utils/cobro";
 import { exigirAdministrador, exigirOperadorAprobado } from "../utils/permisos";
+import { COL, ROL } from "../constants";
 
 const db = getFirestore();
 /** Dominio al que vuelve el checkout (#158): `APP_URL` o el de Hosting del proyecto. */
@@ -48,7 +49,7 @@ export const crearPreferenciaPago = onCall<PaymentPreferenceRequest>(
       throw new HttpsError("unauthenticated", "Usuario no autenticado");
     }
 
-    const reservaSnap = await db.collection("reservas").doc(reservaId).get();
+    const reservaSnap = await db.collection(COL.reservas).doc(reservaId).get();
     if (!reservaSnap.exists) {
       throw new HttpsError("not-found", "Reserva no encontrada");
     }
@@ -65,7 +66,7 @@ export const crearPreferenciaPago = onCall<PaymentPreferenceRequest>(
     const monto = cobro.monto;
 
     // Un pago ya procesado no se vuelve a crear (#132).
-    const pagoPrevio = await db.collection("pagos").doc(reservaId).get();
+    const pagoPrevio = await db.collection(COL.pagos).doc(reservaId).get();
     if (!puedeCrearPreferencia(pagoPrevio.data()?.estado)) {
       throw new HttpsError("failed-precondition", "Este pago ya se procesó.");
     }
@@ -81,7 +82,7 @@ export const crearPreferenciaPago = onCall<PaymentPreferenceRequest>(
         },
       });
 
-      await db.collection("pagos").doc(reservaId).set({
+      await db.collection(COL.pagos).doc(reservaId).set({
         reservaId,
         salidaId: reserva.salidaId,
         estudianteId: uid,
@@ -114,15 +115,15 @@ async function calcularCobro(
   paradaId: unknown,
 ): Promise<{ monto: number; pagoOperador: number }> {
   const [salidaSnap, configSnap] = await Promise.all([
-    db.collection("salidas").doc(salidaId).get(),
-    db.collection("config").doc("tarifas").get(),
+    db.collection(COL.salidas).doc(salidaId).get(),
+    db.collection(COL.config).doc("tarifas").get(),
   ]);
   const salida = salidaSnap.data();
   const regla = reglaDesde(configSnap.data());
   let monto: number | null = null;
   if (regla && typeof salida?.rutaId === "string" && typeof paradaId === "string") {
     const paradas = await db
-      .collection("paradas")
+      .collection(COL.paradas)
       .where("rutaId", "==", salida.rutaId)
       .orderBy("orden")
       .get();
@@ -185,8 +186,8 @@ export const mercadoPagoWebhook = onRequest(
       }
 
       await db.runTransaction(async (tx: Transaction) => {
-        const pagoRef = db.collection("pagos").doc(reservaId);
-        const reservaRef = db.collection("reservas").doc(reservaId);
+        const pagoRef = db.collection(COL.pagos).doc(reservaId);
+        const reservaRef = db.collection(COL.reservas).doc(reservaId);
         const pagoSnap = await tx.get(pagoRef);
         const reservaSnap = await tx.get(reservaRef);
         if (!pagoSnap.exists || !reservaSnap.exists) {
@@ -197,7 +198,7 @@ export const mercadoPagoWebhook = onRequest(
         if (typeof salidaId !== "string" || salidaId.length === 0) {
           throw new Error("Reserva sin salidaId");
         }
-        const salidaRef = db.collection("salidas").doc(salidaId);
+        const salidaRef = db.collection(COL.salidas).doc(salidaId);
         const pago = pagoSnap.data()!;
         const reserva = reservaSnap.data()!;
 
@@ -270,8 +271,8 @@ export const reembolsarPago = onCall<{ reservaId: string; motivo: string }>(
       throw new HttpsError("invalid-argument", "Falta la reserva");
     }
 
-    const pagoRef = db.collection("pagos").doc(reservaId);
-    const reservaRef = db.collection("reservas").doc(reservaId);
+    const pagoRef = db.collection(COL.pagos).doc(reservaId);
+    const reservaRef = db.collection(COL.reservas).doc(reservaId);
 
     // 1. Tomar el pago: solo uno aprobado (o un reembolso que quedó a medias) sigue.
     const pago = await db.runTransaction(async (tx) => {
@@ -305,7 +306,7 @@ export const reembolsarPago = onCall<{ reservaId: string; motivo: string }>(
       });
       if (reserva && reembolsoLiberaAsiento(reserva.estado)) {
         tx.update(reservaRef, { estado: "cancelada", actualizadoEn: FieldValue.serverTimestamp() });
-        tx.update(db.collection("salidas").doc(reserva.salidaId), {
+        tx.update(db.collection(COL.salidas).doc(reserva.salidaId), {
           asientosDisponibles: FieldValue.increment(1),
           actualizadoEn: FieldValue.serverTimestamp(),
         });
@@ -321,7 +322,7 @@ export const reembolsarPago = onCall<{ reservaId: string; motivo: string }>(
  */
 export const vencerReservasSinPago = onSchedule("every 5 minutes", async () => {
   const vencidas = await db
-    .collection("reservas")
+    .collection(COL.reservas)
     .where("estado", "==", "pendientePago")
     .where("creadaEn", "<=", limiteParaPagar(new Date()))
     .limit(200)
@@ -338,7 +339,7 @@ export const vencerReservasSinPago = onSchedule("every 5 minutes", async () => {
         actualizadoEn: FieldValue.serverTimestamp(),
       });
       if (typeof reserva.salidaId === "string" && reserva.salidaId.length > 0) {
-        tx.update(db.collection("salidas").doc(reserva.salidaId), {
+        tx.update(db.collection(COL.salidas).doc(reserva.salidaId), {
           asientosDisponibles: FieldValue.increment(1),
           actualizadoEn: FieldValue.serverTimestamp(),
         });
@@ -364,7 +365,7 @@ export const gananciasOperador = onCall(async (request) => {
   await exigirOperadorAprobado(uid);
 
   const salidas = await db
-    .collection("salidas")
+    .collection(COL.salidas)
     .where("operadorId", "==", uid)
     .where("fechaHoraSalida", ">=", inicioDeSemana(new Date()))
     .get();
@@ -372,7 +373,7 @@ export const gananciasOperador = onCall(async (request) => {
   const porSalida = [];
   let total = 0;
   for (const s of salidas.docs) {
-    const pagos = await db.collection("pagos").where("salidaId", "==", s.id).get();
+    const pagos = await db.collection(COL.pagos).where("salidaId", "==", s.id).get();
     const resumen = resumirCobros(pagos.docs.map((d) => d.data()));
     total += resumen.paraOperadores;
     porSalida.push({ salidaId: s.id, pasajeros: resumen.pagos, ganancia: resumen.paraOperadores });
@@ -387,12 +388,12 @@ export const gananciasOperador = onCall(async (request) => {
 export const resumenIngresos = onCall<{ dias?: number }>(async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
-  const usuario = await db.collection("usuarios").doc(uid).get();
-  if (usuario.data()?.rol !== "administrador") {
+  const usuario = await db.collection(COL.usuarios).doc(uid).get();
+  if (usuario.data()?.rol !== ROL.administrador) {
     throw new HttpsError("permission-denied", "Solo administrador");
   }
   const dias = Math.min(Math.max(Math.trunc(request.data?.dias ?? 7), 1), 366);
   const desde = new Date(Date.now() - dias * 24 * 60 * 60 * 1000);
-  const pagos = await db.collection("pagos").where("aprobadoEn", ">=", desde).get();
+  const pagos = await db.collection(COL.pagos).where("aprobadoEn", ">=", desde).get();
   return { dias, ...resumirCobros(pagos.docs.map((d) => d.data())) };
 });

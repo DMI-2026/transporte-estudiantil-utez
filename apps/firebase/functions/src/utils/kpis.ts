@@ -1,5 +1,6 @@
 // KPIs de operación por día (#121).
 import { resumirCobros } from "./cobro";
+import { ESTADO_SALIDA } from "../constants";
 
 /** Una salida es puntual si inició a más tardar 5 min después de lo programado. */
 export const TOLERANCIA_PUNTUALIDAD_MS = 5 * 60 * 1000;
@@ -39,7 +40,7 @@ export function calcularKpisDia(p: {
     (s) => s.iniciadaEn!.getTime() - s.fechaHoraSalida!.getTime() <= TOLERANCIA_PUNTUALIDAD_MS,
   ).length;
   const asientos = p.salidas
-    .filter((s) => s.estado === "finalizada" || s.estado === "enCurso")
+    .filter((s) => s.estado === ESTADO_SALIDA.finalizada || s.estado === ESTADO_SALIDA.enCurso)
     .reduce((t, s) => t + (typeof s.asientosTotales === "number" ? s.asientosTotales : 0), 0);
   const abordados = p.reservas.filter((r) => r.estado === "abordada").length;
   const noShow = p.reservas.filter((r) => r.estado === "noShow").length;
@@ -53,10 +54,10 @@ export function calcularKpisDia(p: {
   return {
     salidas: {
       total: p.salidas.length,
-      finalizadas: cuenta("finalizada"),
-      canceladas: cuenta("cancelada"),
-      enCurso: cuenta("enCurso"),
-      programadas: cuenta("programada"),
+      finalizadas: cuenta(ESTADO_SALIDA.finalizada),
+      canceladas: cuenta(ESTADO_SALIDA.cancelada),
+      enCurso: cuenta(ESTADO_SALIDA.enCurso),
+      programadas: cuenta(ESTADO_SALIDA.programada),
     },
     puntualidad: proporcion(puntuales, iniciadas.length),
     ocupacion: proporcion(abordados, asientos),

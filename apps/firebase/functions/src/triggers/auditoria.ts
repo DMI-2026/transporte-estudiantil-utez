@@ -2,6 +2,7 @@
 import { onDocumentWrittenWithAuthContext } from "firebase-functions/v2/firestore";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { eventoDeAuditoria, textoBusqueda } from "../utils/auditoria";
+import { COL } from "../constants";
 
 const db = getFirestore();
 
@@ -14,7 +15,7 @@ function auditar(coleccion: string, ruta: string) {
     // Cambios hechos por Cloud Functions (Admin SDK) quedan como "sistema".
     const usuarioId = event.authType === "system" || event.authType === "unknown" ? null : event.authId ?? null;
     const entidadId = event.data?.after.id ?? event.data?.before.id ?? "";
-    await db.collection("auditoria").add({
+    await db.collection(COL.auditoria).add({
       usuarioId,
       accion: evento.accion,
       entidad: coleccion,

@@ -6,6 +6,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../auth/data/datasources/firestore_failures.dart';
 import '../domain/entities/caso.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../core/firestore/constantes.dart';
 
 /// Casos de soporte y su chat en `casos/{id}/mensajes` (#122).
 abstract interface class SoporteGateway {
@@ -85,7 +86,7 @@ class FirestoreSoporteGateway implements SoporteGateway {
   final FirebaseFirestore firestore;
 
   CollectionReference<Map<String, dynamic>> get _casos =>
-      firestore.collection('casos');
+      firestore.collection(Colecciones.casos);
 
   static DateTime? _fecha(Object? raw) =>
       raw is Timestamp ? raw.toDate() : null;
@@ -141,7 +142,7 @@ class FirestoreSoporteGateway implements SoporteGateway {
   @override
   Stream<List<MensajeCaso>> mensajes(String casoId, String uid) => _casos
       .doc(casoId)
-      .collection('mensajes')
+      .collection(Colecciones.mensajes)
       .orderBy('creadoEn')
       .snapshots()
       .map(
@@ -159,7 +160,7 @@ class FirestoreSoporteGateway implements SoporteGateway {
   @override
   Future<void> enviar(String casoId, String uid, String texto) async {
     try {
-      await _casos.doc(casoId).collection('mensajes').add({
+      await _casos.doc(casoId).collection(Colecciones.mensajes).add({
         'autor': uid,
         'texto': texto,
         'creadoEn': FieldValue.serverTimestamp(),

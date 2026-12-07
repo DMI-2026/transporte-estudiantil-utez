@@ -3,6 +3,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { correoValido } from "../utils/soporte";
+import { COL, ROL } from "../constants";
 
 const db = getFirestore();
 
@@ -13,8 +14,8 @@ const db = getFirestore();
 export const crearCuentaSoporte = onCall<{ correo?: string; nombre?: string }>(async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
-  const rol = (await db.collection("usuarios").doc(uid).get()).data()?.rol;
-  if (rol !== "administrador") throw new HttpsError("permission-denied", "Solo administrador");
+  const rol = (await db.collection(COL.usuarios).doc(uid).get()).data()?.rol;
+  if (rol !== ROL.administrador) throw new HttpsError("permission-denied", "Solo administrador");
   const correo = request.data?.correo;
   const nombre = typeof request.data?.nombre === "string" ? request.data.nombre.trim() : "";
   if (!correoValido(correo) || nombre.length < 3) {
@@ -27,7 +28,7 @@ export const crearCuentaSoporte = onCall<{ correo?: string; nombre?: string }>(a
   } catch {
     throw new HttpsError("already-exists", "Ya existe una cuenta con ese correo.");
   }
-  await db.collection("usuarios").doc(usuario.uid).set({
+  await db.collection(COL.usuarios).doc(usuario.uid).set({
     email: correo.trim(),
     nombreCompleto: nombre,
     rol: "soporte",

@@ -5,6 +5,7 @@ import { getFirestore, FieldValue, Transaction } from "firebase-admin/firestore"
 import { v4 as uuidv4 } from "uuid";
 import { exigirOperadorAprobado } from "../utils/permisos";
 import { nuevaClaveFirma, verificarPase } from "../utils/firmaPase";
+import { COL, ESTADO_SALIDA } from "../constants";
 
 const db = getFirestore();
 
@@ -18,7 +19,7 @@ export const generarQrSalida = onCall<{ salidaId: string }>(
 
     if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
 
-    const salidaSnap = await db.collection("salidas").doc(salidaId).get();
+    const salidaSnap = await db.collection(COL.salidas).doc(salidaId).get();
     if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
     const salida = salidaSnap.data()!;
@@ -27,7 +28,7 @@ export const generarQrSalida = onCall<{ salidaId: string }>(
       throw new HttpsError("permission-denied", "No eres el operador de esta salida");
     }
 
-    if (salida.estado !== "enCurso") {
+    if (salida.estado !== ESTADO_SALIDA.enCurso) {
       throw new HttpsError("failed-precondition", "Solo salidas en curso generan QR");
     }
 
@@ -35,7 +36,7 @@ export const generarQrSalida = onCall<{ salidaId: string }>(
     if (!fecha || typeof fecha.toMillis !== "function") {
       throw new HttpsError("failed-precondition", "Salida sin fechaHoraSalida");
     }
-    const qrRef = db.collection("salidas").doc(salidaId).collection("privado").doc("qr");
+    const qrRef = db.collection(COL.salidas).doc(salidaId).collection(COL.privado).doc("qr");
     const vigente = (await qrRef.get()).data();
     // Conserva el secreto vigente para no invalidar pases ya mostrados.
     if (vigente?.qrSecret && vigente.qrExpiraEn?.toDate() > new Date()) {
@@ -60,7 +61,7 @@ export const generarQrSalida = onCall<{ salidaId: string }>(
       generadoPor: uid,
     });
 
-    await db.collection("salidas").doc(salidaId).update({
+    await db.collection(COL.salidas).doc(salidaId).update({
       qrGenerado: true,
       qrGeneradoEn: FieldValue.serverTimestamp(),
       actualizadoEn: FieldValue.serverTimestamp(),
@@ -86,7 +87,7 @@ export const validarQrAbordaje = onCall<{
 
     if (!uid) throw new HttpsError("unauthenticated", "No autenticado");
 
-    const salidaSnap = await db.collection("salidas").doc(salidaId).get();
+    const salidaSnap = await db.collection(COL.salidas).doc(salidaId).get();
     if (!salidaSnap.exists) throw new HttpsError("not-found", "Salida no encontrada");
 
     const salida = salidaSnap.data()!;
@@ -95,14 +96,14 @@ export const validarQrAbordaje = onCall<{
       throw new HttpsError("permission-denied", "No autorizado");
     }
 
-    if (salida.estado !== "enCurso") {
+    if (salida.estado !== ESTADO_SALIDA.enCurso) {
       throw new HttpsError("failed-precondition", "La salida no está en curso");
     }
 
     const qrSnap = await db
-      .collection("salidas")
+      .collection(COL.salidas)
       .doc(salidaId)
-      .collection("privado")
+      .collection(COL.privado)
       .doc("qr")
       .get();
     if (!qrSnap.exists) {
@@ -128,8 +129,8 @@ export const validarQrAbordaje = onCall<{
 
     // Lectura y cambio en la misma transacción: dos escaneos no cuentan doble.
     const resultado = await db.runTransaction(async (tx: Transaction) => {
-      const reservaRef = db.collection("reservas").doc(reservaId);
-      const salidaRef = db.collection("salidas").doc(salidaId);
+      const reservaRef = db.collection(COL.reservas).doc(reservaId);
+      const salidaRef = db.collection(COL.salidas).doc(salidaId);
 
       const reservaSnap = await tx.get(reservaRef);
       if (!reservaSnap.exists) {
@@ -160,7 +161,7 @@ export const validarQrAbordaje = onCall<{
     }
     const reserva = resultado.reserva;
 
-    const estudianteSnap = await db.collection("usuarios").doc(reserva.estudianteId).get();
+    const estudianteSnap = await db.collection(COL.usuarios).doc(reserva.estudianteId).get();
     const nombre = estudianteSnap.data()?.nombreCompleto ?? "Estudiante";
 
     return {
