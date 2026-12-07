@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/services/recordatorio_salida_scheduler.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatos.dart';
 import '../../../../core/widgets/app_alert.dart';
@@ -21,25 +22,37 @@ class SalidasPage extends StatelessWidget {
     super.key,
     this.repository,
     this.pagos,
+    this.recordatorio,
     this.abrirCheckout = true,
   });
 
   final ReservationsRepository? repository;
   final PagosGateway? pagos;
+  final RecordatorioSalidaScheduler? recordatorio;
   final bool abrirCheckout;
 
   @override
   Widget build(BuildContext context) {
     final repo = repository ?? context.read<ReservationsRepository>();
     final gateway = pagos ?? context.read<PagosGateway>();
+    final avisos = recordatorio ?? _avisosDe(context);
     return BlocProvider(
       create: (_) => SalidasCubit(
         repo,
         pagos: gateway,
+        recordatorio: avisos,
         abrirCheckout: abrirCheckout,
       )..load(),
       child: const _SalidasView(),
     );
+  }
+
+  static RecordatorioSalidaScheduler? _avisosDe(BuildContext context) {
+    try {
+      return context.read<RecordatorioSalidaScheduler>();
+    } on Object {
+      return null;
+    }
   }
 }
 

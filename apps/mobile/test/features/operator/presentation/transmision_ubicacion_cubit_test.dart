@@ -59,11 +59,25 @@ void main() {
     final cubit = crear();
     cubit.iniciar();
     await tester.pump();
-    cubit.detener();
+    await cubit.detener();
     await tester.pump(const Duration(minutes: 1));
 
     expect(repo.ubicaciones, hasLength(1));
     expect(cubit.state.estado, EstadoTransmision.detenida);
+    expect(gps.desactivacionesSegundoPlano, greaterThan(0));
+    await cubit.close();
+  });
+
+  testWidgets('pide ubicación always e inicia rastreo en segundo plano', (
+    tester,
+  ) async {
+    final cubit = crear();
+    cubit.iniciar();
+    await tester.pump();
+
+    expect(gps.ultimoEnSegundoPlano, isTrue);
+    expect(gps.activacionesSegundoPlano, 1);
+    expect(cubit.state.estado, EstadoTransmision.compartiendo);
     await cubit.close();
   });
 
@@ -75,7 +89,7 @@ void main() {
 
     expect(repo.ubicaciones, isEmpty);
     expect(cubit.state.estado, EstadoTransmision.sinPermiso);
-    expect(cubit.state.mensaje, contains('permiso'));
+    expect(cubit.state.mensaje, contains('siempre'));
     await cubit.close();
   });
 

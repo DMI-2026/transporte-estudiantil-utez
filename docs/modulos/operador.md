@@ -7,7 +7,7 @@ Estado: las pantallas del Figma "02 App Operador" están implementadas con Cubit
 ## Responsabilidades
 
 - Ver las salidas asignadas; iniciar y finalizar una salida.
-- Transmitir ubicación en primer plano durante el recorrido.
+- Transmitir ubicación durante el recorrido (también en segundo plano con notificación persistente).
 - Escanear el QR del pase del estudiante y validarlo con `validarQrAbordaje` (ver [funcionalidades/qr.md](funcionalidades/qr.md)). Hoy la lectura es simulada.
 - Ver la lista de abordaje en tiempo real.
 
