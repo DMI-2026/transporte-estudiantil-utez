@@ -62,6 +62,26 @@ void main() {
   });
 
   test(
+    'el nombre del operador sale de la salida, sin leer su perfil',
+    () async {
+      await sembrarSalida();
+      await db.collection('salidas').doc('s1').update({
+        'operadorId': 'op1',
+        'operadorNombre': 'Luis Ramírez',
+      });
+      // Las reglas no dejan a un estudiante leer usuarios/op1: aquí ni existe.
+      final salidas = await crear().fetchSalidas();
+      expect(salidas.single.operador, 'Luis Ramírez');
+    },
+  );
+
+  test('sin nombre guardado la salida muestra "Operador"', () async {
+    await sembrarSalida();
+    final salidas = await crear().fetchSalidas();
+    expect(salidas.single.operador, 'Operador');
+  });
+
+  test(
     'reservar crea la reserva pendiente de pago y descuenta un lugar',
     () async {
       await sembrarSalida();
