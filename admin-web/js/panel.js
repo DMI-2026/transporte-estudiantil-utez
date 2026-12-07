@@ -21,6 +21,10 @@ document.getElementById("app").addEventListener("click", (evento) => {
     estado.busqueda.abierta = false;
     pintar();
   }
+  if (estado.menuNuevo && !evento.target.closest(".nuevo-global")) {
+    estado.menuNuevo = false;
+    pintar();
+  }
   const nodo = evento.target.closest("[data-accion]");
   if (!nodo || nodo.dataset.accion === "descartar-ruta") {
     if (nodo?.dataset.accion === "descartar-ruta") estado.borradorRuta = null;
@@ -138,6 +142,7 @@ document.getElementById("app").addEventListener("focusin", (evento) => {
 
 window.addEventListener("hashchange", () => {
   estado.busqueda = { texto: "", abierta: false };
+  estado.menuNuevo = false;
   estado.menu = false;
   estado.campana = false;
   estado.foco = "";

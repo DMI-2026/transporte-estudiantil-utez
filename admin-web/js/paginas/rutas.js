@@ -2,7 +2,7 @@ import { FB } from "../firebase.js";
 import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
-import { encabezado, esc, salidasDeHoy } from "../util.js";
+import { encabezado, esc, icono, salidasDeHoy } from "../util.js";
 
 const PIN = `<svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>`;
 
@@ -78,7 +78,7 @@ export function paginaEditarRuta(id) {
         <section class="tarjeta" style="margin-top:12px">
           <div class="bloque-titulo"><h2>Paradas ordenadas</h2><span>${borrador.paradas.length} paradas</span></div>
           <p class="nota">Nombre, latitud y longitud de cada parada, en el orden del recorrido.</p>
-          ${borrador.paradas.map((parada, i) => `<div class="parada"><span class="indice">${i + 1}</span><input class="campo" data-parada="${i}" value="${esc(parada.nombre)}" placeholder="Nombre" aria-label="Nombre de la parada ${i + 1}"><input class="campo" data-lat="${i}" value="${esc(parada.lat)}" placeholder="Latitud" inputmode="decimal" aria-label="Latitud de la parada ${i + 1}"><input class="campo" data-lng="${i}" value="${esc(parada.lng)}" placeholder="Longitud" inputmode="decimal" aria-label="Longitud de la parada ${i + 1}"><button class="icono-btn" data-accion="mover-parada" data-indice="${i}" data-dir="-1" aria-label="Subir parada">↑</button><button class="icono-btn" data-accion="mover-parada" data-indice="${i}" data-dir="1" aria-label="Bajar parada">↓</button><button class="icono-btn" data-accion="quitar-parada" data-indice="${i}" aria-label="Quitar parada">🗑</button></div>`).join("")}
+          ${borrador.paradas.map((parada, i) => `<div class="parada"><span class="indice">${i + 1}</span><input class="campo" data-parada="${i}" value="${esc(parada.nombre)}" placeholder="Nombre" aria-label="Nombre de la parada ${i + 1}"><input class="campo" data-lat="${i}" value="${esc(parada.lat)}" placeholder="Latitud" inputmode="decimal" aria-label="Latitud de la parada ${i + 1}"><input class="campo" data-lng="${i}" value="${esc(parada.lng)}" placeholder="Longitud" inputmode="decimal" aria-label="Longitud de la parada ${i + 1}"><span class="acciones-parada"><button class="icono-btn" data-accion="mover-parada" data-indice="${i}" data-dir="-1" aria-label="Subir parada">↑</button><button class="icono-btn" data-accion="mover-parada" data-indice="${i}" data-dir="1" aria-label="Bajar parada">↓</button><button class="icono-btn peligro" data-accion="quitar-parada" data-indice="${i}" aria-label="Quitar parada ${i + 1}" title="Quitar parada">${icono("basura")}</button></span></div>`).join("")}
           <button class="boton-linea boton-ancho" data-accion="agregar-parada">Agregar parada</button>
         </section>
       </div>

@@ -1,6 +1,19 @@
 import { estado } from "./estado.js";
 import { htmlBusqueda } from "./busqueda.js";
-import { esc, icono, pendientes, tomarAccionTope } from "./util.js";
+import { esc, icono, pendientes } from "./util.js";
+
+/** Botón global "Nuevo": ofrece todo lo que se puede crear desde el panel. */
+function menuNuevo() {
+  const opciones = estado.menuNuevo
+    ? `<div class="menu-nuevo" role="menu">
+        <a role="menuitem" href="#/salidas/nueva">${icono("cal")} Salida</a>
+        <a role="menuitem" href="#/rutas/nueva">${icono("ruta")} Ruta</a>
+        <button type="button" role="menuitem" data-accion="nuevo-unidad">${icono("bus")} Unidad</button>
+        <a role="menuitem" href="#/soporte">${icono("chat")} Cuenta de soporte</a>
+      </div>`
+    : "";
+  return `<div class="nuevo-global"><button class="boton" data-accion="nuevo-menu" aria-haspopup="menu" aria-expanded="${estado.menuNuevo}">+ Nuevo</button>${opciones}</div>`;
+}
 
 export function shell(titulo, seccion, cuerpo) {
   if (!estado.sesion) {
@@ -21,7 +34,6 @@ export function shell(titulo, seccion, cuerpo) {
       ${cuerpoSesion}
     </section></main>`;
   }
-  const accionTope = tomarAccionTope();
   const soloSoporte = estado.perfil.esSoporte;
   const nav = (soloSoporte ? [["/soporte", "Soporte", "chat"]] : [
     ["/", "Dashboard", "grid"],
@@ -58,7 +70,7 @@ export function shell(titulo, seccion, cuerpo) {
         <h1 class="titulo-tope">${esc(titulo)}</h1>
         ${htmlBusqueda()}
         <div class="tope-der">
-          ${accionTope}
+          ${soloSoporte ? "" : menuNuevo()}
           <button class="campana" data-accion="campana" aria-label="Avisos">${icono("campana")}<i class="punto-aviso"></i></button>
           <a class="avatar" href="#/perfil">${esc(estado.perfil.iniciales)}</a>
         </div>

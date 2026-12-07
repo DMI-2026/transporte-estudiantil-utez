@@ -33,6 +33,7 @@ export function icono(nombre) {
     chat: `<path d="M4 5h16v11H8l-4 4V5z"/><path d="M8 9h8M8 12h5"/>`,
     mapa: `<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>`,
     dinero: `<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>`,
+    basura: `<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>`,
     campana: `<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 19a2 2 0 0 0 4 0"/>`,
   };
   return `<svg ${comun}>${trazos[nombre] || ""}</svg>`;
@@ -69,17 +70,9 @@ export function salidasDeHoy() {
 }
 
 /** El título vive en el encabezado de la página (layout.js); aquí solo queda la acción. */
-let accionTope = "";
-export function encabezado(_titulo, _sub, accion) {
-  accionTope = accion || "";
+/** El título vive en el encabezado superior (layout.js); la vista ya no pinta uno propio. */
+export function encabezado() {
   return "";
-}
-
-/** Botón de la vista (Crear, Nueva…) que se muestra junto a los avisos. */
-export function tomarAccionTope() {
-  const accion = accionTope;
-  accionTope = "";
-  return accion;
 }
 
 export function dinero(n) {

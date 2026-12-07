@@ -555,3 +555,21 @@ tr.fila:hover, tr.fila.sel { background: #f5f9f8; }
 @media (max-width: 800px) { .dos-cards { grid-template-columns: 1fr; } }
 .tarjeta.activa .boton-linea { background: #fff; }
 .buscar { white-space: nowrap; }
+
+/* Logo más pequeño, botón global Nuevo y filas de paradas */
+.barra .marca img { max-width: 120px; }
+.nuevo-global { position: relative; }
+.menu-nuevo { position: absolute; right: 0; top: calc(100% + 8px); min-width: 210px; background: #fff; border-radius: 14px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.16), 0 0 0 1px var(--linea); padding: 6px; z-index: 7; display: flex; flex-direction: column; }
+.menu-nuevo a, .menu-nuevo button { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; background: none; border-radius: 8px; color: var(--tinta); font-weight: 500; text-align: left; width: 100%; }
+.menu-nuevo a:hover, .menu-nuevo button:hover, .menu-nuevo a:focus-visible, .menu-nuevo button:focus-visible { background: var(--menta); }
+.menu-nuevo svg { color: var(--suave); }
+.parada { grid-template-columns: 32px minmax(160px, 2fr) minmax(110px, 1fr) minmax(110px, 1fr) auto; gap: 10px; }
+.parada .campo { width: 100%; min-width: 0; }
+.acciones-parada { display: flex; align-items: center; gap: 2px; }
+.icono-btn { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; }
+.icono-btn:hover { background: var(--gris-campo); }
+.icono-btn.peligro { color: var(--rojo); }
+.icono-btn.peligro:hover { background: var(--rojo-suave); }
+@media (max-width: 1100px) { .parada { grid-template-columns: 32px 1fr 1fr; } .parada .acciones-parada { grid-column: 2 / -1; } }
+.herramientas select.campo { width: auto; min-width: 200px; }
+.tarjeta > h2 + .grupo-campo, .tarjeta > h2 + .fila-form, .tarjeta > h2 + form { margin-top: 12px; }

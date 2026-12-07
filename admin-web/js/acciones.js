@@ -9,8 +9,22 @@ import { errorDeSalida, leerBorradorSalida } from "./paginas/salidas.js";
 import { cargarDetalleUnidad, cargarUnidades, nombreUnidad } from "./paginas/unidades.js";
 import { cargarExpediente, cargarVerificaciones } from "./paginas/verificaciones.js";
 import { pintar, repintarSinPerder } from "./render.js";
+import { parseRuta } from "./util.js";
 
 export function manejar(accion, datos) {
+  if (accion === "nuevo-menu") {
+    estado.menuNuevo = !estado.menuNuevo;
+    pintar();
+    return;
+  }
+  if (accion === "nuevo-unidad") {
+    estado.menuNuevo = false;
+    estado.unidad.seleccion = "";
+    estado.unidad.borrador = { id: "", estado: "activa" };
+    if (parseRuta().path === "/unidades") pintar();
+    else location.hash = "#/unidades";
+    return;
+  }
   if (accion === "pag") {
     cambiarPagina(datos.clave, datos.delta);
     pintar();
@@ -307,6 +321,8 @@ export function manejar(accion, datos) {
       pintar();
       return;
     }
+    const aQuitar = estado.borradorRuta.paradas[Number(datos.indice)];
+    if (!window.confirm(`¿Quitar la parada "${aQuitar?.nombre || Number(datos.indice) + 1}"? Se desactiva para no romper reservas existentes.`)) return;
     const [quitada] = estado.borradorRuta.paradas.splice(Number(datos.indice), 1);
     if (quitada.id) estado.borradorRuta.eliminadas.push(quitada.id);
     pintar();

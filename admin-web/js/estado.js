@@ -9,6 +9,7 @@ export const estado = {
   credencial: { uid: "", estado: "", urls: [] },
   expediente: { uid: "", estado: "", docs: [] },
   menu: false,
+  menuNuevo: false,
   paginas: {},
   busqueda: { texto: "", abierta: false },
   campana: false,
