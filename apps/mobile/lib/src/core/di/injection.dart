@@ -55,6 +55,8 @@ import '../firebase/firebase_bootstrap.dart';
 import '../router/app_router.dart';
 import '../services/camara_service.dart';
 import '../services/compartir_viaje_service.dart';
+import '../services/conectividad_service.dart';
+import '../services/connectivity_plus_service.dart';
 import '../services/flutter_local_notificaciones_service.dart';
 import '../services/notificaciones_service.dart';
 import '../services/impacto_service.dart';
@@ -65,6 +67,7 @@ import '../services/geolocator_ubicacion_service.dart';
 import '../services/image_picker_camara_service.dart';
 import '../services/recordatorio_salida_scheduler.dart';
 import '../services/ubicacion_service.dart';
+import '../../features/operator/data/offline/cola_qr_offline.dart';
 
 final getIt = GetIt.instance;
 
@@ -186,6 +189,8 @@ void _configureOperador() {
     () => const SensoresImpactoService(),
   );
   getIt.registerLazySingleton<UbicacionService>(GeolocatorUbicacionService.new);
+  getIt.registerLazySingleton<ConectividadService>(ConnectivityPlusService.new);
+  getIt.registerLazySingleton<ColaQrOffline>(ColaQrOffline.new);
   getIt.registerLazySingleton<OperatorRepository>(() {
     final demo = DemoOperatorDataSource();
     if (!FirebaseBootstrap.isReady) {

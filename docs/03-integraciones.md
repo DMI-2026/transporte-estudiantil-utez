@@ -45,7 +45,8 @@ Compatibilidad verificada: Flutter SDK `>=3.13.3`; las dependencias de `apps/mob
 | geolocator, permission_handler | publicados | Hecho (infra de ubicación) |
 | image_picker | ^1.2.4 | Hecho (evidencia); mobile_scanner pendiente |
 | flutter_local_notifications | ^23.0.4 | Hecho (recordatorio local #90) |
-| connectivity_plus | — | Pendiente (modo sin conexión) |
+| connectivity_plus | publicado | Hecho (cola QR offline #32) |
+| shared_preferences | publicado | Hecho (cola QR offline #32) |
 | cloud_functions (cliente) | — | Pendiente (funciones callable) |
 
 ## Firebase (proyecto `utebus-4435b`)

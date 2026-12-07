@@ -24,7 +24,6 @@ export class MercadoPagoService {
   async createPreference(params: {
     externalReference: string;
     amount: number;
-    paymentMethodId: string;
     backUrls: { success: string; failure: string; pending: string };
   }): Promise<MercadoPagoPreference> {
     const respuesta = await this.preference.create({
@@ -39,8 +38,9 @@ export class MercadoPagoService {
             currency_id: "MXN",
           },
         ],
+        // Checkout Pro deja elegir el método en la página de Mercado Pago: no se
+        // fuerza ninguno (un método predeterminado inexistente rechaza la preferencia).
         payment_methods: {
-          default_payment_method_id: params.paymentMethodId,
           installments: 1,
         },
         back_urls: params.backUrls,
