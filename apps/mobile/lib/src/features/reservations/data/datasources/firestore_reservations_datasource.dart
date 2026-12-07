@@ -37,9 +37,6 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
   CollectionReference<Map<String, dynamic>> get _paradas =>
       firestore.collection(Colecciones.paradas);
 
-  CollectionReference<Map<String, dynamic>> get _usuarios =>
-      firestore.collection(Colecciones.usuarios);
-
   CollectionReference<Map<String, dynamic>> get _pagos =>
       firestore.collection(Colecciones.pagos);
 
@@ -278,15 +275,10 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
       ];
     }
 
-    String? nombreOperador;
-    final operadorId = data['operadorId'];
-    if (operadorId is String && operadorId.isNotEmpty) {
-      final op = await _usuarios.doc(operadorId).get();
-      final nombre = op.data()?['nombreCompleto'];
-      if (nombre is String) {
-        nombreOperador = nombre;
-      }
-    }
+    // Un estudiante no puede leer el perfil del operador (reglas): su nombre
+    // viaja en la propia salida, que lo guarda el panel al crearla.
+    final nombre = data['operadorNombre'];
+    final String? nombreOperador = nombre is String ? nombre : null;
 
     return ReservaFirestoreMapper.salidaDesde(
       id: id,
@@ -351,8 +343,10 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
       }
     }
 
+    // Las reglas solo dejan consultar pagos si se filtra por el estudiante.
     final pagoSnap = await _pagos
         .where('reservaId', isEqualTo: id)
+        .where('estudianteId', isEqualTo: data['estudianteId'])
         .limit(1)
         .get();
     final pagoData = pagoSnap.docs.isEmpty ? null : pagoSnap.docs.first.data();
