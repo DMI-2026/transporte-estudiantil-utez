@@ -1,0 +1,42 @@
+import { estado } from "./estado.js";
+import { shell } from "./layout.js";
+import { paginaAuditoria } from "./paginas/auditoria.js";
+import { paginaAviso, paginaAyuda } from "./paginas/ayuda.js";
+import { paginaDashboard } from "./paginas/dashboard.js";
+import { paginaDetalleIncidencia, paginaIncidencias } from "./paginas/incidencias.js";
+import { paginaMonitoreo } from "./paginas/monitoreo.js";
+import { paginaEditarRuta, paginaRutas } from "./paginas/rutas.js";
+import { paginaCrearSalida, paginaSalidas } from "./paginas/salidas.js";
+import { paginaSoporte } from "./paginas/soporte.js";
+import { paginaTarifas } from "./paginas/tarifas.js";
+import { paginaUnidades } from "./paginas/unidades.js";
+import { paginaDetalleUsuario, paginaPerfil, paginaUsuarios } from "./paginas/usuarios.js";
+import { paginaDetalleVerificacion, paginaVerificaciones } from "./paginas/verificaciones.js";
+import { parseRuta } from "./util.js";
+
+export function vista() {
+  const { partes, path } = parseRuta();
+  if (path === "/") return paginaDashboard();
+  if (path === "/verificaciones") return paginaVerificaciones();
+  if (partes[0] === "verificaciones" && partes[1]) return paginaDetalleVerificacion(decodeURIComponent(partes[1]));
+  if (path === "/rutas") return paginaRutas();
+  if (path === "/rutas/nueva") return paginaEditarRuta("nueva");
+  if (partes[0] === "rutas" && partes[1]) return paginaEditarRuta(decodeURIComponent(partes[1]));
+  if (path === "/salidas") return paginaSalidas();
+  if (path === "/salidas/nueva") return paginaCrearSalida("");
+  if (partes[0] === "salidas" && partes[1] === "editar" && partes[2]) return paginaCrearSalida(decodeURIComponent(partes[2]));
+  if (path === "/incidencias") return paginaIncidencias();
+  if (partes[0] === "incidencias" && partes[1]) return paginaDetalleIncidencia(decodeURIComponent(partes[1]));
+  if (path === "/usuarios") return paginaUsuarios();
+  if (partes[0] === "usuarios" && partes[1]) return paginaDetalleUsuario(partes[1]);
+  if (path === "/perfil") return paginaPerfil();
+  if (path === "/aviso") return paginaAviso();
+  if (path === "/ayuda") return paginaAyuda();
+  if (path === "/tarifas") return paginaTarifas();
+  if (path === "/monitoreo") return paginaMonitoreo();
+  if (path === "/soporte") return paginaSoporte();
+  if (path === "/unidades") return paginaUnidades();
+  if (path === "/auditoria") return paginaAuditoria();
+  if (estado.perfil.esSoporte) return paginaSoporte();
+  return shell("Panel", "/", `<section class="tarjeta"><h1>Página no encontrada</h1><a class="boton" href="#/">Volver al dashboard</a></section>`);
+}

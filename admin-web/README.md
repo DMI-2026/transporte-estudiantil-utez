@@ -48,3 +48,20 @@ Antes debe existir `admin-web/js/firebase-config.js` (no se versiona; se copia d
 
 Desde la app, la cuenta de administrador ve un resumen de lo pendiente y el botón **Abrir panel web**.
 
+
+## Estructura del código
+
+`js/panel.js` solo arranca: registra los eventos y escucha la sesión. El resto está dividido:
+
+| Archivo | Contenido |
+|---------|-----------|
+| `estado.js` | El objeto `estado` que comparten todas las pantallas |
+| `util.js` | `esc` (escape de HTML, único punto), fechas, iconos, dinero y encabezados |
+| `layout.js` | Marco común (menú, barra superior, campana) |
+| `vista.js` | Elige la pantalla según la ruta (`#/…`) |
+| `render.js` | `pintar()`: vuelca la vista en el DOM conservando el foco |
+| `acciones.js` | `manejar()`: respuesta a cada botón, formulario y filtro |
+| `paginas/*.js` | Una pantalla por archivo, junto con su carga de datos |
+| `firebase.js`, `monitoreo.js`, `seguro.js` | Acceso a Firebase y utilidades puras |
+
+Todo texto de usuario que se inserta con `innerHTML` pasa por `esc()` de `util.js`.
