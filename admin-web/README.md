@@ -1,6 +1,6 @@
 # Panel de administración
 
-Panel web del rol administrador. Inicio de sesión y **Verificaciones** usan Firebase (Auth, Firestore, Storage y las callables `aprobarUsuario` y `rechazarUsuario`). **Rutas y paradas** y **Salidas** también leen y escriben en Firestore (`rutas`, `paradas`, `salidas`). Incidencias y usuarios siguen con datos de demostración.
+Panel web del rol administrador. Inicio de sesión y **Verificaciones** usan Firebase (Auth, Firestore, Storage y las callables `aprobarUsuario` y `rechazarUsuario`). **Rutas y paradas** y **Salidas** también leen y escriben en Firestore (`rutas`, `paradas`, `salidas`). Incidencias, usuarios, unidades, soporte, auditoría y monitoreo también salen de Firebase.
 
 ## Configuración
 
@@ -65,3 +65,17 @@ Desde la app, la cuenta de administrador ve un resumen de lo pendiente y el bot�
 | `firebase.js`, `monitoreo.js`, `seguro.js` | Acceso a Firebase y utilidades puras |
 
 Todo texto de usuario que se inserta con `innerHTML` pasa por `esc()` de `util.js`.
+
+## Paginación y búsqueda global
+
+- `js/paginador.js`: todas las tablas usan `paginar(clave, lista)`; devuelve las filas de la página y el pie con el selector de registros por página (10, 25, 50, 100). Al filtrar, las tablas vuelven a la página 1.
+- `js/busqueda.js`: buscador del encabezado (atajo Ctrl/⌘ + K). Busca en secciones, estudiantes, operadores, rutas, salidas, unidades, verificaciones e incidencias con lo que el panel ya cargó. Enter abre el primer resultado y Esc lo cierra.
+- El título de cada vista va en el encabezado; el logo está en `img/` (el favicon sin el texto pequeño).
+
+## Ver el panel en local
+
+```
+python3 admin-web/servir-local.py        # http://127.0.0.1:8090, sin caché del navegador
+```
+
+No uses `python3 -m http.server`: no manda `Cache-Control` y el navegador puede mezclar módulos viejos y nuevos de `js/`, lo que deja la página en blanco. En producción, `firebase.json` manda `no-cache` para `.js`, `.css` y `.html` por la misma razón.

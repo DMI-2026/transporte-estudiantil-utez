@@ -1,5 +1,19 @@
 import { estado } from "./estado.js";
+import { htmlBusqueda } from "./busqueda.js";
 import { esc, icono, pendientes } from "./util.js";
+
+/** Botón global "Nuevo": ofrece todo lo que se puede crear desde el panel. */
+function menuNuevo() {
+  const opciones = estado.menuNuevo
+    ? `<div class="menu-nuevo" role="menu">
+        <button type="button" role="menuitem" data-accion="nuevo-ir" data-href="#/salidas/nueva">${icono("cal")} Salida</button>
+        <button type="button" role="menuitem" data-accion="nuevo-ir" data-href="#/rutas/nueva">${icono("ruta")} Ruta</button>
+        <button type="button" role="menuitem" data-accion="nuevo-unidad">${icono("bus")} Unidad</button>
+        <button type="button" role="menuitem" data-accion="nuevo-soporte">${icono("chat")} Cuenta de soporte</button>
+      </div>`
+    : "";
+  return `<div class="nuevo-global"><button class="boton" data-accion="nuevo-menu" aria-haspopup="menu" aria-expanded="${estado.menuNuevo}">+ Nuevo</button>${opciones}</div>`;
+}
 
 export function shell(titulo, seccion, cuerpo) {
   if (!estado.sesion) {
@@ -15,7 +29,7 @@ export function shell(titulo, seccion, cuerpo) {
             <button class="boton" type="submit" style="margin-top:16px" ${estado.procesando ? "disabled" : ""}>Entrar</button>
           </form>`;
     return `<main class="sesion"><section class="tarjeta">
-      <p class="marca"><span></span> UTEZ</p>
+      <img class="logo-sesion" src="img/logo-utez.png" alt="UTEZ, Universidad Tecnológica Emiliano Zapata del Estado de Morelos">
       <h1>Panel de administración</h1>
       ${cuerpoSesion}
     </section></main>`;
@@ -35,35 +49,41 @@ export function shell(titulo, seccion, cuerpo) {
     ["/soporte", "Soporte", "chat"],
   ]).map(([href, etiqueta, ico]) => `<a class="${seccion === href ? "activa" : ""}" href="#${href}">${icono(ico)} ${etiqueta}</a>`).join("");
 
-  const campana = estado.campana
-    ? `<div class="tarjeta" style="position:absolute;right:28px;top:68px;width:320px;z-index:3">
-        <h2>Verificaciones pendientes</h2>
-        ${pendientes().slice(0, 4).map((item) => `<a class="item-atencion" href="#/verificaciones/${item.id}"><strong>${esc(item.nombre)}</strong><span>${esc(item.rol)} · ${esc(item.id)}</span></a>`).join("") || "<p>No hay solicitudes pendientes.</p>"}
+  const verPendientes = pendientes();
+  const incAbiertas = estado.incidencias.filter((x) => x.estado === "Abierto");
+  const totalAvisos = verPendientes.length + incAbiertas.length;
+  const filaAviso = (href, ico, titulo, detalle) => `<a class="aviso-fila" href="${esc(href)}"><span class="aviso-ico">${icono(ico)}</span><span class="aviso-txt"><strong>${esc(titulo)}</strong><small>${esc(detalle)}</small></span></a>`;
+  const panelAvisos = estado.campana
+    ? `<div class="panel-avisos" role="dialog" aria-label="Notificaciones">
+        <div class="panel-avisos-cab"><strong>Notificaciones</strong><span>${totalAvisos ? `${totalAvisos} sin atender` : "Todo al día"}</span></div>
+        ${verPendientes.slice(0, 4).map((x) => filaAviso(`#/verificaciones/${x.id}`, "check", `Verificar a ${x.nombre}`, `${x.rol} · solicitud ${x.folio ?? x.id}`)).join("")}
+        ${incAbiertas.slice(0, 4).map((x) => filaAviso(`#/incidencias/${x.id}`, "alerta", `${x.categoria} · ${x.id}`, `${x.ruta || "Sin ruta"} · ${x.autor || ""}`)).join("")}
+        ${totalAvisos ? "" : `<p class="aviso-vacio">No hay verificaciones ni incidencias pendientes.</p>`}
+        ${verPendientes.length > 4 ? `<a class="aviso-mas" href="#/verificaciones">Ver las ${verPendientes.length} verificaciones</a>` : ""}
+        ${incAbiertas.length > 4 ? `<a class="aviso-mas" href="#/incidencias">Ver las ${incAbiertas.length} incidencias</a>` : ""}
       </div>`
     : "";
+  const campana = `<div class="avisos-global"><button class="campana" data-accion="campana" aria-label="Notificaciones" aria-expanded="${estado.campana}">${icono("campana")}${totalAvisos ? '<i class="punto-aviso"></i>' : ""}</button>${panelAvisos}</div>`;
 
   return `<div class="app">
     <aside class="barra ${estado.menu ? "abierta" : ""}">
-      <div class="marca"><span></span> UTEZ</div>
-      <p class="kicker">Transporte estudiantil</p>
-      <p class="grupo">ADMINISTRACIÓN</p>
+      <a class="marca" href="#/" aria-label="Ir al inicio"><img src="img/logo-utez.png" alt="UTEZ"></a>
       <nav class="nav">${nav}</nav>
       <div class="pie-barra">
-        <a href="#/ayuda">Ayuda</a>
         <a class="quien" href="#/perfil">${esc(estado.perfil.corto)}<small>${esc(estado.perfil.rol)} · Mi perfil</small></a>
       </div>
     </aside>
     <div class="principal">
       <header class="tope">
         <button class="menu-movil campana" data-accion="menu" aria-label="Abrir menú">☰</button>
-        <div class="miga">${esc(titulo)}</div>
+        <h1 class="titulo-tope">${esc(titulo)}</h1>
+        ${htmlBusqueda()}
         <div class="tope-der">
-          <span>Verificaciones con datos reales</span>
-          <button class="campana" data-accion="campana" aria-label="Avisos">${icono("campana")}<i class="punto-aviso"></i></button>
+          ${soloSoporte ? "" : menuNuevo()}
+          ${campana}
           <a class="avatar" href="#/perfil">${esc(estado.perfil.iniciales)}</a>
         </div>
       </header>
-      ${campana}
       <div class="contenido">${cuerpo}</div>
     </div>
   </div>${estado.aviso ? `<div class="aviso-flotante" role="status">${esc(estado.aviso)}</div>` : ""}`;

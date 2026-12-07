@@ -11,10 +11,28 @@ import { cargarTarifas } from "./paginas/tarifas.js";
 import { cargarUnidades } from "./paginas/unidades.js";
 import { cargarUsuarios } from "./paginas/usuarios.js";
 import { cargarCredencial, cargarExpediente, cargarVerificaciones } from "./paginas/verificaciones.js";
+import { primerResultado } from "./busqueda.js";
+import { cambiarTamano, reiniciarPaginas } from "./paginador.js";
 import { pintar, repintarSinPerder } from "./render.js";
 import { parseRuta } from "./util.js";
 
 document.getElementById("app").addEventListener("click", (evento) => {
+  if (estado.busqueda.abierta && !evento.target.closest(".busqueda-global")) {
+    estado.busqueda.abierta = false;
+    pintar();
+  }
+  if (evento.target.classList?.contains("modal-fondo")) {
+    manejar(evento.target.dataset.cerrar, {});
+    return;
+  }
+  if (estado.campana && !evento.target.closest(".avisos-global")) {
+    estado.campana = false;
+    pintar();
+  }
+  if (estado.menuNuevo && !evento.target.closest(".nuevo-global")) {
+    estado.menuNuevo = false;
+    pintar();
+  }
   const nodo = evento.target.closest("[data-accion]");
   if (!nodo || nodo.dataset.accion === "descartar-ruta") {
     if (nodo?.dataset.accion === "descartar-ruta") estado.borradorRuta = null;
@@ -37,6 +55,16 @@ document.getElementById("app").addEventListener("input", (evento) => {
   }
   estado.foco = evento.target.id;
   const valor = evento.target.value;
+  reiniciarPaginas();
+  if (filtro === "rechazo-otro") {
+    estado.rechazo.otro = valor;
+    return;
+  }
+  if (filtro === "busca-global") {
+    estado.busqueda = { texto: valor, abierta: true };
+    pintar();
+    return;
+  }
   if (filtro === "verificaciones") estado.filtros.verificaciones.texto = valor;
   if (filtro === "rutas") estado.filtros.rutas.texto = valor;
   if (filtro === "salidas") estado.filtros.salidas.texto = valor;
@@ -55,6 +83,17 @@ document.getElementById("app").addEventListener("change", (evento) => {
   }
   if (!filtro) return;
   const valor = evento.target.value;
+  if (filtro === "rechazo-motivo") {
+    estado.rechazo.motivo = valor;
+    pintar();
+    return;
+  }
+  if (filtro === "pag-tam") {
+    cambiarTamano(evento.target.dataset.clave, valor);
+    pintar();
+    return;
+  }
+  reiniciarPaginas();
   if (filtro === "ver-rol") estado.filtros.verificaciones.rol = valor;
   if (filtro === "sal-fecha") estado.filtros.salidas.fecha = valor;
   if (filtro === "sal-ruta") estado.filtros.salidas.ruta = valor;
@@ -92,7 +131,46 @@ document.getElementById("app").addEventListener("submit", (evento) => {
   if (evento.target.id === "form-mant") manejar("uni-mant", {});
 });
 
+document.addEventListener("keydown", (evento) => {
+  if ((evento.metaKey || evento.ctrlKey) && evento.key.toLowerCase() === "k") {
+    evento.preventDefault();
+    document.getElementById("busca-global")?.focus();
+    return;
+  }
+  if (evento.key === "Escape") {
+    const abierto = document.querySelector(".modal-fondo");
+    if (abierto) {
+      manejar(abierto.dataset.cerrar, {});
+      return;
+    }
+  }
+  if (evento.target.id !== "busca-global") return;
+  if (evento.key === "Escape") {
+    estado.busqueda = { texto: "", abierta: false };
+    estado.foco = "";
+    pintar();
+  }
+  if (evento.key === "Enter") {
+    const destino = primerResultado(evento.target.value);
+    if (destino) location.hash = destino;
+  }
+});
+
+document.getElementById("app").addEventListener("focusin", (evento) => {
+  if (evento.target.id === "busca-global" && estado.busqueda.texto && !estado.busqueda.abierta) {
+    estado.busqueda.abierta = true;
+    estado.foco = "busca-global";
+    pintar();
+  }
+});
+
 window.addEventListener("hashchange", () => {
+  estado.busqueda = { texto: "", abierta: false };
+  estado.menuNuevo = false;
+  estado.rechazo.abierto = false;
+  estado.unidad.modal = null;
+  estado.monitoreo.modalPasajeros = false;
+  estado.auditoria.abierto = "";
   estado.menu = false;
   estado.campana = false;
   estado.foco = "";
@@ -121,7 +199,7 @@ window.addEventListener("hashchange", () => {
     pintar();
     cargarAuditoria().then(pintar);
   }
-  if (estado.sesion && (path === "/unidades" || path.startsWith("/salidas"))) cargarUnidades().then(repintarSinPerder);
+  if (estado.sesion && (path.startsWith("/unidades") || path.startsWith("/salidas"))) cargarUnidades().then(repintarSinPerder);
   if (estado.sesion && path === "/tarifas") {
     estado.tarifas.cargando = true;
     pintar();
@@ -156,6 +234,7 @@ FB.disponible().then((hay) => {
           cargarCatalogo(),
           cargarIncidencias(),
           cargarUsuarios(),
+          cargarUnidades(),
         ]);
       }
     } else {

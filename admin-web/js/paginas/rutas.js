@@ -1,10 +1,15 @@
 import { FB } from "../firebase.js";
 import { estado } from "../estado.js";
+import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
-import { encabezado, esc, salidasDeHoy } from "../util.js";
+import { encabezado, esc, icono, salidasDeHoy } from "../util.js";
 
+const PIN = `<svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>`;
+
+/** Paradas en orden sobre una línea, con un pin de mapa en cada una. */
 export function listaParadas(ruta) {
-  return `<div class="paradas-orden">${ruta.paradas.map((parada, i) => `<div><strong>${String(i + 1).padStart(2, "0")}</strong><p>${esc(parada.nombre)}</p><p class="nota">${esc(parada.lat)}, ${esc(parada.lng)}</p></div>`).join("")}</div>`;
+  if (!ruta.paradas.length) return `<p class="nota">Esta ruta aún no tiene paradas.</p>`;
+  return `<ol class="trazo-paradas">${ruta.paradas.map((parada, i) => `<li title="${esc(parada.lat)}, ${esc(parada.lng)}">${PIN}<strong>${esc(parada.nombre)}</strong><small>Parada ${i + 1}</small></li>`).join("")}</ol>`;
 }
 
 export function paginaRutas() {
@@ -12,28 +17,31 @@ export function paginaRutas() {
   const lista = estado.rutas.filter((ruta) => ruta.nombre.toLowerCase().includes(f.texto.toLowerCase()));
   const seleccion = estado.rutas.find((ruta) => ruta.id === f.seleccion) || lista[0];
   const salidasHoy = (id) => salidasDeHoy().filter((salida) => salida.rutaId === id).length;
+  const pag = paginar("rutas", lista);
   const cuerpo = `
     ${encabezado("Rutas y paradas", "Catálogo que ven los estudiantes al reservar.", `<a class="boton" href="#/rutas/nueva">+ Crear ruta</a>`)}
-    <div class="rejilla">
-      <section>
-        <label class="buscar tarjeta" style="margin-bottom:12px">Buscar ruta <input id="busca-ruta" data-filtro="rutas" placeholder="Nombre" value="${esc(f.texto)}"></label>
-        ${estado.catalogoCargando ? "<p class='nota'>Cargando rutas…</p>" : ""}
-        ${lista.map((ruta) => `<article class="tarjeta ${seleccion && seleccion.id === ruta.id ? "activa" : ""}" style="margin-bottom:12px">
-          <div class="bloque-titulo"><strong>${esc(ruta.estado)}</strong></div>
-          <h2>${esc(ruta.nombre)}</h2>
-          <p class="nota">${ruta.paradas.length} paradas · Salidas de hoy: ${salidasHoy(ruta.id)}</p>
-          <button class="boton-linea" data-accion="ver-ruta" data-id="${esc(ruta.id)}">Ver paradas</button>
-          <a class="boton-linea" href="#/rutas/${esc(ruta.id)}">Editar ruta</a>
-        </article>`).join("") || (estado.catalogoCargando ? "" : "<p>No hay rutas. Crea la primera.</p>")}
-        <p class="nota">${estado.rutas.filter((r) => r.estado === "Activa").length} rutas activas · ${estado.rutas.filter((r) => r.estado !== "Activa").length} inactivas</p>
-      </section>
-      <section>
-        ${seleccion ? `<div class="bloque-titulo"><h2>${esc(seleccion.nombre)}</h2></div>
-        <p class="nota">${esc(seleccion.descripcion)}</p>
-        <div class="tarjeta" style="margin-top:12px"><h2>Paradas en orden</h2>${listaParadas(seleccion)}</div>` : ""}
-      </section>
-    </div>`;
-  return shell("Transporte Exclusivo Estudiantil / Rutas y paradas", "/rutas", cuerpo);
+    ${seleccion ? `<section class="tarjeta">
+      <div class="bloque-titulo"><h2>${esc(seleccion.nombre)}</h2><span>${seleccion.paradas.length} paradas</span></div>
+      ${seleccion.descripcion ? `<p class="nota" style="margin-bottom:8px">${esc(seleccion.descripcion)}</p>` : ""}
+      ${listaParadas(seleccion)}
+    </section>` : ""}
+    <div class="herramientas" style="margin-top:16px">
+      <label class="buscar">Buscar <input id="busca-ruta" data-filtro="rutas" placeholder="Nombre" value="${esc(f.texto)}"></label>
+    </div>
+    ${estado.catalogoCargando ? "<p class='nota'>Cargando rutas…</p>" : ""}
+    <div class="rutas-grid">
+      ${pag.filas.map((ruta) => `<article class="tarjeta ruta-card ${seleccion && seleccion.id === ruta.id ? "activa" : ""}" data-accion="ver-ruta" data-id="${esc(ruta.id)}" role="button" tabindex="0" aria-label="Ver paradas de ${esc(ruta.nombre)}">
+        <span class="aviso-ico">${PIN}</span>
+        <div class="aviso-txt">
+          <strong>${esc(ruta.nombre)}</strong>
+          <small>${ruta.paradas.length} paradas · ${salidasHoy(ruta.id)} salidas hoy · ${esc(ruta.estado)}</small>
+        </div>
+        <a class="boton-icono" href="#/rutas/${esc(ruta.id)}" data-accion="ir" data-href="#/rutas/${esc(ruta.id)}" title="Editar ruta" aria-label="Editar ${esc(ruta.nombre)}">${icono("editar")}</a>
+      </article>`).join("") || (estado.catalogoCargando ? "" : "<p>No hay rutas. Crea la primera.</p>")}
+    </div>
+    ${pag.pie}
+    <p class="nota">${estado.rutas.filter((r) => r.estado === "Activa").length} rutas activas · ${estado.rutas.filter((r) => r.estado !== "Activa").length} inactivas</p>`;
+  return shell("Rutas y paradas", "/rutas", cuerpo);
 }
 
 export function borradorDesde(id) {
@@ -54,7 +62,7 @@ export function paginaEditarRuta(id) {
   if (!borrador) return shell("Rutas y paradas", "/rutas", estado.catalogoCargando ? "<p>Cargando ruta…</p>" : "<p>No está esa ruta.</p>");
   const titulo = id === "nueva" ? "Crear ruta" : `Editar ruta ${esc(borrador.nombre)}`;
   const cuerpo = `
-    <p class="sub"><a href="#/rutas">Rutas y paradas</a> / Configura el trayecto y sus puntos de abordaje.</p>
+    <a class="volver" href="#/rutas">‹ Rutas y paradas</a>
     ${encabezado(titulo, "")}
     <div class="rejilla">
       <div>
@@ -69,7 +77,7 @@ export function paginaEditarRuta(id) {
         <section class="tarjeta" style="margin-top:12px">
           <div class="bloque-titulo"><h2>Paradas ordenadas</h2><span>${borrador.paradas.length} paradas</span></div>
           <p class="nota">Nombre, latitud y longitud de cada parada, en el orden del recorrido.</p>
-          ${borrador.paradas.map((parada, i) => `<div class="parada"><span class="indice">${i + 1}</span><input class="campo" data-parada="${i}" value="${esc(parada.nombre)}" placeholder="Nombre" aria-label="Nombre de la parada ${i + 1}"><input class="campo" data-lat="${i}" value="${esc(parada.lat)}" placeholder="Latitud" inputmode="decimal" aria-label="Latitud de la parada ${i + 1}"><input class="campo" data-lng="${i}" value="${esc(parada.lng)}" placeholder="Longitud" inputmode="decimal" aria-label="Longitud de la parada ${i + 1}"><button class="icono-btn" data-accion="mover-parada" data-indice="${i}" data-dir="-1" aria-label="Subir parada">↑</button><button class="icono-btn" data-accion="mover-parada" data-indice="${i}" data-dir="1" aria-label="Bajar parada">↓</button><button class="icono-btn" data-accion="quitar-parada" data-indice="${i}" aria-label="Quitar parada">🗑</button></div>`).join("")}
+          ${borrador.paradas.map((parada, i) => `<div class="parada"><span class="indice">${i + 1}</span><input class="campo" data-parada="${i}" value="${esc(parada.nombre)}" placeholder="Nombre" aria-label="Nombre de la parada ${i + 1}"><input class="campo" data-lat="${i}" value="${esc(parada.lat)}" placeholder="Latitud" inputmode="decimal" aria-label="Latitud de la parada ${i + 1}"><input class="campo" data-lng="${i}" value="${esc(parada.lng)}" placeholder="Longitud" inputmode="decimal" aria-label="Longitud de la parada ${i + 1}"><span class="acciones-parada"><button class="icono-btn" data-accion="mover-parada" data-indice="${i}" data-dir="-1" aria-label="Subir parada">↑</button><button class="icono-btn" data-accion="mover-parada" data-indice="${i}" data-dir="1" aria-label="Bajar parada">↓</button><button class="icono-btn peligro" data-accion="quitar-parada" data-indice="${i}" aria-label="Quitar parada ${i + 1}" title="Quitar parada">${icono("basura")}</button></span></div>`).join("")}
           <button class="boton-linea boton-ancho" data-accion="agregar-parada">Agregar parada</button>
         </section>
       </div>
@@ -79,10 +87,30 @@ export function paginaEditarRuta(id) {
         ${borrador.error ? `<p class="error" role="alert">${esc(borrador.error)}</p>` : ""}
         <p class="nota">Los cambios se aplicarán a futuras salidas. Las paradas quitadas se desactivan para no romper reservas existentes.</p>
         <button class="boton boton-ancho" data-accion="guardar-ruta" ${estado.procesando ? "disabled" : ""}>Guardar cambios</button>
+        ${id === "nueva" ? "" : `<button class="boton-linea boton-ancho" data-accion="ruta-regreso">Crear ruta de regreso</button>`}
         <a class="boton-linea boton-ancho" href="#/rutas" data-accion="descartar-ruta">Descartar cambios</a>
       </aside>
     </div>`;
-  return shell("Transporte Exclusivo Estudiantil / Rutas y paradas", "/rutas", cuerpo);
+  return shell(titulo.replace(/&amp;|&lt;|&gt;|&quot;/g, (m) => ({ "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"' }[m])), "/rutas", cuerpo);
+}
+
+/** "A → B" pasa a "B → A"; si el nombre no tiene flecha, "Regreso: nombre". */
+export function nombreDeRegreso(nombre) {
+  const partes = String(nombre).split(/\s*(?:→|->)\s*/).filter(Boolean);
+  return partes.length === 2 ? `${partes[1]} → ${partes[0]}` : `Regreso: ${nombre}`;
+}
+
+/** Borrador de una ruta nueva con las mismas paradas en orden inverso. */
+export function borradorDeRegreso(origen) {
+  return {
+    id: "nueva",
+    nombre: nombreDeRegreso(origen.nombre),
+    activa: origen.activa,
+    descripcion: `Regreso de ${origen.nombre}.`,
+    paradas: [...origen.paradas].reverse().map((p) => ({ nombre: p.nombre, lat: p.lat, lng: p.lng })),
+    eliminadas: [],
+    error: "",
+  };
 }
 
 export function leerBorradorRuta() {
@@ -123,7 +151,7 @@ export function aplicarCatalogo(c) {
   const dos = (n) => String(n).padStart(2, "0");
   const textos = { programada: "Programada", enCurso: "En curso", finalizada: "Finalizada", cancelada: "Cancelada" };
   estado.operadores = c.operadores;
-  estado.rutas = c.rutas.map((r) => ({ id: r.id, nombre: r.nombre, descripcion: r.descripcion, estado: r.activa ? "Activa" : "Inactiva", paradas: r.paradas }));
+  estado.rutas = c.rutas.map((r) => ({ id: r.id, nombre: r.nombre, descripcion: r.descripcion, estado: r.activa ? "Activa" : "Inactiva", polyline: r.polyline || "", paradas: r.paradas }));
   estado.salidas = c.salidas
     .filter((s) => s.fecha)
     .sort((a, b) => a.fecha - b.fecha)
