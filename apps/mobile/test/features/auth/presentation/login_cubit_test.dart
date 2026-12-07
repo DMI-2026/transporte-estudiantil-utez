@@ -6,6 +6,21 @@ import '../../../fakes/fake_auth_repository.dart';
 
 void main() {
   group('LoginCubit', () {
+    test('olvidé mi contraseña pide el correo y luego lo envía', () async {
+      final repo = FakeAuthRepository();
+      final cubit = LoginCubit(repo);
+
+      expect(
+        await cubit.recuperarContrasena('  '),
+        contains('Escribe tu correo'),
+      );
+      expect(repo.restablecimientos, isEmpty);
+
+      final msg = await cubit.recuperarContrasena(' a@utez.edu.mx ');
+      expect(msg, contains('te enviamos un enlace'));
+      expect(repo.restablecimientos, ['a@utez.edu.mx']);
+    });
+
     test('rechaza contraseña corta sin llamar al repo', () async {
       final repo = FakeAuthRepository();
       final cubit = LoginCubit(repo);

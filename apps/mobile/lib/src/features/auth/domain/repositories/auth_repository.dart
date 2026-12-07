@@ -33,4 +33,8 @@ abstract interface class AuthRepository {
   Future<AuthResult<bool>> deleteAccount();
 
   Future<void> signOut();
+
+  /// Pide el correo para cambiar la contraseña. Por seguridad responde igual
+  /// exista o no la cuenta (#161).
+  Future<AuthResult<bool>> enviarRestablecimiento(String email);
 }

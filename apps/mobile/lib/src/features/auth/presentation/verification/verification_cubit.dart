@@ -34,8 +34,9 @@ class VerificationCubit extends Cubit<VerificationState> {
         captura.foto == null) {
       emit(
         state.copyWith(
-          error:
-              'No se pudo acceder a la cámara o galería. Revisa los permisos e inténtalo de nuevo.',
+          error: captura.resultado == ResultadoCamara.permisoDenegado
+              ? 'No hay permiso para usar la cámara o la galería. Actívalo en los ajustes del teléfono.'
+              : 'No se pudo abrir la cámara. Inténtalo de nuevo.',
         ),
       );
       return;

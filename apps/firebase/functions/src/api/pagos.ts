@@ -21,6 +21,12 @@ import {
 import { exigirAdministrador, exigirOperadorAprobado } from "../utils/permisos";
 
 const db = getFirestore();
+/** Dominio al que vuelve el checkout (#158): `APP_URL` o el de Hosting del proyecto. */
+function urlApp(): string {
+  const configurada = process.env.APP_URL?.replace(/\/+$/, "");
+  return configurada || `https://${process.env.GCLOUD_PROJECT ?? "utebus-4435b"}.web.app`;
+}
+
 let servicioMp: MercadoPagoService | null = null;
 
 /** Se crea al primer uso para que, sin el token, las demás funciones carguen. */
@@ -70,9 +76,9 @@ export const crearPreferenciaPago = onCall<PaymentPreferenceRequest>(
         amount: monto,
         paymentMethodId: metodoPago,
         backUrls: {
-          success: `https://utebus-4435b.web.app/pago/exito?reserva=${reservaId}`,
-          failure: `https://utebus-4435b.web.app/pago/fallo?reserva=${reservaId}`,
-          pending: `https://utebus-4435b.web.app/pago/pendiente?reserva=${reservaId}`,
+          success: `${urlApp()}/pago/exito?reserva=${reservaId}`,
+          failure: `${urlApp()}/pago/fallo?reserva=${reservaId}`,
+          pending: `${urlApp()}/pago/pendiente?reserva=${reservaId}`,
         },
       });
 
