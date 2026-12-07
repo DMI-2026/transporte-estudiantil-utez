@@ -33,7 +33,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Buen día, Luis'), findsOneWidget);
-    expect(find.text('R01 · Programada'), findsOneWidget);
+    expect(find.text('Programada'), findsOneWidget);
     expect(find.text('Iniciar recorrido'), findsOneWidget);
   });
 

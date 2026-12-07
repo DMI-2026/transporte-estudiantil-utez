@@ -13,9 +13,12 @@ AppStatusTone toneDeSalida(EstadoSalida estado) => switch (estado) {
   EstadoSalida.finalizada => AppStatusTone.neutral,
 };
 
-/// "SAL-001 · 26 oct · 06:40 · Combi 01".
-String resumenSalida(SalidaOperador s) =>
-    '${s.id} · ${Formatos.fechaCorta(s.fecha)} · ${s.horaSalida} · ${s.unidad}';
+/// "26 oct · 06:40 · UT-01".
+String resumenSalida(SalidaOperador s) => [
+  Formatos.fechaCorta(s.fecha),
+  s.horaSalida,
+  s.unidad,
+].where((t) => t.trim().isNotEmpty).join(' · ');
 
 /// "UI / Card / Salida" para la salida principal del operador.
 class SalidaOperadorCard extends StatelessWidget {
@@ -27,17 +30,18 @@ class SalidaOperadorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppTripCard(
-      routeCode: salida.rutaCodigo,
       statusLabel: salida.estado.texto,
       statusTone: toneDeSalida(salida.estado),
       origin: salida.origen,
       destination: salida.destino,
       departureTime: salida.horaSalida,
       arrivalTime: salida.horaLlegada,
-      dateLabel:
-          '${salida.id} · ${Formatos.fechaCorta(salida.fecha)} · ${salida.unidad}',
+      dateLabel: [
+        Formatos.fechaCorta(salida.fecha),
+        salida.unidad,
+      ].where((t) => t.trim().isNotEmpty).join(' · '),
       unitLabel:
-          '${salida.reservas} reservas · ${salida.cupoTotal} asientos · ${salida.disponibles} disponibles',
+          '${salida.reservas} de ${salida.cupoTotal} reservados · ${salida.disponibles} libres',
       onTap: onTap,
     );
   }
@@ -52,28 +56,36 @@ class SiguienteSalidaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final detalle = [
+      salida.horaSalida,
+      salida.unidad,
+      '${salida.reservas} de ${salida.cupoTotal} reservados',
+    ].where((t) => t.trim().isNotEmpty).join(' · ');
     return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(
-            'Siguiente salida · ${salida.rutaCodigo} · ${salida.horaSalida}',
-            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            '${salida.origen} → ${salida.destino}',
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: AppColors.ink,
-              fontWeight: FontWeight.w600,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${salida.origen} → ${salida.destino}',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  detalle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.muted,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            '${salida.id} · ${salida.unidad} · ${salida.reservas} de ${salida.cupoTotal} reservados',
-            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.muted),
-          ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(width: AppSpacing.sm),
           AppStatusChip(
             label: salida.estado.texto,
             tone: toneDeSalida(salida.estado),

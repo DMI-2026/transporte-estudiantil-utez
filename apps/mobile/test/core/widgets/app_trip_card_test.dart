@@ -9,7 +9,6 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: AppTripCard(
-            routeCode: 'R01',
             statusLabel: 'Confirmada',
             origin: 'Centro Cuernavaca',
             destination: 'UTEZ',
@@ -23,12 +22,13 @@ void main() {
       ),
     );
 
-    expect(find.text('R01 · Confirmada'), findsOneWidget);
-    expect(find.text('Centro Cuernavaca — UTEZ'), findsOneWidget);
-    expect(find.text('06:40  →  07:25'), findsOneWidget);
+    expect(find.text('Confirmada'), findsOneWidget);
+    expect(find.text('Centro Cuernavaca → UTEZ'), findsOneWidget);
+    expect(find.text('06:40'), findsOneWidget);
+    expect(find.text('llega 07:25'), findsOneWidget);
     expect(find.text('Lunes 26 oct 2026 · Unidad U-07'), findsOneWidget);
 
-    await tester.tap(find.text('Centro Cuernavaca — UTEZ'));
+    await tester.tap(find.text('Centro Cuernavaca → UTEZ'));
     expect(taps, 1);
   });
 }

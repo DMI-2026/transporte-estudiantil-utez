@@ -55,14 +55,10 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
           .where('estado', isEqualTo: EstadosSalida.programada)
           .orderBy('fechaHoraSalida')
           .get();
-      final salidas = <Salida>[];
-      for (final doc in snap.docs) {
-        final salida = await _hidratarSalida(doc.id, doc.data());
-        if (salida != null) {
-          salidas.add(salida);
-        }
-      }
-      return salidas;
+      final hidratadas = await Future.wait([
+        for (final doc in snap.docs) _hidratarSalida(doc.id, doc.data()),
+      ]);
+      return [for (final salida in hidratadas) ?salida];
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
     } on AppFailure {
@@ -81,14 +77,10 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
           .where('estudianteId', isEqualTo: uid)
           .orderBy('creadaEn', descending: true)
           .get();
-      final reservas = <Reserva>[];
-      for (final doc in snap.docs) {
-        final reserva = await _hidratarReserva(doc.id, doc.data());
-        if (reserva != null) {
-          reservas.add(reserva);
-        }
-      }
-      return reservas;
+      final hidratadas = await Future.wait([
+        for (final doc in snap.docs) _hidratarReserva(doc.id, doc.data()),
+      ]);
+      return [for (final reserva in hidratadas) ?reserva];
     } on FirebaseException catch (e) {
       throw firestoreFailureDesde(e.code);
     } on AppFailure {
@@ -264,15 +256,9 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
     Map<String, dynamic>? ruta;
     var paradasDocs = <({String id, Map<String, dynamic> data})>[];
     if (rutaId is String && rutaId.isNotEmpty) {
-      final rutaSnap = await _rutas.doc(rutaId).get();
-      ruta = rutaSnap.data();
-      final paradasSnap = await _paradas
-          .where('rutaId', isEqualTo: rutaId)
-          .orderBy('orden')
-          .get();
-      paradasDocs = [
-        for (final p in paradasSnap.docs) (id: p.id, data: p.data()),
-      ];
+      final datos = await _rutaConParadas(rutaId);
+      ruta = datos.ruta;
+      paradasDocs = datos.paradas;
     }
 
     // Un estudiante no puede leer el perfil del operador (reglas): su nombre
@@ -288,6 +274,58 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
       nombreOperador: nombreOperador,
       regla: await _reglaTarifa(),
     );
+  }
+
+  // Rutas y paradas se leen una vez por minuto: decenas de reservas comparten
+  // las mismas pocas rutas y antes cada una las pedía de nuevo.
+  final _cacheRutas =
+      <
+        String,
+        ({
+          DateTime en,
+          Future<
+            ({
+              Map<String, dynamic>? ruta,
+              List<({String id, Map<String, dynamic> data})> paradas,
+            })
+          >
+          datos,
+        })
+      >{};
+
+  Future<
+    ({
+      Map<String, dynamic>? ruta,
+      List<({String id, Map<String, dynamic> data})> paradas,
+    })
+  >
+  _rutaConParadas(String rutaId) {
+    final guardada = _cacheRutas[rutaId];
+    if (guardada != null &&
+        DateTime.now().difference(guardada.en).inMinutes < 1) {
+      return guardada.datos;
+    }
+    final futuro = () async {
+      final resultados = await Future.wait([
+        _rutas.doc(rutaId).get(),
+        _paradas.where('rutaId', isEqualTo: rutaId).orderBy('orden').get(),
+      ]);
+      final rutaSnap = resultados[0] as DocumentSnapshot<Map<String, dynamic>>;
+      final paradasSnap = resultados[1] as QuerySnapshot<Map<String, dynamic>>;
+      return (
+        ruta: rutaSnap.data(),
+        paradas: [for (final p in paradasSnap.docs) (id: p.id, data: p.data())],
+      );
+    }();
+    _cacheRutas[rutaId] = (en: DateTime.now(), datos: futuro);
+    futuro.catchError((Object _) {
+      _cacheRutas.remove(rutaId);
+      return (
+        ruta: null,
+        paradas: <({String id, Map<String, dynamic> data})>[],
+      );
+    });
+    return futuro;
   }
 
   ReglaTarifa? _regla;
@@ -333,8 +371,15 @@ class FirestoreReservationsDataSource implements ReservationsDataSource {
     final paradaId = data['paradaId'];
     Parada parada = salida.paradas.first;
     if (paradaId is String && paradaId.isNotEmpty) {
-      final paradaSnap = await _paradas.doc(paradaId).get();
-      final nombre = paradaSnap.data()?['nombre'];
+      // La parada viene en la lista cacheada de su ruta: sin otra lectura.
+      final rutaId = salidaData['rutaId'];
+      final docs = rutaId is String && rutaId.isNotEmpty
+          ? (await _rutaConParadas(rutaId)).paradas
+          : const <({String id, Map<String, dynamic> data})>[];
+      final nombre = docs
+          .where((d) => d.id == paradaId)
+          .map((d) => d.data['nombre'])
+          .firstOrNull;
       if (nombre is String && nombre.trim().isNotEmpty) {
         parada = salida.paradas.firstWhere(
           (p) => p.nombre == nombre.trim(),

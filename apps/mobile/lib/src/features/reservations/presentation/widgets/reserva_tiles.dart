@@ -27,15 +27,14 @@ class ReservaCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = reserva.salida;
     return AppTripCard(
-      routeCode: s.rutaCodigo,
       statusLabel: reserva.estado.texto,
       statusTone: toneDeReserva(reserva.estado),
       origin: s.origen,
       destination: s.destino,
       departureTime: s.horaSalida,
       arrivalTime: s.horaLlegada,
-      dateLabel: '${Formatos.fechaCorta(s.fecha)} · Folio ${reserva.folio}',
-      unitLabel: '${s.unidad} · Parada ${reserva.parada.nombre}',
+      dateLabel: Formatos.fechaCorta(s.fecha),
+      unitLabel: 'Parada ${reserva.parada.nombre}',
       trailing: onTap == null
           ? null
           : const Icon(Icons.qr_code_2, color: AppColors.primary),
@@ -75,17 +74,22 @@ class SalidaCard extends StatelessWidget {
           ),
         ),
         child: AppTripCard(
-          routeCode: salida.rutaCodigo,
           statusLabel: texto,
           statusTone: tono,
           origin: salida.origen,
           destination: salida.destino,
           departureTime: salida.horaSalida,
           arrivalTime: salida.horaLlegada,
-          dateLabel:
-              '${Formatos.fechaCortaAnio(salida.fecha)} · ${salida.unidad} · ${salida.operador}',
-          unitLabel:
-              '${salida.disponibles} disponibles · ${salida.reservados} de ${salida.cupoTotal} reservados',
+          dateLabel: [
+            Formatos.fechaCortaAnio(salida.fecha),
+            // Si la salida no trae unidad u operador, no se muestra el texto genérico.
+            if (salida.unidad.trim().isNotEmpty && salida.unidad != 'Unidad')
+              salida.unidad,
+            if (salida.operador.trim().isNotEmpty &&
+                salida.operador != 'Operador')
+              salida.operador,
+          ].join(' · '),
+          unitLabel: '${salida.disponibles} lugares disponibles',
           trailing: seleccionada
               ? const Icon(Icons.check_circle, color: AppColors.primary)
               : null,

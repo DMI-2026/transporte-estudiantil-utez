@@ -24,7 +24,7 @@ void main() {
     expect(find.text('Hola, Ana Demo'), findsOneWidget);
     expect(find.text('Próxima reserva'), findsOneWidget);
     expect(find.text('Inicio'), findsOneWidget);
-    expect(find.textContaining(FixturesEstudiante.activa.folio), findsOneWidget);
+    expect(find.text('Reservada'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Cerrar sesión'));
     expect(cerro, isTrue);

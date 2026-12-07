@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_alert.dart';
 import '../../../../core/widgets/app_button.dart';
@@ -32,6 +33,9 @@ class _TerminosPageState extends State<TerminosPage> {
       _guardando = false;
       _error = result.failure?.userMessage;
     });
+    // Aceptados los términos vigentes, sigue a su pantalla de inicio (el router
+    // la ajusta según el rol); sin esto se quedaba en esta página.
+    if (result.failure == null) context.go(AppRoutes.home);
   }
 
   @override

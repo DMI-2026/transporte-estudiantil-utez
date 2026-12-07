@@ -32,29 +32,26 @@ class OperadorReportesPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const AppPageHeader(
-                title: 'Mis reportes',
-                subtitle:
-                    'Reportes que creaste. Los de pasajeros solo los gestiona administración.',
-              ),
+              const AppPageHeader(title: 'Mis reportes'),
               Expanded(
-                child: BlocBuilder<OperadorReportesCubit, UiState<List<Reporte>>>(
-                  builder: (context, state) => UiStateView<List<Reporte>>(
-                    state: state,
-                    emptyTitle: 'Sin reportes',
-                    dataBuilder: (context, reportes) => RefreshIndicator(
-                      onRefresh: context.read<OperadorReportesCubit>().load,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        itemCount: reportes.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: AppSpacing.sm),
-                        itemBuilder: (context, i) =>
-                            _ReporteCard(reporte: reportes[i]),
+                child:
+                    BlocBuilder<OperadorReportesCubit, UiState<List<Reporte>>>(
+                      builder: (context, state) => UiStateView<List<Reporte>>(
+                        state: state,
+                        emptyTitle: 'Sin reportes',
+                        dataBuilder: (context, reportes) => RefreshIndicator(
+                          onRefresh: context.read<OperadorReportesCubit>().load,
+                          child: ListView.separated(
+                            padding: const EdgeInsets.all(AppSpacing.lg),
+                            itemCount: reportes.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: AppSpacing.sm),
+                            itemBuilder: (context, i) =>
+                                _ReporteCard(reporte: reportes[i]),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -73,16 +70,6 @@ class OperadorReportesPage extends StatelessWidget {
                       await context.push(AppRoutes.operatorNuevoReporte);
                       await cubit.load();
                     },
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Text(
-                  'Los reportes no detienen automáticamente una salida.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.muted,
                   ),
                 ),
               ),
