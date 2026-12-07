@@ -4,10 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/firestore/constantes.dart';
+import '../../../../core/logging/app_logger.dart';
 import 'firestore_failures.dart';
 import 'user_remote_datasource.dart';
-import '../../../../core/logging/app_logger.dart';
-import '../../../../core/firestore/constantes.dart';
 
 class FirestoreUserRemoteDataSource implements UserRemoteDataSource {
   FirestoreUserRemoteDataSource(this.firestore, {required this.storage});

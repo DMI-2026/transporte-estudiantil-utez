@@ -5,9 +5,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 import '../../../core/errors/app_failure.dart';
-import '../domain/entities/documento_expediente.dart';
-import '../../../core/logging/app_logger.dart';
 import '../../../core/firestore/constantes.dart';
+import '../../../core/logging/app_logger.dart';
+import '../domain/entities/documento_expediente.dart';
 
 /// Documentos del expediente del operador en `usuarios/{uid}/expediente` y
 /// sus fotos en Storage `expedientes/{uid}/{tipo}/`.

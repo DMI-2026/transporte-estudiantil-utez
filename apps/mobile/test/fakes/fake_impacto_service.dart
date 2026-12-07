@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks -- el fake vive lo que dura el test.
 import 'dart:async';
 
 import 'package:transporte_estudiantil/src/core/services/impacto_service.dart';

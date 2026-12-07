@@ -36,15 +36,14 @@ class ReportarIncidenteCubit extends Cubit<ReportarIncidenteState> {
     }
     final opciones = <String>{
       ?state.referencia,
-      for (final r in result.value ?? const [])
-        '${r.salida.id} · ${r.salida.unidad}',
+      if (result.value case final lista?)
+        for (final r in lista) '${r.salida.id} · ${r.salida.unidad}',
     }.toList();
     emit(
       state.copyWith(
         referencias: opciones.isEmpty
             ? const UiEmpty(
-                message:
-                    'Necesitas una reserva para relacionar el reporte con una salida.',
+                message: 'Necesitas una reserva para relacionar el reporte con una salida.',
               )
             : UiData(opciones),
       ),
@@ -86,9 +85,7 @@ class ReportarIncidenteCubit extends Cubit<ReportarIncidenteState> {
       ),
     );
     if (result.failure != null) {
-      emit(
-        state.copyWith(enviando: false, error: result.failure!.userMessage),
-      );
+      emit(state.copyWith(enviando: false, error: result.failure!.userMessage));
       return;
     }
     emit(state.copyWith(enviando: false, enviado: result.value));

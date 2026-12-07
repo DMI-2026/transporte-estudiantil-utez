@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/firestore/constantes.dart';
+import '../../../../core/logging/app_logger.dart';
 import '../../../../core/services/ubicacion_service.dart';
 import '../../../auth/data/datasources/firestore_failures.dart';
 import '../../../incidents/data/models/reporte_firestore_mapper.dart';
@@ -16,8 +18,6 @@ import 'llegada_gateway.dart';
 import 'operator_datasource.dart';
 import 'pasajeros_gateway.dart';
 import 'validador_qr_gateway.dart';
-import '../../../../core/logging/app_logger.dart';
-import '../../../../core/firestore/constantes.dart';
 
 /// Salidas, reportes y perfil del operador en Firestore.
 class FirestoreOperatorDataSource implements OperatorDataSource {

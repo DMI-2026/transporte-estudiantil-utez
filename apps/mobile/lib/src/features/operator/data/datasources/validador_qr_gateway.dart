@@ -1,9 +1,9 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/logging/app_logger.dart';
 import '../../domain/entities/pasajero.dart';
 import '../../domain/entities/salida_operador.dart';
-import '../../../../core/logging/app_logger.dart';
 
 /// Pase que muestra el estudiante: `{reservaId}|{salidaId}|{secreto}`.
 class PaseEscaneado {

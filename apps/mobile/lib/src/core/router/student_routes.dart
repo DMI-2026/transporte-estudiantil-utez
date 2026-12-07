@@ -10,9 +10,9 @@ import '../../features/reservations/presentation/cancelar/cancelar_reserva_page.
 import '../../features/reservations/presentation/detalle/reserva_confirmada_page.dart';
 import '../../features/reservations/presentation/mis_reservas/mis_reservas_page.dart';
 import '../../features/reservations/presentation/salidas/salidas_page.dart';
-import '../../features/trip/presentation/viaje_en_curso_page.dart';
 import '../../features/soporte/domain/entities/caso.dart';
 import '../../features/soporte/presentation/soporte_pages.dart';
+import '../../features/trip/presentation/viaje_en_curso_page.dart';
 import 'app_routes.dart';
 
 /// Rutas del módulo estudiante. Se agregan a `AppRouter` sin cambiar las

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../../core/errors/app_failure.dart';
+import '../../../../core/firestore/constantes.dart';
 import '../../../auth/data/datasources/firestore_failures.dart';
 import '../../../reservations/data/datasources/reservations_datasource.dart';
 import '../../../reservations/domain/entities/reserva.dart';
@@ -8,7 +9,6 @@ import '../../domain/entities/viaje_en_curso.dart';
 import '../../domain/repositories/trip_repository.dart';
 import '../datasources/eta_gateway.dart';
 import '../polyline_decoder.dart';
-import '../../../../core/firestore/constantes.dart';
 
 /// Viaje en curso desde reserva + salida `enCurso` + ETA callable.
 class FirestoreTripRepository implements TripRepository {

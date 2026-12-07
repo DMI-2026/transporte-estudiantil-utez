@@ -1,5 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
+
 import '../../domain/entities/app_user.dart';
+import '../../domain/entities/terminos.dart';
 import '../../domain/entities/user_role.dart';
 import '../../domain/failures/auth_failure.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -7,7 +9,6 @@ import '../datasources/auth_gateway.dart';
 import '../datasources/cuenta_gateway.dart';
 import '../datasources/user_remote_datasource.dart';
 import '../models/app_user_mapper.dart';
-import '../../domain/entities/terminos.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({
