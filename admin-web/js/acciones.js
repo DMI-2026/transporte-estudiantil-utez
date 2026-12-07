@@ -541,7 +541,7 @@ export function manejar(accion, datos) {
     estado.procesando = true;
     pintar();
     const unidadSel = estado.unidades.find((u) => u.id === b.unidadId);
-    FB.guardarSalida({ id: b.id, rutaId: b.rutaId, operadorId: b.operadorId, fecha: new Date(`${b.fecha}T${b.hora}`), total: Number(b.capacidad), unidadId: b.unidadId, unidad: unidadSel ? nombreUnidad(unidadSel) : "" })
+    FB.guardarSalida({ id: b.id, rutaId: b.rutaId, operadorId: b.operadorId, operadorNombre: estado.operadores.find((o) => o.uid === b.operadorId)?.nombre || "", fecha: new Date(`${b.fecha}T${b.hora}`), total: Number(b.capacidad), unidadId: b.unidadId, unidad: unidadSel ? nombreUnidad(unidadSel) : "" })
       .then(async () => {
         estado.filtros.salidas.fecha = b.fecha;
         estado.borradorSalida = null;

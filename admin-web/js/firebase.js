@@ -300,11 +300,12 @@ export const FB = {
   },
 
   /** Crea una salida o edita una programada, ajustando los asientos disponibles. */
-  async guardarSalida({ id, rutaId, operadorId, fecha, total, unidadId, unidad }) {
+  async guardarSalida({ id, rutaId, operadorId, operadorNombre, fecha, total, unidadId, unidad }) {
     const s = await iniciar();
     const { fs, db } = s;
     const ahora = fs.serverTimestamp();
-    const campos = { rutaId, operadorId, fechaHoraSalida: fs.Timestamp.fromDate(fecha), asientosTotales: total };
+    // El nombre del operador viaja en la salida: un estudiante no puede leer su perfil.
+    const campos = { rutaId, operadorId, operadorNombre: operadorNombre || "", fechaHoraSalida: fs.Timestamp.fromDate(fecha), asientosTotales: total };
     if (unidadId) Object.assign(campos, { unidadId, unidad });
     if (!id) {
       await fs.setDoc(fs.doc(fs.collection(db, "salidas")), {
