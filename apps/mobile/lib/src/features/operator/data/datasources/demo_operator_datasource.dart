@@ -99,8 +99,7 @@ class DemoOperatorDataSource implements OperatorDataSource {
     Reporte(
       folio: 'INC-026',
       tipo: 'Luz interior sin funcionar',
-      descripcion:
-          'La luz interior trasera no enciende. Reporto con la unidad detenida en Las Palmas.',
+      descripcion: 'La luz interior trasera no enciende. Reporto con la unidad detenida en Las Palmas.',
       referencia: 'SAL-001 · Combi 01 · Carlos M.',
       fecha: DateTime(2026, 10, 26, 6, 52),
       estado: EstadoReporte.abierto,
@@ -112,8 +111,7 @@ class DemoOperatorDataSource implements OperatorDataSource {
       referencia: 'R01 · Combi 01 · Carlos M.',
       fecha: DateTime(2026, 10, 21, 7, 30),
       estado: EstadoReporte.cerrado,
-      actualizacion:
-          'La limpieza se completó el 21 oct a las 12:00. Administración registró el cierre.',
+      actualizacion: 'La limpieza se completó el 21 oct a las 12:00. Administración registró el cierre.',
     ),
   ];
 
@@ -189,6 +187,11 @@ class DemoOperatorDataSource implements OperatorDataSource {
   }
 
   @override
+  Future<void> reportarImpacto(String salidaId, double fuerzaG) async {
+    await _red();
+  }
+
+  @override
   Future<void> confirmarBienestar(String salidaId) async {
     await _red();
   }
@@ -257,13 +260,14 @@ class DemoOperatorDataSource implements OperatorDataSource {
     final lectura = _lecturas[salidaId] = (_lecturas[salidaId] ?? 0) + 1;
     if (lectura == 3) {
       return LecturaQr.invalida(
-        motivo:
-            'La reserva está cancelada, no tiene pago aprobado o corresponde a otra salida.',
+        motivo: 'La reserva está cancelada, no tiene pago aprobado o corresponde a otra salida.',
         salida: salida,
       );
     }
     final lista = _pasajeros[salidaId]!;
-    final indice = lista.indexWhere((p) => p.estado == EstadoAbordaje.reservada);
+    final indice = lista.indexWhere(
+      (p) => p.estado == EstadoAbordaje.reservada,
+    );
     if (indice < 0) {
       return LecturaQr.invalida(
         motivo: 'Todas las reservas de esta salida ya abordaron.',

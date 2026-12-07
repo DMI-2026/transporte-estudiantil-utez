@@ -117,6 +117,10 @@ class FirestoreOperatorDataSource implements OperatorDataSource {
       llegadas.justificarAlerta(alertaId, motivo);
 
   @override
+  Future<void> reportarImpacto(String salidaId, double fuerzaG) =>
+      llegadas.reportarImpacto(salidaId, fuerzaG);
+
+  @override
   Future<void> confirmarBienestar(String salidaId) =>
       llegadas.confirmarBienestar(salidaId);
 

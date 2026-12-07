@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/services/impacto_service.dart';
 import '../../../../core/services/ubicacion_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_alert.dart';
@@ -20,6 +21,7 @@ import '../../domain/entities/salida_operador.dart';
 import '../../domain/repositories/operator_repository.dart';
 import '../../../incidents/presentation/reporte_rapido/reporte_rapido_bar.dart';
 import '../widgets/operador_widgets.dart';
+import 'deteccion_impacto_cubit.dart';
 import 'recorrido_cubit.dart';
 import 'transmision_ubicacion_cubit.dart';
 import 'transmision_ubicacion_view.dart';
@@ -32,21 +34,38 @@ class RecorridoPage extends StatelessWidget {
     required this.salidaId,
     this.repository,
     this.ubicacion,
+    this.impacto,
   });
 
   final String salidaId;
   final OperatorRepository? repository;
   final UbicacionService? ubicacion;
+  final ImpactoService? impacto;
 
   @override
   Widget build(BuildContext context) {
     final repo = repository ?? context.read<OperatorRepository>();
     final gps = ubicacion ?? context.read<UbicacionService>();
+    final sensor = impacto ?? context.read<ImpactoService>();
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => RecorridoCubit(repo, salidaId)..load()),
         BlocProvider(
           create: (_) => TransmisionUbicacionCubit(repo, gps, salidaId),
+        ),
+        BlocProvider(
+          lazy: false,
+          create: (context) => DeteccionImpactoCubit(
+            repo,
+            sensor,
+            salidaId,
+            velocidadKmh: () => context
+                .read<TransmisionUbicacionCubit>()
+                .state
+                .posicion
+                ?.velocidadKmh,
+            alReportar: () => context.read<RecorridoCubit>().recargar(),
+          ),
         ),
       ],
       child: BlocListener<RecorridoCubit, RecorridoState>(
@@ -55,6 +74,9 @@ class RecorridoPage extends StatelessWidget {
           if (salida is UiData<SalidaOperador> &&
               salida.value.estado != EstadoSalida.enCurso) {
             context.read<TransmisionUbicacionCubit>().detener();
+            context.read<DeteccionImpactoCubit>().detener();
+          } else if (salida is UiData<SalidaOperador>) {
+            context.read<DeteccionImpactoCubit>().iniciar();
           }
         },
         child: Scaffold(
@@ -128,7 +150,8 @@ class _Contenido extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: AppStatusChip(
-              label: '${salida.rutaCodigo} · Iniciado a las ${salida.iniciadaA}',
+              label:
+                  '${salida.rutaCodigo} · Iniciado a las ${salida.iniciadaA}',
               tone: AppStatusTone.success,
             ),
           ),
@@ -138,8 +161,7 @@ class _Contenido extends StatelessWidget {
           const AppAlert(
             tone: AppAlertTone.danger,
             title: '¿Todo bien?',
-            message:
-                'Detectamos una parada brusca. Si no respondes en un minuto, se avisa al administrador.',
+            message: 'Detectamos una parada brusca. Si no respondes en un minuto, se avisa al administrador.',
           ),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
@@ -174,8 +196,7 @@ class _Contenido extends StatelessWidget {
           AppAlert(
             tone: AppAlertTone.danger,
             title: alerta.titulo,
-            message:
-                'El administrador ya fue avisado. Si hay una razón (calle cerrada, tráfico), explícala.',
+            message: 'El administrador ya fue avisado. Si hay una razón (calle cerrada, tráfico), explícala.',
           ),
           TextButton(
             onPressed: () async {
@@ -301,7 +322,11 @@ String _minutos(Duration d) =>
 
 /// Reconstruye cada segundo con lo que falta de la tolerancia en la parada.
 class EsperaEnParada extends StatefulWidget {
-  const EsperaEnParada({super.key, required this.salida, required this.builder});
+  const EsperaEnParada({
+    super.key,
+    required this.salida,
+    required this.builder,
+  });
 
   final SalidaOperador salida;
   final Widget Function(BuildContext context, Duration restante) builder;
@@ -410,7 +435,10 @@ class _RecargaPeriodicaState extends State<RecargaPeriodica> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => widget.onTick());
+    _timer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => widget.onTick(),
+    );
   }
 
   @override

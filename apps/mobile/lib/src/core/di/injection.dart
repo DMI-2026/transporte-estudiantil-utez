@@ -57,6 +57,8 @@ import '../services/camara_service.dart';
 import '../services/compartir_viaje_service.dart';
 import '../services/flutter_local_notificaciones_service.dart';
 import '../services/notificaciones_service.dart';
+import '../services/impacto_service.dart';
+import '../services/sensores_impacto_service.dart';
 import '../services/panico_service.dart';
 import '../services/fcm_token_service.dart';
 import '../services/geolocator_ubicacion_service.dart';
@@ -180,9 +182,10 @@ void _configureOperador() {
     }
     return CallableGananciasGateway(FirebaseFunctions.instance);
   });
-  getIt.registerLazySingleton<UbicacionService>(
-    GeolocatorUbicacionService.new,
+  getIt.registerLazySingleton<ImpactoService>(
+    () => const SensoresImpactoService(),
   );
+  getIt.registerLazySingleton<UbicacionService>(GeolocatorUbicacionService.new);
   getIt.registerLazySingleton<OperatorRepository>(() {
     final demo = DemoOperatorDataSource();
     if (!FirebaseBootstrap.isReady) {
@@ -271,7 +274,9 @@ Future<void> _configureAuth() async {
 }
 
 void _configureRouter() {
-  getIt.registerLazySingleton<AppRouter>(() => AppRouter(getIt<AuthSessionCubit>()));
+  getIt.registerLazySingleton<AppRouter>(
+    () => AppRouter(getIt<AuthSessionCubit>()),
+  );
 }
 
 /// Firestore no disponible cuando USE_FIREBASE=false.
@@ -279,6 +284,6 @@ void _configureRouter() {
 class UnavailableFirestore implements FirebaseFirestore {
   @override
   noSuchMethod(Invocation invocation) => throw StateError(
-        'Firestore no disponible. Activa USE_FIREBASE con google-services.json / GoogleService-Info.plist.',
-      );
+    'Firestore no disponible. Activa USE_FIREBASE con google-services.json / GoogleService-Info.plist.',
+  );
 }

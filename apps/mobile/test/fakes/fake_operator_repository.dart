@@ -82,7 +82,10 @@ class FakeOperatorRepository implements OperatorRepository {
 
   SalidaOperador _buscar(String id) => salidas.firstWhere((s) => s.id == id);
 
-  SalidaOperador _cambiar(String id, SalidaOperador Function(SalidaOperador) f) {
+  SalidaOperador _cambiar(
+    String id,
+    SalidaOperador Function(SalidaOperador) f,
+  ) {
     final nueva = f(_buscar(id));
     salidas = [for (final s in salidas) s.id == id ? nueva : s];
     return nueva;
@@ -109,7 +112,8 @@ class FakeOperatorRepository implements OperatorRepository {
     return _ok(
       _cambiar(
         id,
-        (s) => s.copyWith(estado: EstadoSalida.enCurso, iniciadaA: s.horaSalida),
+        (s) =>
+            s.copyWith(estado: EstadoSalida.enCurso, iniciadaA: s.horaSalida),
       ),
     );
   }
@@ -117,6 +121,18 @@ class FakeOperatorRepository implements OperatorRepository {
   final motivosManuales = <String?>[];
   final alertasJustificadas = <(String, String)>[];
   final bienestarConfirmado = <String>[];
+
+  final impactos = <(String, double)>[];
+
+  @override
+  Future<OperatorResult<bool>> reportarImpacto(
+    String salidaId,
+    double fuerzaG,
+  ) async {
+    if (actionFailure != null) return _err(actionFailure!);
+    impactos.add((salidaId, fuerzaG));
+    return _ok(true);
+  }
 
   @override
   Future<OperatorResult<bool>> confirmarBienestar(String salidaId) async {
@@ -156,7 +172,10 @@ class FakeOperatorRepository implements OperatorRepository {
     return _ok(
       _cambiar(
         id,
-        (s) => s.copyWith(estado: EstadoSalida.finalizada, finalizadaA: s.horaLlegada),
+        (s) => s.copyWith(
+          estado: EstadoSalida.finalizada,
+          finalizadaA: s.horaLlegada,
+        ),
       ),
     );
   }
@@ -191,7 +210,10 @@ class FakeOperatorRepository implements OperatorRepository {
       siguienteLectura ??
           LecturaQr.valida(
             pasajero: pasajeros.last.abordar(),
-            salida: _cambiar(salidaId, (s) => s.copyWith(abordados: s.abordados + 1)),
+            salida: _cambiar(
+              salidaId,
+              (s) => s.copyWith(abordados: s.abordados + 1),
+            ),
           ),
     );
   }

@@ -19,6 +19,7 @@ abstract interface class OperatorDataSource {
   Future<void> justificarAlerta(String alertaId, String motivo);
 
   Future<void> confirmarBienestar(String salidaId);
+  Future<void> reportarImpacto(String salidaId, double fuerzaG);
 
   Future<SalidaOperador> finalizarRecorrido(String id);
 
