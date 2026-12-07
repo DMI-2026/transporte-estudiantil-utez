@@ -745,3 +745,14 @@ table.cambios td { padding: 6px 10px; font-size: 14px; border-bottom: 1px solid 
 .boton-icono.peligro:hover { background: var(--rojo-suave); color: var(--rojo); }
 .perfil-cabecera .perfil-accion { margin-left: auto; align-self: center; white-space: nowrap; }
 @media (max-width: 800px) { .perfil-cabecera { flex-wrap: wrap; } .perfil-cabecera .perfil-accion { margin-left: 0; } }
+
+/* Monitoreo: filtros y KPIs de estado en una sola fila. */
+.cabecera-monitoreo { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.cabecera-monitoreo .filtros-monitoreo { margin: 0; flex: none; flex-wrap: nowrap; }
+.cabecera-monitoreo .filtros-monitoreo select.campo { width: 170px; min-width: 0; }
+.cabecera-monitoreo .kpis { flex: 1; min-width: 0; margin: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cabecera-monitoreo .kpis.compactos .kpi { padding: 8px 12px; }
+.cabecera-monitoreo .kpi-txt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1250px) { .cabecera-monitoreo .kpis { flex-basis: 100%; } }
+.cabecera-monitoreo .filtros-monitoreo select.campo[data-filtro="mon-ruta"] { width: 160px; }
+.cabecera-monitoreo .filtros-monitoreo select.campo[data-filtro="mon-operador"] { width: 205px; }

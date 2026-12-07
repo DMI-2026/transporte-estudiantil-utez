@@ -74,13 +74,15 @@ export function paginaMonitoreo() {
   const pag = paginar("monitoreo", lista);
   const cuerpo = `
     ${encabezado("Monitoreo de viajes", "Salidas de hoy en vivo y KPIs de operación.")}
-    <div class="herramientas">
+    <div class="cabecera-monitoreo">
+    <div class="herramientas filtros-monitoreo">
       <select class="campo" data-filtro="mon-ruta"><option value="todas">Todas las rutas</option>${estado.rutas.map((r) => `<option value="${esc(r.id)}" ${m.ruta === r.id ? "selected" : ""}>${esc(r.nombre)}</option>`).join("")}</select>
       <select class="campo" data-filtro="mon-operador"><option value="todos">Todos los operadores</option>${estado.operadores.map((o) => `<option value="${esc(o.uid)}" ${m.operador === o.uid ? "selected" : ""}>${esc(o.nombre)}</option>`).join("")}</select>
     </div>
     <section class="kpis compactos">
       ${["enCurso", "programada", "problema", "sinSenal"].map((e) => kpi(null, "bus", ESTADOS_MAPA[e].texto, cuenta(e), "", ESTADOS_MAPA[e].color)).join("")}
     </section>
+    </div>
     <div class="dos dos-monitoreo">
       <section class="tarjeta"><div id="lugar-mapa" style="height:420px"></div></section>
       <aside class="lateral"><section class="tarjeta detalle-mon">${detalle}</section></aside>
