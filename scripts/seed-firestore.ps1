@@ -1,4 +1,4 @@
-# Carga documentos demo en Firestore (proyecto utebus-4435b).
+# Carga datos de ejemplo en Firestore (proyecto utebus-4435b).
 # Requisito: `firebase login` en esta máquina o apps/firebase/env/firebase-admin-sa.json
 
 $ErrorActionPreference = "Stop"
@@ -9,7 +9,7 @@ if (-not (Test-Path "node_modules")) {
   npm install
 }
 
-$confirmacion = Read-Host "Esto escribe datos y cuentas demo en el proyecto real utebus-4435b. Escribe utebus-4435b para continuar"
+$confirmacion = Read-Host "Esto escribe datos y cuentas de ejemplo en el proyecto real utebus-4435b. Escribe utebus-4435b para continuar"
 if ($confirmacion -ne "utebus-4435b") { Write-Host "Cancelado."; exit 1 }
 $env:SEED_CONFIRMAR_PROYECTO = "utebus-4435b"
-node seed-demo-data.mjs
+node seed-datos-completos.mjs

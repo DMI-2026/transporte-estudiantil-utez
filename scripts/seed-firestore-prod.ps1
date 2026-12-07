@@ -1,4 +1,4 @@
-# Seed demo en Firestore producción (utebus-4435b).
+# Datos de ejemplo en Firestore producción (utebus-4435b).
 #
 # Usa credenciales de administrador (service account en
 # apps/firebase/env/firebase-admin-sa.json o GOOGLE_APPLICATION_CREDENTIALS).
@@ -7,7 +7,7 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
-$confirmacion = Read-Host "Esto escribe datos y cuentas demo en el proyecto real utebus-4435b. Escribe utebus-4435b para continuar"
+$confirmacion = Read-Host "Esto escribe datos y cuentas de ejemplo en el proyecto real utebus-4435b. Escribe utebus-4435b para continuar"
 if ($confirmacion -ne "utebus-4435b") { Write-Host "Cancelado."; exit 1 }
 $env:SEED_CONFIRMAR_PROYECTO = "utebus-4435b"
 
@@ -20,8 +20,8 @@ function Invoke-Seed {
     if (-not (Test-Path "node_modules")) {
       npm install
     }
-    node seed-demo-data.mjs
-    if ($LASTEXITCODE -ne 0) { throw "seed-demo-data.mjs terminó con código $LASTEXITCODE" }
+    node seed-datos-completos.mjs
+    if ($LASTEXITCODE -ne 0) { throw "seed-datos-completos.mjs terminó con código $LASTEXITCODE" }
   }
   finally {
     Pop-Location

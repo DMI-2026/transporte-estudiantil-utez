@@ -18,7 +18,7 @@ apps/firebase/
   firestore.indexes.json   # índices compuestos
   storage.rules            # reglas de Cloud Storage (versionadas)
   tools/
-    seed-demo-data.mjs     # seed Firestore + usuarios Auth demo
+    seed-datos-completos.mjs  # datos de ejemplo en Firestore + cuentas de acceso en Auth
 ```
 
 ## Lo que no se versiona

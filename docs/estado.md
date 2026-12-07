@@ -11,7 +11,7 @@ Actualizado según el repositorio y el proyecto Firebase `utebus-4435b` (2026-11
 | Estados de pantalla (`UiState`, `UiStateView`, `MensajeEstado`) | Hecho | `apps/mobile/lib/src/core/widgets/` |
 | Estado de UI con `flutter_bloc` (Cubits, incluida la sesión) | Hecho | `AuthSessionCubit`, `LoginCubit`, `RegisterCubit` |
 | Firestore: modelo, reglas, índices, datos demo | Hecho | [arquitectura-y-datos/](arquitectura-y-datos/) |
-| Seed demo (Firestore + usuarios Auth) | Hecho | `scripts/seed-firestore.ps1` → `apps/firebase/tools/seed-demo-data.mjs` |
+| Datos de ejemplo (Firestore + usuarios Auth) | Hecho | `scripts/seed-firestore.ps1` → `apps/firebase/tools/seed-datos-completos.mjs` |
 | Storage: reglas y bucket | Hecho | |
 | `routes_map` (lista y permiso al crear) | Hecho (parcial) | Sin Google Maps ni paradas en mapa |
 | `home` (saludo, navegación a rutas) | Hecho (parcial) | Sin próxima reserva ni ETA |
@@ -31,7 +31,7 @@ Conclusión: el equipo puede abrir issues de `profile`, `reservations`, el mapa 
 - Si al registrarse falla el guardado del perfil, la app cierra la sesión para no dejar una cuenta sin documento.
 - Un rol o estado de verificación desconocido en Firestore se trata como perfil inválido; la app nunca asume un rol por defecto.
 - Router: `/login`, `/registro`, `/verificacion`, `/inicio`, `/rutas`, con redirección según el estado de la sesión.
-- Modelo Firestore, reglas, índices y documentos de demostración `demo-*`.
+- Modelo Firestore, reglas, índices y datos de ejemplo (marcados con `semilla: true`).
 - Scripts: `scripts/setup-local.ps1` (FlutterFire y `dev.json`); `scripts/seed-firestore.ps1` y `scripts/seed-firestore-prod.ps1` (datos + Auth demo).
 - `flutter analyze` y `flutter test` en verde mediante `scripts/check.ps1`.
 - Pantalla de rutas: lectura de `rutas` e intento de crear ruta de prueba (solo administrador en reglas).
@@ -57,14 +57,14 @@ Ese comando activa FlutterFire CLI y escribe `firebase_options.dart`, `google-se
 
 Sin Firebase configurado, la app muestra el login con un aviso y no autentica.
 
-### Datos demo en Firebase
+### Datos de ejemplo en Firebase
 
-Para las tres cuentas demo (la contraseña se define en `SEED_DEMO_PASSWORD`, no en el repo):
+Para las tres cuentas de acceso de ejemplo (la contraseña se define en `SEED_PASSWORD` o en `apps/firebase/env/seed.env`, no en el repo):
 
 1. Colocar la service account en `apps/firebase/env/firebase-admin-sa.json` (no versionada), **o** tener `firebase login` activo.
 2. Desde la raíz: `.\scripts\seed-firestore.ps1`
 
-El script crea documentos en Firestore y usuarios en Authentication con uids fijos (`demo-estudiante-001`, etc.). Credenciales: [pantallas/auth/login.md](pantallas/auth/login.md).
+El script crea documentos en Firestore y usuarios en Authentication con uids fijos (`est-ana`, `op-luis`, `soporte-mesa`). Credenciales: [pantallas/auth/login.md](pantallas/auth/login.md).
 
 Consola: proyecto `utebus-4435b` → **Authentication** → **Sign-in method** → habilitar correo/contraseña si el login falla por proveedor desactivado.
 

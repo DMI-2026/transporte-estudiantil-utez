@@ -93,11 +93,12 @@ Sin ese paso, ningún login con correo funcionará aunque las cuentas demo exist
 
 | Rol | Correo | Nota |
 |-----|--------|------|
-| Estudiante | `estudiante.demo@utez.edu.mx` | uid `demo-estudiante-001`, cuenta aprobada |
-| Operador | `operador.demo@utez.edu.mx` | uid `demo-operador-001`, cuenta aprobada |
-| Administrador | `admin.demo@utez.edu.mx` | uid `demo-admin-001`; el cliente no puede crear este rol |
+| Estudiante | `ana.sofia@utez.edu.mx` | uid `est-ana`, cuenta aprobada |
+| Operador | `luis.ramirez@utez.edu.mx` | uid `op-luis`, cuenta aprobada |
+| Soporte | `soporte@utez.edu.mx` | uid `soporte-mesa` |
+| Administrador | la de cada admin | sin cuenta de ejemplo; el cliente no puede crear este rol |
 
-La contraseña no se escribe en el repo (#125): el seed la toma de `SEED_DEMO_PASSWORD` y la app, para el botón "Datos de demostración" (solo en desarrollo), de `DEMO_PASSWORD` en `env/dev.json`. Para la cuenta de administrador real, cada admin usa su propio correo. Las tres cuentas se crean en Authentication y en `usuarios/{uid}` con `scripts/seed-firestore.ps1` o `scripts/seed-firestore-prod.ps1`. Hace falta la service account local (no se versiona). La contraseña de la app exige 8 caracteres.
+La contraseña no se escribe en el repo (#125): el seed la toma de `SEED_PASSWORD` (variable o `apps/firebase/env/seed.env`, ignorado por git; ver `tools/seed.env.example`) y la app, para el botón "Datos de demostración" (solo en desarrollo), de `DEMO_PASSWORD` en `env/dev.json`. Para la cuenta de administrador real, cada admin usa su propio correo. Las tres cuentas se crean en Authentication y en `usuarios/{uid}` con `scripts/seed-firestore.ps1` o `scripts/seed-firestore-prod.ps1`. Hace falta la service account local (no se versiona). La contraseña de la app exige 8 caracteres.
 
 ---
 

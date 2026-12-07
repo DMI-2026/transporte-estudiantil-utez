@@ -206,14 +206,14 @@ Subcolecciones: `documentos/{tipo}` (`tarjetaCirculacion`, `refrendo`, `seguro`,
 
 Definidos en `apps/firebase/firestore.indexes.json` (consultas por ruta, operador, estudiante, verificación).
 
-## Datos de demostración
+## Datos de ejemplo
 
-En el proyecto `utebus-4435b` pueden existir documentos `demo-*` (estudiante, operador, admin, ruta, paradas, salida, reserva, pago, reporte) y tres usuarios en Authentication con uids fijos.
+En el proyecto `utebus-4435b` hay datos de ejemplo con aspecto real (rutas de ida y de regreso, paradas, unidades, operadores, estudiantes, salidas de dos semanas, reservas, pagos, reportes, casos de soporte, tarifas, KPIs y bitácora de auditoría). Todos los documentos llevan `semilla: true`, así se distinguen de los datos reales.
 
-Carga local o en el proyecto compartido:
+Carga local o en el proyecto compartido (pide la contraseña de las cuentas de acceso en `SEED_PASSWORD` o en `apps/firebase/env/seed.env`):
 
 ```powershell
 .\scripts\seed-firestore.ps1
 ```
 
-El script `apps/firebase/tools/seed-demo-data.mjs` escribe Firestore y llama a Admin SDK para crear o actualizar las cuentas demo (contraseña común documentada en [pantallas/auth/login.md](pantallas/auth/login.md)). Requiere `apps/firebase/env/firebase-admin-sa.json` o `firebase login`. No usar reglas abiertas en producción.
+El script `apps/firebase/tools/seed-datos-completos.mjs` escribe Firestore y crea o actualiza tres cuentas de acceso en Authentication (estudiante, operador y soporte). Opciones: `--borrar` (borra lo sembrado), `--solo-cuentas` (cambia la contraseña) y `--borrar-anterior` (limpia lo que dejó la versión anterior del script). Requiere `apps/firebase/env/firebase-admin-sa.json` o `firebase login`. No usar reglas abiertas en producción.

@@ -21,7 +21,7 @@ No hacer push directo a `main` ni a `develop`.
 | `apps/mobile/pubspec.yaml` / `pubspec.lock` | Dependencias |
 | `apps/mobile/env/example.json` | Plantilla de `USE_FIREBASE` |
 | `apps/mobile/lib/firebase_options.example.dart` | Plantilla sin secretos |
-| `apps/firebase/` | `firebase.json`, `.firebaserc`, reglas, índices, `tools/seed-demo-data.mjs` |
+| `apps/firebase/` | `firebase.json`, `.firebaserc`, reglas, índices, `tools/seed-datos-completos.mjs` |
 | `scripts/` | `check.ps1`, `setup-local.ps1`, `seed-firestore.ps1`, etc. |
 | `docs/` | Documentación del equipo |
 | `.githooks/` | Pre-commit con `check.ps1` |
