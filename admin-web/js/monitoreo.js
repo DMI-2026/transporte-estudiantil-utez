@@ -40,3 +40,30 @@ export function sumarKpis(dias) {
   for (const [k, v] of Object.entries(promedios)) total[k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
   return total;
 }
+
+/** Decodifica una polyline codificada (precisión 1e5, como la que guarda la ruta). */
+export function decodificarPolyline(texto) {
+  const puntos = [];
+  let i = 0, lat = 0, lng = 0;
+  while (i < texto.length) {
+    for (const eje of ["lat", "lng"]) {
+      let resultado = 0, desplazamiento = 0, byte;
+      do {
+        byte = texto.charCodeAt(i++) - 63;
+        resultado |= (byte & 0x1f) << desplazamiento;
+        desplazamiento += 5;
+      } while (byte >= 0x20 && i < texto.length);
+      const delta = resultado & 1 ? ~(resultado >> 1) : resultado >> 1;
+      if (eje === "lat") lat += delta; else lng += delta;
+    }
+    puntos.push([lat / 1e5, lng / 1e5]);
+  }
+  return puntos;
+}
+
+/** Trazo de una ruta: su polyline si la tiene; si no, las paradas unidas en orden. */
+export function trazoDeRuta(ruta) {
+  const dePolyline = ruta.polyline ? decodificarPolyline(ruta.polyline) : [];
+  if (dePolyline.length > 1) return dePolyline;
+  return ruta.paradas.filter((p) => p.lat !== "" && p.lng !== "").map((p) => [Number(p.lat), Number(p.lng)]);
+}

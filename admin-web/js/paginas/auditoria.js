@@ -30,7 +30,12 @@ export function paginaAuditoria() {
     return coincide && (au.accion === "todas" || e.accion === au.accion);
   });
   const fecha = (d) => (d ? d.toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
-  const json = (o) => (o ? esc(JSON.stringify(o, null, 2)) : "—");
+  const valorTexto = (v) => (v === undefined || v === null ? "—" : typeof v === "object" ? (v.seconds !== undefined ? new Date(v.seconds * 1000).toLocaleString("es-MX") : JSON.stringify(v)) : String(v));
+  const tablaCambios = (antes, despues) => {
+    const campos = [...new Set([...Object.keys(antes || {}), ...Object.keys(despues || {})])];
+    if (!campos.length) return `<p class="nota">Sin detalle.</p>`;
+    return `<table class="cambios"><thead><tr><th>Campo</th><th>Antes</th><th>Después</th></tr></thead><tbody>${campos.map((c) => `<tr><td>${esc(c)}</td><td>${esc(valorTexto(antes?.[c]))}</td><td><strong>${esc(valorTexto(despues?.[c]))}</strong></td></tr>`).join("")}</tbody></table>`;
+  };
   const pag = paginar("auditoria", lista);
   const cuerpo = `
     ${encabezado("Bitácora de auditoría", "Cambios de roles, verificaciones, rutas, salidas, tarifas y unidades, con quién los hizo. No se puede editar ni borrar.")}
@@ -41,7 +46,7 @@ export function paginaAuditoria() {
     </div>
     <div class="tarjeta tabla-caja"><table>
       <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Documento</th></tr></thead>
-      <tbody>${pag.filas.map((e) => `<tr class="fila" data-accion="aud-abrir" data-id="${esc(e.id)}"><td>${celdaIcono("lista", fecha(e.fecha))}</td><td>${esc(quien(e.usuarioId))}</td><td>${esc(nombreAccion(e.accion))}</td><td>${esc(e.entidad)} · ${esc(e.entidadId)}</td></tr>${au.abierto === e.id ? `<tr><td colspan="4"><div class="dos"><div><strong>Antes</strong><pre>${json(e.datosPrevios)}</pre></div><div><strong>Después</strong><pre>${json(e.datosNuevos)}</pre></div></div></td></tr>` : ""}`).join("") || `<tr><td colspan="4">No hay cambios registrados en este periodo.</td></tr>`}</tbody>
+      <tbody>${pag.filas.map((e) => `<tr class="fila" data-accion="aud-abrir" data-id="${esc(e.id)}"><td>${celdaIcono("lista", fecha(e.fecha))}</td><td>${esc(quien(e.usuarioId))}</td><td>${esc(nombreAccion(e.accion))}</td><td>${esc(e.entidad)} · ${esc(e.entidadId)}</td></tr>${au.abierto === e.id ? `<tr class="detalle-fila"><td colspan="4">${tablaCambios(e.datosPrevios, e.datosNuevos)}</td></tr>` : ""}`).join("") || `<tr><td colspan="4">No hay cambios registrados en este periodo.</td></tr>`}</tbody>
     </table></div>
     ${pag.pie}`;
   return shell("Auditoría", "/auditoria", cuerpo);

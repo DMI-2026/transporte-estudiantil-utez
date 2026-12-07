@@ -154,7 +154,7 @@ export function aplicarCatalogo(c) {
   const dos = (n) => String(n).padStart(2, "0");
   const textos = { programada: "Programada", enCurso: "En curso", finalizada: "Finalizada", cancelada: "Cancelada" };
   estado.operadores = c.operadores;
-  estado.rutas = c.rutas.map((r) => ({ id: r.id, nombre: r.nombre, descripcion: r.descripcion, estado: r.activa ? "Activa" : "Inactiva", paradas: r.paradas }));
+  estado.rutas = c.rutas.map((r) => ({ id: r.id, nombre: r.nombre, descripcion: r.descripcion, estado: r.activa ? "Activa" : "Inactiva", polyline: r.polyline || "", paradas: r.paradas }));
   estado.salidas = c.salidas
     .filter((s) => s.fecha)
     .sort((a, b) => a.fecha - b.fecha)

@@ -236,6 +236,7 @@ export const FB = {
         nombre: d.data().nombre || "(sin nombre)",
         descripcion: d.data().descripcion || "",
         activa: d.data().activa !== false,
+        polyline: d.data().polyline || "",
         paradas: (paradasPorRuta[d.id] || []).sort((a, b) => a.orden - b.orden),
       })),
       salidas: ss.docs.map((d) => ({

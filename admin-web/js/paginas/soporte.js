@@ -19,7 +19,7 @@ export function paginaSoporte() {
     ? `<p class="nota">Elige un caso para ver la conversación.</p>`
     : `<h2>${esc(sel.asunto)}</h2>
        <p>${esc(TIPOS_CASO[sel.tipo] || sel.tipo)} · ${punto(ESTADOS_CASO[sel.estado] || sel.estado)}${sel.salidaId ? ` · Salida ${esc(sel.salidaId)}` : ""}</p>
-       <div style="max-height:360px;overflow:auto;margin:12px 0">${so.mensajes.map((m) => `<div style="margin:6px 0;text-align:${m.autor === sel.creadoPor ? "left" : "right"}"><span style="display:inline-block;padding:8px 10px;border-radius:10px;background:${m.autor === sel.creadoPor ? "#F4F7F6" : "#D6EDE9"}">${esc(m.texto)}</span><br><small class="nota">${esc(fecha(m.creadoEn))}</small></div>`).join("") || "<p class='nota'>Sin mensajes.</p>"}</div>
+       <div class="chat">${so.mensajes.map((m) => `<div class="burbuja-fila ${m.autor === sel.creadoPor ? "ajena" : "propia"}"><span class="burbuja">${esc(m.texto)}</span><small>${esc(fecha(m.creadoEn))}</small></div>`).join("") || "<p class='nota'>Sin mensajes.</p>"}</div>
        <form id="form-respuesta" class="grupo-campo"><label for="respuesta">Responder</label><textarea id="respuesta" maxlength="1000" rows="3"></textarea>
        <button class="boton" type="submit" style="margin-top:8px" ${estado.procesando ? "disabled" : ""}>Enviar</button></form>
        <div class="herramientas" style="margin-top:12px">

@@ -2,7 +2,7 @@ import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
 import { nombreUnidad } from "./unidades.js";
-import { celdaIcono, encabezado, esc, hoyISO, punto } from "../util.js";
+import { celdaIcono, encabezado, esc, ficha, hoyISO, punto } from "../util.js";
 
 export function paginaSalidas() {
   const f = estado.filtros.salidas;
@@ -24,7 +24,7 @@ export function paginaSalidas() {
     : `<table><thead><tr><th>Horario</th><th>Ruta</th><th>Operador</th><th>Reservas</th><th>Estado</th></tr></thead>
       <tbody>${pag.filas.map((salida) => `<tr class="fila ${f.seleccion === salida.id ? "sel" : ""}" data-accion="sel-salida" data-id="${esc(salida.id)}"><td>${celdaIcono("cal", salida.hora)}</td><td>${esc(salida.ruta)}</td><td>${esc(salida.operador)}</td><td>${salida.reservados} / ${salida.capacidad}</td><td>${punto(salida.estado)}</td></tr>`).join("") || `<tr><td colspan="5">No hay salidas con esos filtros.</td></tr>`}</tbody></table>`;
   const detalle = !estado.catalogoCargando && seleccion ? `<section class="tarjeta"><div class="bloque-titulo"><h2>${esc(seleccion.ruta)} · ${esc(seleccion.hora)}</h2><span>${punto(seleccion.estado)}</span></div>
-      <p class="nota">${seleccion.reservados} lugares reservados de ${seleccion.capacidad}; ${seleccion.capacidad - seleccion.reservados} disponibles. Operador: ${esc(seleccion.operador)}.</p>
+      ${ficha([["Reservados", `${seleccion.reservados} de ${seleccion.capacidad}`], ["Disponibles", `${seleccion.capacidad - seleccion.reservados}`], ["Operador", esc(seleccion.operador)], ["Fecha", esc(seleccion.fecha)]])}
       ${seleccion.estado === "Programada" ? `<a class="boton-linea" href="#/salidas/editar/${esc(seleccion.id)}">Editar salida</a> <button class="boton-rojo" data-accion="cancelar-salida" data-id="${esc(seleccion.id)}" ${estado.procesando ? "disabled" : ""}>Cancelar salida</button>` : ""}</section>` : "";
   const cuerpo = `
     ${encabezado("Salidas", "Programa horarios, cupo y operador de cada salida.", `<a class="boton" href="#/salidas/nueva">+ Crear salida</a>`)}
