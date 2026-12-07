@@ -29,26 +29,26 @@ export function shell(titulo, seccion, cuerpo) {
       : estado.sinConfig
         ? `<div class="aviso ambar">Falta <code>admin-web/js/firebase-config.js</code>. Copia <code>firebase-config.example.js</code> y pega la configuración web del proyecto.</div>`
         : `<form id="form-login" class="login-form">
-            <label class="login-campo" for="login-correo">
-              <span class="login-etiqueta">Correo</span>
-              <span class="login-entrada">${icono("correo")}<input id="login-correo" type="email" autocomplete="username" placeholder="nombre@utez.edu.mx" required></span>
-            </label>
-            <label class="login-campo" for="login-clave">
-              <span class="login-etiqueta">Contraseña</span>
-              <span class="login-entrada">${icono("candado")}<input id="login-clave" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
-                <button type="button" class="login-ojo" data-accion="clave-ver" aria-label="Mostrar u ocultar la contraseña">${icono("ojo")}</button></span>
-            </label>
+            <div class="login-campo">
+              <input id="login-correo" class="login-entrada" type="email" autocomplete="username" placeholder="Correo institucional *" aria-label="Correo institucional" required>
+            </div>
+            <div class="login-campo con-ojo">
+              <input id="login-clave" class="login-entrada" type="password" autocomplete="current-password" placeholder="Contraseña *" aria-label="Contraseña" required>
+              <button type="button" class="login-ojo" data-accion="clave-ver" aria-label="Mostrar u ocultar la contraseña">${icono("ojo")}</button>
+            </div>
             ${estado.errorLogin ? `<div class="login-error" role="alert">${icono("alerta")}<span>${esc(estado.errorLogin)}</span></div>` : ""}
-            <button class="boton login-boton" type="submit" ${estado.procesando ? "disabled" : ""}>${estado.procesando ? "Entrando…" : "Entrar"}</button>
+            <button class="login-boton" type="submit" ${estado.procesando ? "disabled" : ""}>${estado.procesando ? "Entrando…" : `${icono("flecha")} Iniciar sesión`}</button>
           </form>`;
     return `<main class="sesion">
-      <section class="login-tarjeta">
-        <img class="logo-sesion" src="img/logo-utez.png" alt="UTEZ, Universidad Tecnológica Emiliano Zapata del Estado de Morelos">
-        <h1>Panel de administración</h1>
-        <p class="login-sub">Transporte estudiantil</p>
+      <section class="login-columna">
+        <h1>Te damos la bienvenida</h1>
+        <div class="login-marca">
+          <span class="login-marca-ico" aria-hidden="true">${icono("bus")}</span>
+          <div><strong>UTEZ</strong><span>Panel de administración</span></div>
+        </div>
         ${cuerpoSesion}
+        <p class="login-pie">Transporte estudiantil · Solo personal autorizado</p>
       </section>
-      <p class="login-pie">Solo para personal autorizado</p>
     </main>`;
   }
   const soloSoporte = estado.perfil.esSoporte;

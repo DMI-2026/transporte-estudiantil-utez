@@ -38,6 +38,7 @@ export function icono(nombre) {
     pantalla: `<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>`,
     pantallaSalir: `<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>`,
     cerrarSesion: `<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4M19 12H9"/>`,
+    flecha: `<path d="M5 12h14M13 6l6 6-6 6"/>`,
     candado: `<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`,
     izq: `<path d="m15 6-6 6 6 6"/>`,
     der: `<path d="m9 6 6 6-6 6"/>`,
