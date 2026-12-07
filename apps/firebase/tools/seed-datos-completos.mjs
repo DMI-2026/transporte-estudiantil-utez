@@ -451,7 +451,10 @@ async function sembrar() {
   const paradasPorRuta = {};
   for (const r of RUTAS) {
     await poner(db.doc(`rutas/${r.id}`), {
-      nombre: r.nombre, descripcion: r.descripcion, activa: true, creadoEn: ts(hace(40)), actualizadoEn: ts(hace(40)),
+      nombre: r.nombre, descripcion: r.descripcion, activa: true,
+      // Ida y regreso se enlazan: al terminar una se programa la otra.
+      rutaInversaId: r.sentido === 'ida' ? `ruta-utez-${r.zona}` : `ruta-${r.zona}-utez`,
+      creadoEn: ts(hace(40)), actualizadoEn: ts(hace(40)),
     });
     paradasPorRuta[r.id] = r.paradas.map((p, i) => ({ ...p, id: `${r.id.replace('ruta-', 'par-')}-${i + 1}`, orden: i + 1 }));
     for (const p of paradasPorRuta[r.id]) {

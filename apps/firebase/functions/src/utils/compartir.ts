@@ -30,15 +30,15 @@ export interface ViajePublico {
  */
 export function viajePublico(p: {
   activo: boolean;
-  salida: Record<string, any> | undefined;
-  ruta: Record<string, any> | undefined;
-  operador: Record<string, any> | undefined;
-  paradas: Record<string, any>[];
+  salida: Record<string, unknown> | undefined;
+  ruta: Record<string, unknown> | undefined;
+  operador: Record<string, unknown> | undefined;
+  paradas: Record<string, unknown>[];
 }): ViajePublico {
   if (!p.activo || !p.salida || p.salida.estado !== ESTADO_SALIDA.enCurso) return { terminado: true };
   const nombres = p.paradas.map((d) => String(d.nombre ?? "Parada"));
   const indice = typeof p.salida.paradaActual === "number" ? p.salida.paradaActual : 0;
-  const u = p.salida.ubicacionActual;
+  const u = p.salida.ubicacionActual as { latitude: number; longitude: number } | undefined;
   return {
     terminado: false,
     ruta: String(p.ruta?.nombre ?? "Ruta"),
@@ -49,8 +49,8 @@ export function viajePublico(p: {
     siguienteParada: nombres[indice + 1] ?? null,
     paradas: p.paradas.map((d) => ({
       nombre: String(d.nombre ?? "Parada"),
-      lat: d.ubicacion?.latitude ?? null,
-      lng: d.ubicacion?.longitude ?? null,
+      lat: (d.ubicacion as { latitude?: number } | undefined)?.latitude ?? null,
+      lng: (d.ubicacion as { longitude?: number } | undefined)?.longitude ?? null,
     })),
   };
 }

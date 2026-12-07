@@ -46,10 +46,7 @@ class _MisReservasView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AppPageHeader(
-              title: 'Mis reservas',
-              subtitle: 'Tus próximos viajes y el historial.',
-            ),
+            const AppPageHeader(title: 'Mis reservas'),
             Expanded(
               child: BlocBuilder<MisReservasCubit, UiState<MisReservas>>(
                 builder: (context, state) {

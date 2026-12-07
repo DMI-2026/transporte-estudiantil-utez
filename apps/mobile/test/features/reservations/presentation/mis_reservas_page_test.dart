@@ -22,7 +22,7 @@ void main() {
     expect(find.text('Mis reservas'), findsOneWidget);
     expect(find.text('Próximas · 1'), findsOneWidget);
     expect(find.text('Anteriores · 1'), findsOneWidget);
-    expect(find.text('R01 · Reservada'), findsOneWidget);
+    expect(find.text('Reservada'), findsOneWidget);
     expect(find.text('Reservar un viaje'), findsOneWidget);
     expect(find.text('Perfil'), findsOneWidget);
   });

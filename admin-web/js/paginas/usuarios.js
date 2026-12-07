@@ -35,7 +35,7 @@ function modalSoporte() {
   const so = estado.soporte;
   if (!so.creando) return "";
   const enlace = urlSegura(so.enlace);
-  return modal("Nueva cuenta de soporte", enlace
+  return modal("Nueva cuenta", enlace
     ? `<p>La cuenta se creó. Envía este enlace a la persona para que ponga su contraseña:</p>
        <p><a class="boton-borde" href="${esc(enlace)}" target="_blank" rel="noopener">Enlace para la contraseña</a></p>
        <div class="modal-pie"><button type="button" class="boton" data-accion="soporte-cerrar">Listo</button></div>`
@@ -44,7 +44,13 @@ function modalSoporte() {
            <div class="grupo-campo"><label for="sop-nombre">Nombre</label><input id="sop-nombre" required></div>
            <div class="grupo-campo"><label for="sop-correo">Correo</label><input id="sop-correo" type="email" required></div>
          </div>
-         <p class="nota">Soporte responde casos y puede cancelar salidas; no verifica cuentas ni ve ingresos.</p>
+         <div class="grupo-campo"><label for="sop-rol">Tipo de cuenta</label>
+           <select id="sop-rol">
+             <option value="administrador">Administrador</option>
+             <option value="operador">Operador (alta extracurricular)</option>
+             <option value="soporte" selected>Soporte</option>
+           </select></div>
+         <p class="nota">Administrador: acceso total al panel. Operador: queda aprobado sin pasar por el registro. Soporte: responde casos y puede cancelar salidas; no verifica cuentas ni ve ingresos.</p>
          <div class="modal-pie"><button type="button" class="boton-linea" data-accion="soporte-cerrar">Cancelar</button><button class="boton" type="submit" ${estado.procesando ? "disabled" : ""}>Crear cuenta</button></div>
        </form>`, "soporte-cerrar");
 }

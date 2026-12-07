@@ -114,6 +114,19 @@ abstract final class AppTheme {
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
+      chipTheme: ChipThemeData(
+        shape: const StadiumBorder(),
+        side: BorderSide.none,
+        backgroundColor: Colors.white,
+        selectedColor: AppColors.primarySoft,
+        showCheckmark: false,
+        labelStyle: const TextStyle(color: AppColors.ink),
+        secondaryLabelStyle: const TextStyle(
+          color: AppColors.primary,
+          fontWeight: FontWeight.w600,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+      ),
       dividerTheme: const DividerThemeData(
         color: AppColors.outline,
         thickness: 1,

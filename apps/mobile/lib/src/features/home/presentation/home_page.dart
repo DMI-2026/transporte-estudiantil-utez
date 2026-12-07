@@ -91,7 +91,8 @@ class _HomeView extends StatelessWidget {
                   ),
                   IconButton(
                     tooltip: 'Cerrar sesión',
-                    onPressed: onSignOut ??
+                    onPressed:
+                        onSignOut ??
                         () => context.read<AuthSessionCubit>().signOut(),
                     icon: const Icon(Icons.logout),
                   ),
@@ -113,13 +114,6 @@ class _HomeView extends StatelessWidget {
                         style: theme.textTheme.headlineMedium?.copyWith(
                           color: AppColors.ink,
                           fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        'Reserva tu lugar, sigue la combi y aborda con QR.',
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: AppColors.ink,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xl),
@@ -144,10 +138,10 @@ class _HomeView extends StatelessWidget {
                                     reserva: reserva,
                                     onTap: reserva.qrValido
                                         ? () => context.push(
-                                              AppRoutes.boardingFor(
-                                                reserva.folio,
-                                              ),
-                                            )
+                                            AppRoutes.boardingFor(
+                                              reserva.folio,
+                                            ),
+                                          )
                                         : null,
                                   );
                                 },

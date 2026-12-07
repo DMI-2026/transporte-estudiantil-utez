@@ -21,6 +21,7 @@ export * from "./api/cuenta";
 // Triggers de Firestore (reaccionan a cambios en BD)
 export * from "./triggers/reservas";
 export * from "./triggers/salidas";
+export * from "./triggers/regreso";
 export * from "./triggers/reportes";
 export * from "./triggers/seguridad";
 export * from "./triggers/reportesViaje";

@@ -3,15 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:transporte_estudiantil/src/features/auth/presentation/verification/verification_page.dart';
 
 void main() {
-  testWidgets('cuenta pendiente muestra mensaje de revisión', (tester) async {
+  testWidgets('cuenta pendiente no repite avisos ni promete notificaciones', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: VerificationPage(rejected: false, onSignOut: _noop),
       ),
     );
 
-    expect(find.text('Cuenta en revisión'), findsOneWidget);
-    expect(find.textContaining('verificando tu credencial'), findsOneWidget);
+    expect(find.text('Verifica tu cuenta'), findsOneWidget);
+    expect(find.text('Cuenta en revisión'), findsNothing);
+    expect(find.textContaining('Te avisaremos'), findsNothing);
   });
 
   testWidgets('cuenta rechazada muestra mensaje y permite cerrar sesión', (

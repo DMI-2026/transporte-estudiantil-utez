@@ -79,6 +79,7 @@ El admin revisa cada documento en el panel web. `aprobarUsuario` rechaza aprobar
 | `activa` | bool |
 | `polyline` | string | encoded polyline (Routes API) |
 | `toleranciaMinutos` | number | espera en cada parada; 3 si falta |
+| `rutaInversaId` | string | ruta de regreso (o de ida); al terminar una salida se programa sola la de esta ruta, 15 min después, de 6:00 a 21:00, con la misma unidad y operador si están libres. Si no se puede, `salidas.regresoAuto` queda `omitido` y se avisa a administración |
 | `creadoEn`, `actualizadoEn` | timestamp |
 
 ### `paradas`

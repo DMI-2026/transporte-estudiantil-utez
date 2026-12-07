@@ -34,7 +34,7 @@ export class BatchWriter {
   private count = 0;
   private readonly maxBatchSize = 500;
 
-  set(docRef: DocumentReference, data: any, options?: { merge?: boolean }) {
+  set(docRef: DocumentReference, data: FirebaseFirestore.DocumentData, options?: { merge?: boolean }) {
     this.batch.set(docRef, data, options ?? {});
     this.count++;
     if (this.count >= this.maxBatchSize) {
@@ -42,7 +42,7 @@ export class BatchWriter {
     }
   }
 
-  update(docRef: DocumentReference, data: any) {
+  update(docRef: DocumentReference, data: FirebaseFirestore.DocumentData) {
     this.batch.update(docRef, data);
     this.count++;
     if (this.count >= this.maxBatchSize) {

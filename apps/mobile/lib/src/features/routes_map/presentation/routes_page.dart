@@ -130,16 +130,26 @@ class _Contenido extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       children: [
-        Wrap(
-          spacing: AppSpacing.sm,
-          children: [
-            for (final r in rutas)
-              ChoiceChip(
+        SizedBox(
+          height: 44,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: rutas.length,
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+            itemBuilder: (context, i) {
+              final r = rutas[i];
+              final activa = r.id == ruta.id;
+              return ChoiceChip(
                 label: Text(r.nombre),
-                selected: r.id == ruta.id,
+                selected: activa,
+                labelStyle: TextStyle(
+                  color: activa ? AppColors.primary : AppColors.ink,
+                  fontWeight: activa ? FontWeight.w600 : FontWeight.w400,
+                ),
                 onSelected: (_) => cubit.seleccionar(r.id),
-              ),
-          ],
+              );
+            },
+          ),
         ),
         if (ruta.descripcion != null) ...[
           const SizedBox(height: AppSpacing.xs),
