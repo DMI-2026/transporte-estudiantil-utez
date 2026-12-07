@@ -40,6 +40,7 @@ export async function removeOperadorSalida(uid: string): Promise<void> {
     rol: "operador",
     verificado: true,
   };
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { operadorSalidaId: _omit, ...rest } = currentClaims;
   await auth.setCustomUserClaims(uid, rest);
 }

@@ -83,7 +83,7 @@ class _Contenido extends StatelessWidget {
               AppInfoRow(
                 label: 'Pago',
                 value:
-                    '${Formatos.dinero(reserva.pago.monto)} · ${reserva.pago.referencia} · Importe de demostración',
+                    '${Formatos.dinero(reserva.pago.monto)} · ${reserva.pago.referencia}',
               ),
             ],
           ),

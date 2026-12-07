@@ -12,14 +12,15 @@ class LoginCubit extends Cubit<LoginState> {
   final AuthRepository _repository;
 
   Future<void> submit({required String email, required String password}) async {
-    final passwordError = RegistrationValidator.passwordError(password);
-    if (passwordError != null) {
-      emit(LoginState.failure(passwordError));
-      return;
-    }
+    // Se valida en el orden del formulario: primero correo (#170).
     final emailError = RegistrationValidator.loginEmailError(email);
     if (emailError != null) {
       emit(LoginState.failure(emailError));
+      return;
+    }
+    final passwordError = RegistrationValidator.passwordError(password);
+    if (passwordError != null) {
+      emit(LoginState.failure(passwordError));
       return;
     }
 
@@ -30,5 +31,16 @@ class LoginCubit extends Cubit<LoginState> {
       return;
     }
     emit(const LoginState.success());
+  }
+
+  /// "Olvidé mi contraseña": devuelve el mensaje para el usuario (#161).
+  Future<String> recuperarContrasena(String email) async {
+    final correo = email.trim();
+    if (correo.isEmpty) {
+      return 'Escribe tu correo y vuelve a tocar "Olvidé mi contraseña".';
+    }
+    final result = await _repository.enviarRestablecimiento(correo);
+    if (result.failure != null) return result.failure!.userMessage;
+    return 'Si el correo está registrado, te enviamos un enlace para cambiar tu contraseña.';
   }
 }

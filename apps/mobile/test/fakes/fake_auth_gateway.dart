@@ -51,6 +51,12 @@ class FakeAuthGateway implements AuthGateway {
     return uid!;
   }
 
+  final restablecimientos = <String>[];
+
+  @override
+  Future<void> enviarRestablecimiento(String email) async =>
+      restablecimientos.add(email);
+
   @override
   Future<void> signOut() async {
     signOutCalls++;

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/services/ubicacion_service.dart';
 import '../../../../core/utils/geo.dart';
 import '../../domain/repositories/operator_repository.dart';
+import '../../../../core/logging/app_logger.dart';
 
 enum EstadoTransmision { detenida, compartiendo, sinPermiso, conError }
 
@@ -120,7 +121,8 @@ class TransmisionUbicacionCubit extends Cubit<TransmisionUbicacionState> {
                 posicion: posicion,
               ),
       );
-    } catch (_) {
+    } catch (e) {
+      AppLogger.error('GPS: $e');
       final permiso = await _ubicacion.solicitarPermiso(enSegundoPlano: true);
       if (sesion != _sesion || isClosed) return;
       if (permiso != PermisoUbicacion.concedido) {
