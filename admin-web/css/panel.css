@@ -309,12 +309,6 @@ select.campo,
   font-size: 12px;
   font-weight: 700;
 }
-.demo-grande {
-  font-size: 28px;
-  letter-spacing: 0.08em;
-  color: #9aa8b2;
-  margin: 18px 0;
-}
 .lista-ok { list-style: none; padding: 0; margin: 8px 0 0; }
 .lista-ok li { padding: 4px 0; color: var(--verde-oscuro); font-weight: 700; }
 .grupo-campo input.campo-error,

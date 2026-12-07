@@ -17,6 +17,12 @@ export function manejar(accion, datos) {
     pintar();
     return;
   }
+  if (accion === "nuevo-ir") {
+    estado.menuNuevo = false;
+    if (location.hash === datos.href) pintar();
+    else location.hash = datos.href;
+    return;
+  }
   if (accion === "nuevo-unidad") {
     estado.menuNuevo = false;
     estado.unidad.seleccion = "";

@@ -1,6 +1,6 @@
 # Panel de administración
 
-Panel web del rol administrador. Inicio de sesión y **Verificaciones** usan Firebase (Auth, Firestore, Storage y las callables `aprobarUsuario` y `rechazarUsuario`). **Rutas y paradas** y **Salidas** también leen y escriben en Firestore (`rutas`, `paradas`, `salidas`). Incidencias y usuarios siguen con datos de demostración.
+Panel web del rol administrador. Inicio de sesión y **Verificaciones** usan Firebase (Auth, Firestore, Storage y las callables `aprobarUsuario` y `rechazarUsuario`). **Rutas y paradas** y **Salidas** también leen y escriben en Firestore (`rutas`, `paradas`, `salidas`). Incidencias, usuarios, unidades, soporte, auditoría y monitoreo también salen de Firebase.
 
 ## Configuración
 

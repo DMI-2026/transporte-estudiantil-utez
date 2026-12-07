@@ -1,7 +1,7 @@
 import { estado } from "../estado.js";
 import { paginar } from "../paginador.js";
 import { shell } from "../layout.js";
-import { encabezado, esc, icono, pendientes, punto, salidasDeHoy } from "../util.js";
+import { esc, icono, pendientes, punto, salidasDeHoy } from "../util.js";
 
 export function paginaDashboard() {
   const hoy = salidasDeHoy();
@@ -13,7 +13,7 @@ export function paginaDashboard() {
   const enRevision = estado.incidencias.filter((item) => item.estado === "En revisión").length;
   const pag = paginar("dashboard", hoy);
   const cuerpo = `
-    ${encabezado("Resumen del servicio", DATOS.actualizado, `<a class="boton" href="#/salidas/nueva">+ Crear salida</a>`)}
+    
     <section class="metricas">
       <article class="tarjeta"><div class="etiqueta">Salidas de hoy ${icono("cal")}</div><div class="numero">${hoy.length}</div><p class="nota">${new Set(hoy.map((s) => s.rutaId)).size} rutas · ${enCurso} en curso</p></article>
       <article class="tarjeta"><div class="etiqueta">Lugares reservados</div><div class="numero">${reservados}</div><p class="nota">De ${cupo} asientos · ${cupo ? Math.round((reservados / cupo) * 1000) / 10 : 0}%</p></article>
@@ -22,7 +22,7 @@ export function paginaDashboard() {
     </section>
     <div>
       <section>
-        <div class="bloque-titulo"><h2>Salidas de hoy</h2><span>${DATOS.fechaCorte}</span></div>
+        <div class="bloque-titulo"><h2>Salidas de hoy</h2><span>${new Date().toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })}</span></div>
         <div class="tarjeta tabla-caja">
           <table>
             <thead><tr><th>Salida / ruta</th><th>Operador</th><th>Reservas</th><th>Estado</th></tr></thead>
