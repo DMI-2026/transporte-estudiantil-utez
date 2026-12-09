@@ -1,6 +1,6 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { getBytes, ref, uploadBytes } from 'firebase/storage';
+import { getBytes, listAll, ref, uploadBytes } from 'firebase/storage';
 import { doc, setDoc } from 'firebase/firestore';
 
 import { UIDS, crearEntorno } from './helpers.mjs';
@@ -155,4 +155,14 @@ test('credenciales: el administrador las lee; un operador no', async () => {
   const ajena = `credenciales/${UIDS.estudiante}/credencial.png`;
   await assertSucceeds(getBytes(ref(storageDe(UIDS.admin), ajena)));
   await assertFails(getBytes(ref(storageDe(UIDS.operador), ajena)));
+});
+
+test('credenciales: el administrador y el dueño listan la carpeta; otro usuario no', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'usuarios', UIDS.admin), { rol: 'administrador' });
+  });
+  const carpeta = `credenciales/${UIDS.estudiante}`;
+  await assertSucceeds(listAll(ref(storageDe(UIDS.admin), carpeta)));
+  await assertSucceeds(listAll(ref(storageDe(UIDS.estudiante), carpeta)));
+  await assertFails(listAll(ref(storageDe(UIDS.operador), carpeta)));
 });
