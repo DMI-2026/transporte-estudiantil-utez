@@ -47,12 +47,7 @@ class VerificationCubit extends Cubit<VerificationState> {
       localPath: captura.foto!.path,
     );
     if (result.failure != null) {
-      emit(
-        state.copyWith(
-          subiendo: false,
-          error: result.failure!.userMessage,
-        ),
-      );
+      emit(state.copyWith(subiendo: false, error: result.failure!.userMessage));
       return;
     }
     emit(
@@ -62,5 +57,19 @@ class VerificationCubit extends Cubit<VerificationState> {
         exito: 'Credencial enviada. El administrador la revisará pronto.',
       ),
     );
+  }
+
+  /// "Continuar": relee el perfil. Si el administrador ya aprobó la cuenta, el
+  /// router entra solo; si no, se avisa que sigue en revisión.
+  void continuar() {
+    emit(
+      state.copyWith(
+        limpiarError: true,
+        exito:
+            'Tu cuenta sigue en revisión. Cuando el administrador la apruebe, '
+            'toca "Continuar" otra vez para entrar.',
+      ),
+    );
+    session.actualizarEstado();
   }
 }
