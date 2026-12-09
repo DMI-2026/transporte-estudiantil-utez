@@ -1,7 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../core/services/ubicacion_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -269,8 +269,8 @@ class _HorariosSheet extends StatelessWidget {
   }
 }
 
-/// Mapa con Google Maps. En web, sin la llave de Maps cargada, se muestra
-/// solo la lista de paradas.
+/// Mapa de la ruta con OpenStreetMap (flutter_map): igual en teléfono y web,
+/// sin llave de API.
 Widget mapaGoogle(
   BuildContext context,
   BusRoute ruta,
@@ -278,53 +278,62 @@ Widget mapaGoogle(
   ValueChanged<ParadaRuta> onParada,
 ) {
   final linea = ruta.linea;
-  if (kIsWeb || linea.isEmpty) {
-    return ColoredBox(
+  if (linea.isEmpty) {
+    return const ColoredBox(
       color: AppColors.surface,
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: EdgeInsets.all(AppSpacing.md),
           child: Text(
-            linea.isEmpty
-                ? 'Esta ruta aún no tiene ubicaciones para el mapa.'
-                : 'El mapa se ve en la app del teléfono.',
+            'Esta ruta aún no tiene ubicaciones para el mapa.',
             textAlign: TextAlign.center,
           ),
         ),
       ),
     );
   }
-  final centro = linea[linea.length ~/ 2];
-  return GoogleMap(
+  final puntos = [for (final p in linea) LatLng(p.latitud, p.longitud)];
+  return FlutterMap(
     key: ValueKey(ruta.id),
-    initialCameraPosition: CameraPosition(
-      target: LatLng(centro.latitud, centro.longitud),
-      zoom: 12,
+    options: MapOptions(
+      initialCameraFit: puntos.length > 1
+          ? CameraFit.coordinates(
+              coordinates: puntos,
+              padding: const EdgeInsets.all(32),
+            )
+          : null,
+      initialCenter: puntos[puntos.length ~/ 2],
+      initialZoom: 13,
     ),
-    polylines: {
-      Polyline(
-        polylineId: PolylineId(ruta.id),
-        color: AppColors.primary,
-        width: 4,
-        points: [for (final p in linea) LatLng(p.latitud, p.longitud)],
+    children: [
+      TileLayer(
+        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        userAgentPackageName: 'mx.edu.utez.transporte_estudiantil',
       ),
-    },
-    markers: {
-      for (final p in ruta.paradas)
-        if (p.ubicacion != null)
-          Marker(
-            markerId: MarkerId(p.id),
-            position: LatLng(p.ubicacion!.latitud, p.ubicacion!.longitud),
-            infoWindow: InfoWindow(title: p.nombre),
-            icon: p == resaltada
-                ? BitmapDescriptor.defaultMarkerWithHue(
-                    BitmapDescriptor.hueGreen,
-                  )
-                : BitmapDescriptor.defaultMarker,
-            onTap: () => onParada(p),
-          ),
-    },
-    myLocationButtonEnabled: false,
-    zoomControlsEnabled: false,
+      PolylineLayer(
+        polylines: [
+          Polyline(points: puntos, color: AppColors.primary, strokeWidth: 4),
+        ],
+      ),
+      MarkerLayer(
+        markers: [
+          for (final p in ruta.paradas)
+            if (p.ubicacion != null)
+              Marker(
+                point: LatLng(p.ubicacion!.latitud, p.ubicacion!.longitud),
+                width: 40,
+                height: 40,
+                child: GestureDetector(
+                  onTap: () => onParada(p),
+                  child: Icon(
+                    Icons.location_on,
+                    size: 36,
+                    color: p == resaltada ? Colors.green : Colors.red,
+                  ),
+                ),
+              ),
+        ],
+      ),
+    ],
   );
 }

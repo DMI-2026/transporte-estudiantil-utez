@@ -136,13 +136,9 @@ class _HomeView extends StatelessWidget {
                                 dataBuilder: (context, reserva) {
                                   return ReservaCard(
                                     reserva: reserva,
-                                    onTap: reserva.qrValido
-                                        ? () => context.push(
-                                            AppRoutes.boardingFor(
-                                              reserva.folio,
-                                            ),
-                                          )
-                                        : null,
+                                    onTap: () => context.push(
+                                      AppRoutes.boardingFor(reserva.folio),
+                                    ),
                                   );
                                 },
                               ),

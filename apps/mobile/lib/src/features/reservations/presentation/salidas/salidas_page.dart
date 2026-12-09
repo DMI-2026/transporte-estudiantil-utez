@@ -74,23 +74,42 @@ class _SalidasView extends StatelessWidget {
             return UiStateView<List<Salida>>(
               state: state.salidas,
               emptyTitle: 'Sin salidas',
-              dataBuilder: (context, salidas) => ListView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+              dataBuilder: (context, salidas) => Column(
                 children: [
-                  const AppSectionTitle('Rutas disponibles'),
-                  const SizedBox(height: AppSpacing.sm),
-                  for (final s in salidas) ...[
-                    SalidaCard(
-                      salida: s,
-                      seleccionada: state.seleccionada?.id == s.id,
-                      onTap: () => cubit.seleccionar(s),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      children: [
+                        const AppSectionTitle('Rutas disponibles'),
+                        const SizedBox(height: AppSpacing.sm),
+                        for (final s in salidas) ...[
+                          SalidaCard(
+                            salida: s,
+                            seleccionada: state.seleccionada?.id == s.id,
+                            onTap: () => cubit.seleccionar(s),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                  ],
-                  if (state.seleccionada != null) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    _Resumen(state: state),
-                  ],
+                  ),
+                  if (state.seleccionada != null)
+                    Material(
+                      elevation: 8,
+                      color: Theme.of(context).colorScheme.surface,
+                      child: SafeArea(
+                        top: false,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+                          ),
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(AppSpacing.lg),
+                            child: _Resumen(state: state),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             );
@@ -142,8 +161,7 @@ class _Resumen extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         const AppAlert(
           title: 'Pago con Mercado Pago',
-          message:
-              'La reserva queda pendiente de pago. Se abre Mercado Pago; la aprobación la confirma el servidor (webhook), no la app.',
+          message: 'La reserva queda pendiente de pago. Se abre Mercado Pago; la aprobación la confirma el servidor (webhook), no la app.',
         ),
         if (state.error != null) ...[
           const SizedBox(height: AppSpacing.md),
@@ -155,7 +173,9 @@ class _Resumen extends StatelessWidget {
         ],
         const SizedBox(height: AppSpacing.md),
         AppButton(
-          label: state.reservando ? 'Reservando…' : 'Reservar y continuar al pago',
+          label: state.reservando
+              ? 'Reservando…'
+              : 'Reservar y continuar al pago',
           loading: state.reservando,
           expand: true,
           onPressed: state.puedeReservar ? cubit.reservar : null,

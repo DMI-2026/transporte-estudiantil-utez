@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -172,43 +173,55 @@ class _MapaViaje extends StatelessWidget {
     if (center == null) {
       return const ColoredBox(color: AppColors.surface);
     }
-    final markers = <Marker>{
-      if (combi != null)
-        Marker(
-          markerId: const MarkerId('combi'),
-          position: LatLng(combi.latitud, combi.longitud),
-          infoWindow: const InfoWindow(title: 'Combi'),
-          icon: BitmapDescriptor.defaultMarkerWithHue(
-            BitmapDescriptor.hueAzure,
-          ),
-        ),
-      if (parada != null)
-        Marker(
-          markerId: const MarkerId('parada'),
-          position: LatLng(parada.latitud, parada.longitud),
-          infoWindow: InfoWindow(title: viaje.reserva.parada.nombre),
-        ),
-    };
-    final polyline = viaje.polyline.isEmpty
-        ? null
-        : Polyline(
-            polylineId: const PolylineId('ruta'),
-            color: AppColors.primary,
-            width: 4,
-            points: [
-              for (final p in viaje.polyline) LatLng(p.latitud, p.longitud),
-            ],
-          );
-    return GoogleMap(
-      initialCameraPosition: CameraPosition(
-        target: LatLng(center.latitud, center.longitud),
-        zoom: 13,
+    return FlutterMap(
+      options: MapOptions(
+        initialCenter: LatLng(center.latitud, center.longitud),
+        initialZoom: 13,
       ),
-      markers: markers,
-      polylines: {?polyline},
-      myLocationButtonEnabled: false,
-      zoomControlsEnabled: false,
-      liteModeEnabled: true,
+      children: [
+        TileLayer(
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          userAgentPackageName: 'mx.edu.utez.transporte_estudiantil',
+        ),
+        if (viaje.polyline.isNotEmpty)
+          PolylineLayer(
+            polylines: [
+              Polyline(
+                points: [
+                  for (final p in viaje.polyline) LatLng(p.latitud, p.longitud),
+                ],
+                color: AppColors.primary,
+                strokeWidth: 4,
+              ),
+            ],
+          ),
+        MarkerLayer(
+          markers: [
+            if (parada != null)
+              Marker(
+                point: LatLng(parada.latitud, parada.longitud),
+                width: 40,
+                height: 40,
+                child: const Icon(
+                  Icons.location_on,
+                  size: 36,
+                  color: Colors.red,
+                ),
+              ),
+            if (combi != null)
+              Marker(
+                point: LatLng(combi.latitud, combi.longitud),
+                width: 40,
+                height: 40,
+                child: const Icon(
+                  Icons.directions_bus,
+                  size: 32,
+                  color: AppColors.primary,
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

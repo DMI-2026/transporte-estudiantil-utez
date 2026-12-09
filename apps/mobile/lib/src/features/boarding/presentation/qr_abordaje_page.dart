@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/router/app_routes.dart';
@@ -16,6 +17,7 @@ import '../../../core/widgets/app_info_row.dart';
 import '../../../core/widgets/mensaje_estado.dart';
 import '../../../core/widgets/ui_state.dart';
 import '../../../core/widgets/ui_state_view.dart';
+import '../../reservations/data/datasources/pagos_gateway.dart';
 import '../../reservations/domain/entities/reserva.dart';
 import '../../reservations/domain/repositories/reservations_repository.dart';
 import '../../reservations/presentation/detalle/reserva_detalle_cubit.dart';
@@ -32,12 +34,14 @@ class QrAbordajePage extends StatelessWidget {
     required this.folio,
     this.repository,
     this.pase,
+    this.pagos,
     this.pantalla = const PantallaPaseSistema(),
   });
 
   final String folio;
   final ReservationsRepository? repository;
   final PaseGateway? pase;
+  final PagosGateway? pagos;
 
   /// Brillo y pantalla encendida mientras se muestra el pase (#142).
   final PantallaPase pantalla;
@@ -55,6 +59,8 @@ class QrAbordajePage extends StatelessWidget {
             state: state,
             dataBuilder: (context, r) => r.qrValido
                 ? _PaseValido(reserva: r, pase: gateway, pantalla: pantalla)
+                : r.estado == EstadoReserva.pendientePago
+                ? _PagoPendiente(reserva: r, pagos: pagos)
                 : const MensajeEstado(
                     icono: Icons.qr_code_2,
                     titulo: 'Este QR ya no es válido',
@@ -251,6 +257,74 @@ class _PaseValidoState extends State<_PaseValido> {
           variant: AppButtonVariant.secondary,
           expand: true,
           onPressed: () => _cancelar(context),
+        ),
+      ],
+    );
+  }
+}
+
+
+/// Reserva sin pagar: permite volver a abrir Mercado Pago o refrescar el
+/// estado si ya se pagó (la confirmación la hace el webhook, no la app).
+class _PagoPendiente extends StatefulWidget {
+  const _PagoPendiente({required this.reserva, this.pagos});
+
+  final Reserva reserva;
+  final PagosGateway? pagos;
+
+  @override
+  State<_PagoPendiente> createState() => _PagoPendienteState();
+}
+
+class _PagoPendienteState extends State<_PagoPendiente> {
+  bool _cargando = false;
+  String? _error;
+
+  Future<void> _pagar() async {
+    setState(() {
+      _cargando = true;
+      _error = null;
+    });
+    try {
+      final gateway = widget.pagos ?? context.read<PagosGateway>();
+      final pago = await gateway.crearPreferencia(
+        reservaId: widget.reserva.folio,
+        monto: widget.reserva.pago.monto,
+      );
+      final uri = Uri.tryParse(pago.initPoint);
+      if (uri != null) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    } on AppFailure catch (e) {
+      _error = e.userMessage;
+    } on Object {
+      _error = 'No pudimos abrir el pago. Intenta de nuevo.';
+    }
+    if (mounted) setState(() => _cargando = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Expanded(
+          child: MensajeEstado(
+            icono: Icons.payments_outlined,
+            titulo: 'Tu reserva está pendiente de pago',
+            detalle:
+                _error ??
+                'Paga con Mercado Pago para recibir tu QR. Si ya pagaste, '
+                    'toca "Actualizar" en unos segundos.',
+            textoBoton: _cargando ? 'Abriendo…' : 'Pagar ahora',
+            onBoton: _cargando ? null : _pagar,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+          child: TextButton(
+            onPressed: () => context.read<ReservaDetalleCubit>().load(),
+            child: const Text('Ya pagué, actualizar'),
+          ),
         ),
       ],
     );
