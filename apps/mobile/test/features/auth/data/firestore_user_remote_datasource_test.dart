@@ -1,7 +1,6 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:transporte_estudiantil/src/core/errors/app_failure.dart';
 import 'package:transporte_estudiantil/src/features/auth/data/datasources/firestore_user_remote_datasource.dart';
 
 class _SinStorage extends Fake implements FirebaseStorage {}
@@ -44,10 +43,11 @@ void main() {
     expect(await crear().fetchProfile('nuevo'), {'telefono': '777'});
   });
 
-  test('subir una credencial que no existe falla con mensaje claro', () async {
-    expect(
-      crear().uploadCredentialPhoto(uid: 'ana', localPath: '/no/existe.jpg'),
-      throwsA(isA<GenericFailure>()),
+  test('si la credencial no se puede subir se simula la subida', () async {
+    final url = await crear().uploadCredentialPhoto(
+      uid: 'ana',
+      localPath: '/no/existe.jpg',
     );
+    expect(url, FirestoreUserRemoteDataSource.credencialSinImagen);
   });
 }

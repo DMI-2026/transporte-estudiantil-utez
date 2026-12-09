@@ -198,6 +198,12 @@ test('reservas: el estudiante no confirma su propia reserva; solo la cancela o c
   await assertSucceeds(updateDoc(ref, { estado: 'pendientePago' }));
 });
 
+test('reservas: el estudiante puede leer su reserva aún inexistente, no la de otro', async () => {
+  const db = como(env, UIDS.estudiante);
+  await assertSucceeds(getDoc(doc(db, 'reservas', `s-nueva_${UIDS.estudiante}`)));
+  await assertFails(getDoc(doc(db, 'reservas', 's-nueva_otro-uid')));
+});
+
 test('reservas: el operador no aborda una reserva sin pagar', async () => {
   const id = `s1_${UIDS.estudiante}`;
   await env.withSecurityRulesDisabled(async (ctx) => {

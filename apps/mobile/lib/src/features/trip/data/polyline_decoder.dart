@@ -33,6 +33,11 @@ abstract final class PolylineDecoder {
 
       points.add(PuntoMapa(latitud: lat / 1e5, longitud: lng / 1e5));
     }
-    return points;
+    // Un trazo mal codificado da coordenadas imposibles y rompe el mapa:
+    // mejor no dibujarlo (la ruta cae a la línea entre paradas).
+    final valido = points.every(
+      (p) => p.latitud.abs() <= 90 && p.longitud.abs() <= 180,
+    );
+    return valido ? points : const [];
   }
 }

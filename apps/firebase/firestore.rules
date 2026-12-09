@@ -318,7 +318,10 @@ service cloud.firestore {
 
     match /reservas/{reservaId} {
       allow read: if isSignedIn() && (
-        resource.data.estudianteId == uid()
+        // Leer la reserva propia antes de crearla (la transacción de reservar):
+        // sin esto, un documento inexistente deja `resource` nulo y se niega.
+        (resource == null && reservaId.matches('.+_' + uid()))
+        || resource.data.estudianteId == uid()
         || isAdmin()
         || (isOperador() && salidaAsignadaAOperador(resource.data.salidaId))
       );
