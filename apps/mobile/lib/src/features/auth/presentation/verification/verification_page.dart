@@ -223,6 +223,14 @@ class _CredencialSection extends StatelessWidget {
         if (state.subiendo)
           const Center(child: CircularProgressIndicator())
         else ...[
+          if (state.tieneCredencial) ...[
+            AppButton(
+              label: 'Continuar',
+              expand: true,
+              onPressed: cubit.continuar,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           AppButton(
             label: state.tieneCredencial
                 ? 'Reemplazar con cámara'

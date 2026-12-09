@@ -16,7 +16,7 @@ part 'auth_session_state.dart';
 /// [AuthSessionStatus] que el router usa para redirigir.
 class AuthSessionCubit extends Cubit<AuthSessionState> {
   AuthSessionCubit(this._repository, {this.fcmTokens})
-      : super(const AuthSessionState.loading());
+    : super(const AuthSessionState.loading());
 
   final AuthRepository _repository;
   final FcmTokenService? fcmTokens;
@@ -29,6 +29,9 @@ class AuthSessionCubit extends Cubit<AuthSessionState> {
     _subscription?.cancel();
     _subscription = _repository.watchSessionUser().listen(_onUser);
   }
+
+  /// Vuelve a leer el perfil (por ejemplo, tras la aprobación del admin).
+  void actualizarEstado() => start();
 
   void _onUser(AppUser? profile) {
     if (profile == null) {
